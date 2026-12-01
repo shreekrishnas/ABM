@@ -790,6 +790,12 @@ export type MockAdapters = ReturnType<typeof createMockAdapters>;
  */
 export function mockProfilePages(kind: string, domain: string, company: string, h: number): ResearchPage[] {
   const slug = domain || company.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  // A competitor's revenue is read like a company's own.
+  if (kind.startsWith("competitor:")) return mockProfilePages("financials", domain, company, h);
+  if (kind === "competitors") {
+    const peers = MOCK_MARKET.filter((m) => m.name !== company).slice(0, 3);
+    return [{ url: `https://peerlist.example.com/${slug}-competitors`, sourceType: "news", publishedAt: daysAgo(45), title: `${company} competitors`, text: peers.map((m) => `${m.name} is a ${m.industry} company and a competitor of ${company}.`).join(" ") }];
+  }
   const rev = 2000 + (h % 4000);
   const prev = Math.round(rev * 0.9);
   const profit = Math.round(rev * 0.08);

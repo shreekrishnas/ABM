@@ -145,6 +145,7 @@ export function scopeWhere(model: Prisma.ModelName, ids: string[], opts: { platf
     case "DiscoverySearch":
     case "VisitorEnrichment":
     case "VisitorCompanyFacts":
+    case "Competitor":
     case "DailyRecommendation":
     case "AgentAction":
     case "AgentEvent":
@@ -174,7 +175,10 @@ export function scopeWhere(model: Prisma.ModelName, ids: string[], opts: { platf
     case "CompanyFinancial":
     case "FundingRound":
     case "TechUse":
+    case "AccountCompetitor":
       return { account: acct };
+    case "CompetitorFinancial":
+      return { competitor: acct };
     case "Enrollment":
     case "Draft":
     case "Message":
