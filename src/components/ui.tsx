@@ -2,6 +2,7 @@ import { TIER_LABEL, tierLabel } from "@/lib/tier-label";
 // Server-safe UI primitives that follow docs/DESIGN-reference.md.
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { TabMore } from "./tab-more";
 import type { BuyingStage, FieldStatus, Tier } from "@prisma/client";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -163,16 +164,35 @@ export function Meter({ value, max = 100, color }: { value: number; max?: number
   );
 }
 
-export function TabLinks({ tabs, active, base }: { tabs: { id: string; label: string; count?: number }[]; active: string; base: string }) {
-  return (
-    <nav className="tabs mb-5">
+type TabLink = { id: string; label: string; count?: number };
+/** Tabs; `more` are the rarely used ones, folded into a "More" menu (it shows which one is open). */
+export function TabLinks({ tabs, active, base, more = [] }: { tabs: TabLink[]; active: string; base: string; more?: TabLink[] }) {
+  const href = (id: string) => `${base}${base.includes("?") ? "&" : "?"}tab=${id}`;
+  const openMore = more.find((t) => t.id === active);
+  const nav = (
+    <nav className={cx("tabs", !more.length && "mb-5")}>
       {tabs.map((t) => (
-        <Link key={t.id} href={`${base}${base.includes("?") ? "&" : "?"}tab=${t.id}`} className={cx("tab", active === t.id && "active")} scroll={false}>
+        <Link key={t.id} href={href(t.id)} className={cx("tab", active === t.id && "active")} scroll={false}>
           {t.label}
           {t.count != null && <span className="ml-1.5 tnum text-xs opacity-70">{t.count}</span>}
         </Link>
       ))}
     </nav>
+  );
+  if (!more.length) return nav;
+  // The tab row scrolls sideways on small screens; the menu sits outside it so it is never cut off.
+  return (
+    <div className="tabs-wrap mb-5">
+      {nav}
+      <TabMore summary={openMore ? `More: ${openMore.label}` : "More"} active={Boolean(openMore)}>
+        {more.map((t) => (
+          <Link key={t.id} role="menuitem" href={href(t.id)} className={cx("tab-more-item", active === t.id && "active")} scroll={false}>
+            <span>{t.label}</span>
+            {t.count != null && <span className="tnum text-xs opacity-70">{t.count}</span>}
+          </Link>
+        ))}
+      </TabMore>
+    </div>
   );
 }
 

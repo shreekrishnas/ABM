@@ -63,7 +63,7 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
           </dl>
           <div className="mt-3 grid gap-1.5">
             <div className="muted text-xs font-semibold">Facts a message can cite ({w.facts.length})</div>
-            {w.facts.length === 0 ? <p className="muted text-xs">No verified or probable facts yet: messages stay general and make no claims about the company.</p> : w.facts.slice(0, 6).map((f) => (
+            {w.facts.length === 0 ? <p className="muted text-xs">No facts found yet: messages stay general and make no claims about the company.</p> : w.facts.slice(0, 6).map((f) => (
               <div key={f.id} className="flex items-start gap-1.5 text-xs">
                 <FieldBadge status={f.status} />
                 <span className="secondary">{f.claim}{w.usedFacts.has(f.id) && <span className="muted"> · used</span>}</span>

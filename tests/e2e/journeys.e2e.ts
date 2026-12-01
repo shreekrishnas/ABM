@@ -390,9 +390,9 @@ describe("11. Navigation", () => {
     { href: "/work/today", label: "Today", section: "Engage", h1: /^Today/ },
     { href: "/review", label: "Approvals", section: "Engage" },
     { href: "/outreach", label: "Emails", section: "Engage" },
-    { href: "/handoffs", label: "Hand-offs", section: "Pipeline" },
-    { href: "/crm/opportunities", label: "Deals", section: "Pipeline" },
-    { href: "/crm/tasks", label: "Tasks", section: "Pipeline" },
+    { href: "/handoffs", label: "Hand-offs", section: "Engage" },
+    { href: "/crm/opportunities", label: "Deals", section: "Engage" },
+    { href: "/crm/tasks", label: "Tasks", section: "Engage" },
     { href: "/overview", label: "Program overview", section: "Insights" },
     { href: "/analytics", label: "What's working", section: "Insights" },
     { href: "/pipeline", label: "Behind the scenes", section: "Insights" },
@@ -402,7 +402,7 @@ describe("11. Navigation", () => {
     { href: "/settings", label: "Settings", section: "Admin" },
     { href: "/team", label: "Team & Access", section: "Admin" },
   ];
-  const FIRST = new Set(["/accounts", "/import", "/work/today", "/handoffs", "/overview", "/admin"]);
+  const FIRST = new Set(["/accounts", "/import", "/work/today", "/overview", "/admin"]);
   const consoleErrors: string[] = [];
   const watch = (p: Page, where: string) => p.on("console", (m: any) => m.type() === "error" && !/status of 404/.test(m.text()) && consoleErrors.push(`${where}: ${m.text().slice(0, 160)}`));
   const tabs = async (p: Page) => (await p.locator(".nav-sub .nav-page").allInnerTexts()).map((t: string) => t.replace(/\d+$/, "").trim());

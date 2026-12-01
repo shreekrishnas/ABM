@@ -10,6 +10,7 @@ import { ensureSellerPacks } from "@/lib/seller";
 import { fetchApolloVisitorsAction } from "@/app/discover/actions";
 import { companyFacts, customerCheck, earliestVisit, listVisitorCompanies, parseRange, revenueText, visitorFreshness } from "@/lib/web/visitor-prospects";
 import { VisitorsTable, type VisitorRow } from "./visitors-table";
+import { rankTopVisitors } from "@/lib/web/top-visitors";
 import { checkApolloAction } from "./actions";
 
 export const metadata = { title: "Website visitors" };
@@ -54,6 +55,10 @@ export default async function ApolloImportPage({ searchParams }: { searchParams:
       };
     },
   );
+  // Top 5 to act on first. When Apollo's newest visit is over a week old, rank the latest week it has.
+  const latestRef = fresh.newestVisit && Date.now() - fresh.newestVisit.getTime() > 7 * DAY ? new Date(fresh.newestVisit.getTime() + DAY) : new Date();
+  const top = rankTopVisitors(companies.map((c, i) => ({ key: c.key, name: c.name, domain: c.domain, visits: c.visits, lastVisit: c.lastVisit, pages: c.pages, inPipeline: rows[i].inPipeline, customer: rows[i].customer, accountId: c.accountId })), latestRef);
+  const latestWeek = latestRef.getTime() < Date.now() - DAY;
   return (
     <div className="page-enter">
       <PageHeader
@@ -68,6 +73,25 @@ export default async function ApolloImportPage({ searchParams }: { searchParams:
         <Card title="Turn on Apollo" className="mb-5">
           <p className="secondary text-sm">Add your Apollo key and switch Apollo on. Then, in Apollo, save website visitors to an account list with &quot;visitor&quot; in its name; it is found automatically.</p>
           <Link href="/admin/integrations" className="btn btn-primary btn-sm mt-3">Turn on Apollo</Link>
+        </Card>
+      )}
+      {top.length > 0 && (
+        <Card className="mb-5" title={latestWeek ? `Top ${top.length} from the latest week of visits` : `Top ${top.length} this week`} sub={latestWeek ? `Apollo's newest visit is from ${short(fresh.newestVisit!)}. Ranked by visits, pages looked at and how recent.` : "Act on these first. Ranked by visits, pages looked at and how recent; customers left out."}>
+          <ol className="grid gap-2">
+            {top.map((v, i) => (
+              <li key={v.key} className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5" style={{ borderColor: "var(--border-subtle)" }}>
+                <span className="tnum w-6 shrink-0 text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    {v.accountId ? <Link href={`/accounts/${v.accountId}`} className="font-semibold" style={{ color: "var(--text-primary)" }}>{v.name}</Link> : <span className="font-semibold" style={{ color: "var(--text-primary)" }}>{v.name}</span>}
+                    {v.domain && <span className="muted text-xs">{v.domain}</span>}
+                  </div>
+                  <p className="secondary mt-0.5 text-xs">{v.why.join(" · ")}</p>
+                </div>
+                <span className="text-xs" style={{ color: v.inPipeline ? "var(--success-strong)" : "var(--text-secondary)" }}>{v.inPipeline ? "In pipeline" : "Select it in the list below to add"}</span>
+              </li>
+            ))}
+          </ol>
         </Card>
       )}
       <Card className="mb-5">

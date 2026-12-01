@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Building2, Check, ChevronDown, Handshake, Home as HomeIcon, LayoutGrid, LogOut, MoreHorizontal, Plug, Search, Send, Settings2, ShieldCheck, Users, X } from "lucide-react";
+import { BarChart3, Building2, Check, ChevronDown, Home as HomeIcon, LayoutGrid, LogOut, MoreHorizontal, Plug, Search, Send, Settings2, ShieldCheck, Users, X } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { signOutAction, switchClientAction, switchModeAction } from "@/app/login/actions";
 import { Toggle } from "@/components/toggle";
@@ -18,11 +18,10 @@ const RAIL = [
   { key: "accounts", href: "/accounts", label: "Accounts", short: "Accounts", icon: Building2 },
   { key: "prospecting", href: "/import", label: "Prospecting", short: "Prospecting", icon: Search },
   { key: "engage", href: "/work/today", label: "Engage", short: "Engage", icon: Send, count: "review" as const },
-  { key: "pipeline", href: "/handoffs", label: "Pipeline", short: "Pipeline", icon: Handshake, count: "handoffs" as const },
   { key: "insights", href: "/overview", label: "Insights", short: "Insights", icon: BarChart3 },
 ];
 
-const PHONE = ["home", "accounts", "engage", "pipeline"];
+const PHONE = ["home", "accounts", "engage", "insights"];
 
 export type Access = { name: string; email: string; canSuperAdmin: boolean; superAdmin: boolean; clients: string[]; state: "ok" | "noclient" | "removed"; choices: { id: string; name: string; logoUrl?: string | null }[]; picked: string | null; everyClient: boolean } | null;
 

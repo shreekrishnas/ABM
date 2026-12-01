@@ -102,3 +102,33 @@ export async function removeFinancialRecordAction(id: string): Promise<ActionSta
   refresh(`/accounts/${row.accountId}`);
   return { ok: true, message: `${row.fiscalYear} record removed` };
 }
+
+/** "This is wrong" on a funding round, a year's figures or a board member: hidden, never re-added by research, restorable. */
+export async function markProfileWrongAction(kind: "funding" | "financial" | "board", id: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (reason.length < 3) return { ok: false, message: "Say briefly what is wrong" };
+  if (reason.length > 300) return { ok: false, message: "Keep the reason under 300 characters" };
+  const { getMe } = await import("@/lib/me");
+  const me = await getMe();
+  const { markProfileWrong } = await import("@/lib/profile/wrong");
+  const r = await markProfileWrong(kind, id, reason, me?.email ?? "a team member");
+  if (!r) return { ok: false, message: "Item not found" };
+  await logAction("profile.mark_wrong", { accountId: r.accountId, detail: `${kind} ${id}: ${reason}` });
+  const { refreshProfileSummary } = await import("@/lib/profile/run");
+  await refreshProfileSummary(r.accountId);
+  await rescore(r.accountId);
+  refresh(`/accounts/${r.accountId}`);
+  return { ok: true, message: `${r.label} marked wrong. It's hidden and research won't add it back.` };
+}
+
+export async function restoreProfileItemAction(kind: "funding" | "financial" | "board", id: string): Promise<ActionState> {
+  const { restoreProfileItem } = await import("@/lib/profile/wrong");
+  const r = await restoreProfileItem(kind, id);
+  if (!r) return { ok: false, message: "Item not found" };
+  await logAction("profile.restore", { accountId: r.accountId, detail: `${kind} ${id}` });
+  const { refreshProfileSummary } = await import("@/lib/profile/run");
+  await refreshProfileSummary(r.accountId);
+  await rescore(r.accountId);
+  refresh(`/accounts/${r.accountId}`);
+  return { ok: true, message: "Restored. It counts as unconfirmed until it's checked again." };
+}

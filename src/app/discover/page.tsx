@@ -178,7 +178,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                       {s.status === "new" && !researching && <input type="checkbox" name="ids" value={s.id} className="mt-1" aria-label={`Select ${s.name}`} />}
                       <div className="min-w-0">
                       <h3 className="truncate font-semibold" style={{ color: "var(--text-primary)" }}>{s.name} <span className="chip ml-1 align-middle">{ORIGIN_WORD[s.origin] ?? s.origin}</span>
-                        {s.version > 1 && <span className="ds-mark" title={`Revised ${s.version - 1} time${s.version > 2 ? "s" : ""} with stronger evidence`}><RefreshCw size={12} /></span>}
+                        {s.version > 1 && <span className="ds-mark" title={`Revised ${s.version - 1} time${s.version > 2 ? "s" : ""} with stronger sources`}><RefreshCw size={12} /></span>}
                         {s.resurfacedAt && <span className="ds-mark warn" title="Previously ignored"><History size={12} /></span>}
                       </h3>
                       <div className="muted text-xs">
