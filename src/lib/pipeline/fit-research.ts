@@ -64,7 +64,7 @@ export async function fitResearchFor(account: Account, now = new Date()): Promis
     db.evidence.findFirst({ where: { accountId: account.id, key: "partner_network", supersededById: null, flagged: false, status: { in: ["verified", "probable"] }, value: { not: null } }, orderBy: [{ status: "asc" }, { publishedAt: "desc" }], select: { value: true } }),
     db.evidence.findFirst({ where: { accountId: account.id, key: "business_model", supersededById: null, flagged: false, status: { in: ["verified", "probable"] } }, orderBy: [{ status: "asc" }, { publishedAt: "desc" }], select: { value: true, claim: true } }),
     db.hypothesis.findMany({ where: { accountId: account.id, status: { in: ["supported", "validated"] } }, select: { classification: true, useCase: true } }),
-    db.fundingRound.findFirst({ where: { accountId: account.id, announcedAt: { gte: new Date(now.getTime() - 730 * DAY) }, stage: { notIn: ["debt", "grant"] } }, select: { id: true } }),
+    db.fundingRound.findFirst({ where: { accountId: account.id, status: { not: "invalid" }, announcedAt: { gte: new Date(now.getTime() - 730 * DAY) }, stage: { notIn: ["debt", "grant"] } }, select: { id: true } }),
     db.account.findMany({ where: { sellerId: account.sellerId, id: { not: account.id }, mergedIntoId: null, opportunities: { some: { stage: "won" } } }, select: { industry: true, employees: true, country: true, technologies: true, businessModel: true }, take: 500 }),
   ]);
   // Strongest conclusion that ties the company to a use case (an unrelated "irrelevant" verdict counts only when nothing better exists).

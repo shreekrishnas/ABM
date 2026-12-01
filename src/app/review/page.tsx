@@ -251,7 +251,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                   </ActionForm>
                   <aside className="dz-claims">
                     {(draft.useCase || draft.painPoint) && <p className="dz-explain"><b>Angle:</b> {humanize(draft.useCase)}{draft.painPoint ? ` — ${draft.painPoint}` : ""}</p>}
-                    <h3>Claims and their evidence</h3>
+                    <h3>Claims and their sources</h3>
                     <ul>
                       {(draft.claims as { text: string; factIds: string[] }[]).map((c, i) => {
                         const chk = Array.isArray(draft.claimCheck) ? (draft.claimCheck as { supported: boolean; reason: string }[])[i] : undefined;

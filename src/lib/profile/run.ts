@@ -22,6 +22,7 @@ import { financialHealth } from "./health";
 import { amountInQuote, normFiscalYear, parseCurrency, parseUnit, toAbsolute, toUsd } from "./money";
 import { PROFILE_LABEL, type BoardItem, type FinancialItem, type FundingItem, type ProfileKind, type TechItem } from "./types";
 import { detectWebsiteTech } from "./website";
+import { isWrongPerson } from "./wrong";
 import { builtWithLookup } from "./builtwith";
 
 const S = 6;
@@ -195,6 +196,8 @@ async function saveFinancials(account: Account, pages: ResearchPage[], items: Fi
     const official = isOfficialSource(url, account.domain);
     const existing = await db.companyFinancial.findUnique({ where: { accountId_fiscalYear_source: { accountId: account.id, fiscalYear: fy, source: "web" } } });
     if (existing) {
+      // Marked wrong by the team: never revived by research.
+      if (existing.status === "invalid") { dropped.push(`${fy}: marked wrong by your team`); continue; }
       if (existing.sourceUrls.includes(url)) continue;
       const agree = existing.revenue != null && revenue != null ? Math.abs(existing.revenue - revenue) / Math.max(existing.revenue, revenue) <= CONFIG.profile.agreeWithin : existing.netProfit != null && netProfit != null && Math.abs(existing.netProfit - netProfit) <= Math.abs(existing.netProfit) * CONFIG.profile.agreeWithin;
       const independent = !existing.sourceUrls.some((u) => hostOf(u) === hostOf(url));
@@ -261,9 +264,12 @@ function parseAnnounced(raw: string | null, fallback: Date, now: Date): Date | n
 async function saveFunding(account: Account, pages: ResearchPage[], items: FundingItem[], strict: "live" | "mock", ctx: RunContext): Promise<Saved> {
   const dropped: string[] = [];
   let kept = 0;
+  // Pages behind rounds the team marked wrong are not used again for this company.
+  const wrongUrls = new Set((await db.fundingRound.findMany({ where: { accountId: account.id, status: "invalid" }, select: { sourceUrls: true } })).flatMap((r) => r.sourceUrls));
   for (const it of items) {
     const g = pageGate(it, pages, account, strict);
     if ("reason" in g) { dropped.push(`${it.round}: ${g.reason}`); continue; }
+    if (wrongUrls.has(g.page.url)) { dropped.push(`${it.round}: from a page your team marked wrong`); continue; }
     const stage = normRound(it.round);
     const announcedAt = parseAnnounced(it.announced, g.page.publishedAt, ctx.now);
     if (!announcedAt) { dropped.push(`${it.round}: date in the future`); continue; }
@@ -278,6 +284,7 @@ async function saveFunding(account: Account, pages: ResearchPage[], items: Fundi
     // Same round = same stage within 45 days (the announcement and the follow-up coverage).
     const near = await db.fundingRound.findFirst({ where: { accountId: account.id, stage, announcedAt: { gte: new Date(announcedAt.getTime() - 45 * DAY), lte: new Date(announcedAt.getTime() + 45 * DAY) } } });
     if (near) {
+      if (near.status === "invalid") { dropped.push(`${it.round}: marked wrong by your team`); continue; }
       if (near.sourceUrls.includes(url)) continue;
       const independent = !near.sourceUrls.some((u) => hostOf(u) === hostOf(url));
       const amountAgrees = near.amount == null || amount == null || Math.abs(near.amount - amount) / Math.max(near.amount, amount) <= 0.05;
@@ -409,6 +416,7 @@ async function saveBoard(account: Account, pages: ResearchPage[], items: BoardIt
     const official = isOfficialSource(g.page.url, account.domain);
     const reason = `${WHY[it.type]}. Source: ${hostOf(g.page.url)} — “${it.quote.slice(0, 160)}”`;
     const existing = await db.contact.findFirst({ where: { accountId: account.id, mergedIntoId: null, fullName: { equals: name, mode: "insensitive" } } });
+    if (existing && isWrongPerson(existing.influenceReason)) { dropped.push(`${name}: marked wrong by your team`); continue; }
     if (existing) {
       // An employee who is also a director: keep their buying role, add the board context.
       await db.contact.update({ where: { id: existing.id }, data: { stakeholderType: existing.stakeholderType === "executive" && it.type !== "executive_director" ? STAKEHOLDER[it.type] : existing.stakeholderType, influenceReason: existing.influenceReason ?? reason } });
@@ -436,7 +444,7 @@ async function saveBoard(account: Account, pages: ResearchPage[], items: BoardIt
 /** Recompute the health reading, revenue and technology list on the account from the profile tables. */
 export async function refreshProfileSummary(accountId: string, now = new Date()) {
   const [fins, techs, account] = await Promise.all([
-    db.companyFinancial.findMany({ where: { accountId } }),
+    db.companyFinancial.findMany({ where: { accountId, status: { not: "invalid" } } }),
     db.techUse.findMany({ where: { accountId }, select: { name: true } }),
     db.account.findUniqueOrThrow({ where: { id: accountId }, select: { technologies: true } }),
   ]);

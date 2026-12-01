@@ -206,7 +206,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
               <div className="mt-5 flex items-center gap-2">
                 <input id="tiers-by-size" type="checkbox" checked={Boolean(icp.tierBySize)} onChange={(e) => set((d) => { d.icp.tierBySize = e.target.checked ? { T1: 50000, T2: 15000 } : undefined; })} />
                 <label htmlFor="tiers-by-size" className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Set tiers by company size</label>
-                <span className="muted text-xs">Otherwise tiers follow the fit score. Hot buying intent always upgrades to T1.</span>
+                <span className="muted text-xs">Otherwise tiers follow the fit score. Strong buying signals always move a company to Top priority.</span>
               </div>
               {icp.tierBySize && (
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">

@@ -24,7 +24,7 @@ import { WhyThisEmail } from "@/components/why-this-email";
 import type { DraftBrief } from "@/lib/outreach/brief";
 import { Crumbs } from "@/components/shell/Crumbs";
 import { FLOW_STEPS, accountStep } from "@/components/peek/stepper";
-const TAB_LABEL: Record<string, string> = { research: "Research trace", intake: "Imported data", people: "Buying group", outreach: "Drafts", activity: "Activity & notes", crm: "CRM", pipeline: "Audit trail" };
+const TAB_LABEL: Record<string, string> = { research: "How it was researched", intake: "Imported data", people: "Buying group", outreach: "Drafts", activity: "Activity & notes", crm: "Deals & tasks", pipeline: "Audit trail" };
 import { WebVisitsCard } from "@/components/web-visits";
 import { AddTaskButton } from "@/components/shell/QuickTask";
 import { BuyingGroupPlan } from "./buying-group";
@@ -181,12 +181,14 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           active={tab}
           tabs={[
             { id: "overview", label: "Overview" },
-            { id: "research", label: "Research trace" },
-            { id: "intake", label: "Imported data" },
             { id: "people", label: "Buying group", count: a.contacts.length },
             { id: "outreach", label: "Drafts", count: drafts.length },
             { id: "activity", label: "Activity & notes", count: a._count.signals + a.notes.length },
-            { id: "crm", label: "CRM", count: a.opportunities.length + a.tasks.length },
+          ]}
+          more={[
+            { id: "crm", label: "Deals & tasks", count: a.opportunities.length + a.tasks.length },
+            { id: "research", label: "How it was researched" },
+            { id: "intake", label: "Imported data" },
             { id: "pipeline", label: "Audit trail", count: a._count.events },
           ]}
         />
@@ -288,7 +290,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
             <Card title="Negative news & changes">
               <div className="grid gap-3 text-sm">
                 <div>
-                  <div className="micro mb-1.5">Negative evidence</div>
+                  <div className="micro mb-1.5">Negative news</div>
                   {twin?.negatives.length ? <div className="grid gap-2">{twin.negatives.map((n) => <div key={n.id} className="flex flex-nowrap items-start gap-2.5 rounded-xl border-l-[3px] px-3 py-2.5 text-xs" style={{ borderColor: "var(--warning)", background: "var(--warning-bg)" }}><ShieldAlert size={15} className="mt-0.5 shrink-0" style={{ color: "var(--warning)" }} aria-hidden /><span className="min-w-0" style={{ color: "var(--text-primary)" }}>{n.claim}<span className="muted mt-0.5 block">{date(n.publishedAt)}</span></span></div>)}</div> : (twin?.noNegativeNews ? <div className="flex flex-nowrap items-start gap-2.5 rounded-xl border-l-[3px] px-3 py-2.5 text-xs" style={{ borderColor: "var(--success)", background: "var(--success-bg)" }}><CheckCircle2 size={15} className="mt-0.5 shrink-0" style={{ color: "var(--success)" }} aria-hidden /><span className="min-w-0" style={{ color: "var(--text-primary)" }}>Checked — no negative news found</span></div> : <span className="muted text-xs">Not checked yet</span>)}
                 </div>
                 {twin?.changed.length ? (

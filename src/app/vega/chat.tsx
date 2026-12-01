@@ -129,7 +129,7 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
       <div className="jv-msgs" aria-live="polite">
         {messages.length === 0 && (
           <div className="jv-empty">
-            <p>Ask about your accounts. Answers come from the records, with the evidence linked.</p>
+            <p>Ask about your accounts. Answers come from the records, with their sources linked.</p>
             <div className="jv-starters">{STARTERS(accountName).map((s) => <button key={s} type="button" className="jv-starter" onClick={() => send(s)}>{s}</button>)}</div>
           </div>
         )}

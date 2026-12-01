@@ -391,7 +391,7 @@ export async function companyFacts(c: Pick<VisitorCompany, "enrichment"> & Parti
   let employees: EmployeesFact | null = null;
   if (account) {
     const fin = await db.companyFinancial.findFirst({
-      where: { accountId: account.id, OR: [{ revenue: { gt: 0 } }, { revenueUsd: { gt: 0 } }] },
+      where: { accountId: account.id, status: { not: "invalid" }, OR: [{ revenue: { gt: 0 } }, { revenueUsd: { gt: 0 } }] },
       orderBy: [{ fiscalYear: "desc" }, { periodEnd: "desc" }],
       select: { fiscalYear: true, currency: true, revenue: true, revenueUsd: true, status: true },
     });

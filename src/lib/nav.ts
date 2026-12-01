@@ -41,16 +41,12 @@ export const SECTIONS: NavSection[] = [
     ],
   },
   {
-    key: "engage", label: "Engage", blurb: "Today's work, approvals and conversations", icon: Send,
+    // Outreach and what follows it (hand-offs, deals, tasks) are one area: fewer places to look.
+    key: "engage", label: "Engage", blurb: "Today's work, approvals, conversations, hand-offs and deals", icon: Send,
     items: [
       { href: "/work/today", label: "Today", blurb: "Replies, approvals, follow-ups and hot companies", icon: Sun },
       { href: "/review", label: "Approvals", blurb: "Drafts and decisions waiting for you", icon: ClipboardCheck, count: "review" },
       { href: "/outreach", label: "Emails", blurb: "Sequences, sent emails and replies", icon: Send },
-    ],
-  },
-  {
-    key: "pipeline", label: "Pipeline", blurb: "Hand-offs, deals and tasks", icon: Handshake,
-    items: [
       { href: "/handoffs", label: "Hand-offs", blurb: "Companies ready for a rep", icon: Handshake, count: "handoffs" },
       { href: "/crm/opportunities", label: "Deals", blurb: "Open deals by stage", icon: BadgeDollarSign },
       { href: "/crm/tasks", label: "Tasks", blurb: "Due and overdue work", icon: ListTodo, count: "tasks" },

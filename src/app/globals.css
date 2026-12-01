@@ -2153,3 +2153,16 @@ a.ch-c:hover .ch-v b { color: #0D7480; }
 @media (max-width: 1100px) { .aag { grid-template-columns: 1fr 1fr; } .aag-cell:nth-child(2) { border-right: 0; } .aag-cell:nth-child(-n+2) { border-bottom: 1px solid var(--border-subtle); } }
 @media (max-width: 640px) { .aag { grid-template-columns: 1fr; } .aag-cell { border-right: 0; border-bottom: 1px solid var(--border-subtle); } .aag-cell:last-child { border-bottom: 0; } }
 .aag-clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Tabs: rarely used ones fold into "More". */
+.tab-more { position: relative; }
+.tab-more > summary { list-style: none; cursor: pointer; }
+.tab-more > summary::-webkit-details-marker { display: none; }
+.tab-more > summary::after { content: " ▾"; font-size: 0.75em; opacity: 0.7; }
+.tab-more-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 220px; display: grid; gap: 2px; padding: 6px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-card); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.tab-more-item { display: flex; justify-content: space-between; gap: 12px; min-height: 36px; align-items: center; padding: 0 10px; border-radius: 8px; font-size: 13.5px; color: var(--text-secondary); text-decoration: none; }
+.tab-more-item:hover, .tab-more-item.active { background: var(--surface-card-header); color: var(--text-primary); }
+.tabs-wrap { display: flex; align-items: stretch; }
+.tabs-wrap > .tabs { flex: 1 1 auto; min-width: 0; margin-bottom: 0 !important; }
+.tabs-wrap > .tab-more { flex: none; display: flex; border-bottom: 1px solid var(--border, var(--border-subtle)); }
+.tabs-wrap > .tab-more > summary { display: flex; align-items: center; white-space: nowrap; }

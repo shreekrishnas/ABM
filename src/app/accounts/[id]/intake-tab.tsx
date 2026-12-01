@@ -69,7 +69,7 @@ export async function IntakeTab({ account }: { account: Account }) {
                     <td className="strong">{f.label}</td>
                     <td className="max-w-[220px] truncate text-xs" title={f.value ?? ""}>{f.value ?? <span style={{ color: f.gap ? "#B45309" : undefined }}>{f.gap ? "missing — researched" : "—"}</span>}</td>
                     <td className="max-w-[200px] truncate"><Source s={f.value ? f.source : null} /></td>
-                    <td>{f.status === "missing" ? <Badge color={f.gap ? "#B45309" : "#94A3B8"}>missing</Badge> : f.status === "unknown" ? <Badge color="var(--muted)">unverified</Badge> : <FieldBadge status={f.status as FieldStatus} />}</td>
+                    <td>{f.status === "missing" ? <Badge color={f.gap ? "#B45309" : "#94A3B8"}>missing</Badge> : f.status === "unknown" ? <Badge color="var(--muted)">not checked</Badge> : <FieldBadge status={f.status as FieldStatus} />}</td>
                   </tr>
                 ))}
               </tbody>

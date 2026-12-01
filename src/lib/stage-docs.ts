@@ -12,7 +12,7 @@ export const STAGE_DOCS: Record<number, { purpose: string; rule: string; trigger
   10: { purpose: "Stop weak intelligence from turning into outbound messages.", rule: "Drafting starts only for people who meet identity and evidence minimums: 1 verified trigger, 2 independent reports (copies count once) in 90 days, or a validated opportunity from the investigation.", trigger: "contacts.ready", output: "Ready, re-research, watch, human review or disqualified" },
   11: { purpose: "Draft from the strongest relevant facts, then have a person approve.", rule: "Every claim cites a usable fact; three guardrail failures go to a person. Tier sets the approval policy.", trigger: "readiness.decided", output: "Approved draft with cited evidence" },
   12: { purpose: "Send safely across channels, measure, and score at account level.", rule: "Per-mailbox caps, bounce breaker at 2%, send-once keys. Anonymous activity still moves the account score.", trigger: "draft.approved, engagement events", output: "Sends, signals, replies, buying stage" },
-  13: { purpose: "Give a rep a fact-checked briefing when the account engages, then learn from the outcome.", rule: "Automation pauses for the whole account. Lost deals return via the watchlist; weights retune only after enough closed deals.", trigger: "MQA, positive reply, deal closed", output: "Alert, briefing, outcome record" },
+  13: { purpose: "Give a rep a fact-checked briefing when the account engages, then learn from the outcome.", rule: "Automation pauses for the whole account. Lost deals return via the watchlist; weights retune only after enough closed deals.", trigger: "Sales-ready, positive reply, deal closed", output: "Alert, briefing, outcome record" },
 };
 
 export const CAT_COLOR: Record<string, string> = {

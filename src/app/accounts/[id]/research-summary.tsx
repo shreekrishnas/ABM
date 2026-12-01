@@ -69,11 +69,11 @@ export async function ResearchSummary({ account, sp, unknowns, usedInEmail }: {
     <Card
       title="What we know"
       sub={<>Every fact rests on a sentence copied from its source and checked by code. <Link href={`/accounts/${account.id}?tab=research`} className="hover:underline">How we found this</Link></>}
-      action={<span className={`rs-level rs-${level.toLowerCase()}`} title="Strong: at least 2 verified facts, average confidence 65+, at most 1 open question">{level}</span>}
+      action={<span className={`rs-level rs-${level.toLowerCase()}`} title="Strong: at least 2 confirmed facts, average confidence 65+, at most 1 open question">{level}</span>}
     >
       <div className="rs-stats">
         <span><b className="tnum">{usable.length}</b> fact{usable.length === 1 ? "" : "s"}</span>
-        <span><b className="tnum">{verified}</b> verified</span>
+        <span><b className="tnum">{verified}</b> confirmed</span>
         <span><b className="tnum">{usable.length ? avg : "—"}</b> average confidence</span>
         <span><b className="tnum">{unknowns.length}</b> open question{unknowns.length === 1 ? "" : "s"}</span>
         {conflicts.length > 0 && <span className="rs-warn"><b className="tnum">{new Set(conflicts.map((c) => c.key)).size}</b> disagreement{new Set(conflicts.map((c) => c.key)).size === 1 ? "" : "s"}</span>}

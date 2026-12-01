@@ -7,7 +7,8 @@ import { Card, FieldBadge, date } from "@/components/ui";
 import { CATEGORY_LABEL, CATEGORY_ORDER, WEB_PLUMBING, matchTech, type TechCategory } from "@/lib/profile/catalog";
 import { HEALTH_LABEL, HEALTH_TONE, bestPerYear, type HealthLabel } from "@/lib/profile/health";
 import { FX_TO_USD, formatAmount, formatUsd } from "@/lib/profile/money";
-import { addFinancialRecordAction, refreshProfileAction, removeFinancialRecordAction } from "./profile-actions";
+import { addFinancialRecordAction, markProfileWrongAction, refreshProfileAction, removeFinancialRecordAction, restoreProfileItemAction } from "./profile-actions";
+import { isWrongPerson } from "@/lib/profile/wrong";
 
 /** One highlighted block of the profile: icon, title and a short summary on top, content below. */
 function Panel({ icon: Icon, title, meta, extra, children }: { icon: LucideIcon; title: string; meta?: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) {
@@ -35,6 +36,22 @@ const host = (u: string) => {
   }
 };
 
+/** "This is wrong": asks why, then hides the item and keeps research from adding it back. */
+function WrongButton({ kind, id, what }: { kind: "funding" | "financial" | "board"; id: string; what: string }) {
+  return (
+    <Modal trigger={<>This is wrong</>} triggerClass="btn btn-ghost btn-sm" title={`Mark ${what} as wrong`} eyebrow="Correct the research">
+      <ActionForm action={markProfileWrongAction.bind(null, kind, id)} className="grid gap-3">
+        <label className="grid gap-1 text-sm">
+          <span>What is wrong?</span>
+          <textarea name="reason" rows={3} required minLength={3} maxLength={300} className="glass-textarea" placeholder="For example: this is a different company with a similar name" />
+        </label>
+        <p className="muted text-xs">It will be hidden from this page, scoring and emails, and research won't add it back. You can restore it below.</p>
+        <SubmitButton>Mark as wrong</SubmitButton>
+      </ActionForm>
+    </Modal>
+  );
+}
+
 function Sources({ urls }: { urls: string[] }) {
   if (!urls.length) return null;
   return (
@@ -46,13 +63,22 @@ function Sources({ urls }: { urls: string[] }) {
 
 /** Revenue and profit by year, funding, technology stack and board, each with its source and status. */
 export async function ProfileCard({ accountId }: { accountId: string }) {
-  const [account, fins, rounds, techs, board] = await Promise.all([
+  const [account, allFins, allRounds, techs, allBoard] = await Promise.all([
     db.account.findUniqueOrThrow({ where: { id: accountId }, select: { id: true, name: true, tier: true, employees: true, financialHealth: true, financialNote: true, profileUpdatedAt: true, technologies: true } }),
     db.companyFinancial.findMany({ where: { accountId }, orderBy: [{ fiscalYear: "desc" }] }),
     db.fundingRound.findMany({ where: { accountId }, orderBy: [{ announcedAt: "desc" }] }),
     db.techUse.findMany({ where: { accountId }, orderBy: [{ name: "asc" }] }),
     db.contact.findMany({ where: { accountId, mergedIntoId: null, OR: [{ stakeholderType: { not: "executive" } }, { discoveredBy: "board_research" }] }, orderBy: [{ stakeholderType: "asc" }, { fullName: "asc" }] }),
   ]);
+  // Items the team marked wrong are listed separately (restorable) and left out of everything else.
+  const fins = allFins.filter((f) => f.status !== "invalid");
+  const rounds = allRounds.filter((r) => r.status !== "invalid");
+  const board = allBoard.filter((p) => !isWrongPerson(p.influenceReason));
+  const wrong = [
+    ...allFins.filter((f) => f.status === "invalid").map((f) => ({ kind: "financial" as const, id: f.id, label: `${f.fiscalYear} revenue and profit`, why: f.note?.replace(/^Marked wrong: /, "") ?? null })),
+    ...allRounds.filter((r) => r.status === "invalid").map((r) => ({ kind: "funding" as const, id: r.id, label: `${ROUND_LABEL(r.stage)} funding round${r.announcedAt ? `, ${date(r.announcedAt)}` : ""}`, why: null })),
+    ...allBoard.filter((p) => isWrongPerson(p.influenceReason)).map((p) => ({ kind: "board" as const, id: p.id, label: `${p.fullName}, ${p.title ?? "board member"}`, why: p.influenceReason!.replace(/^Marked wrong: /, "") })),
+  ];
   const years = bestPerYear(fins.map((f) => ({ ...f, fiscalYear: f.fiscalYear })));
   const rowFor = (fy: string, source: string) => fins.find((f) => f.fiscalYear === fy && f.source === source)!;
   const others = (fy: string, source: string) => fins.filter((f) => f.fiscalYear === fy && f.source !== source);
@@ -136,6 +162,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               {r.source === "web" ? <FieldBadge status={r.status as FieldStatus} /> : <span className="rounded px-1.5 py-0.5 text-xs font-semibold" style={{ background: "var(--success-bg)", color: "var(--success-strong)" }}>{r.source === "filing" ? "Filed record" : "Provider"}</span>}
                               {r.source === "web" ? <Sources urls={r.sourceUrls} /> : <span className="muted" title={r.note ?? undefined}>{r.publisher}{r.addedBy ? ` · ${r.addedBy}` : ""}</span>}
+                              {r.source === "web" && <WrongButton kind="financial" id={r.id} what={`the ${r.fiscalYear} figures`} />}
                               {r.source !== "web" && <ActionButton action={removeFinancialRecordAction.bind(null, r.id)} className="btn btn-ghost btn-sm" confirm={`Remove the ${r.fiscalYear} record?`} title="Remove this record"><Trash2 size={12} /></ActionButton>}
                               {alt.length > 0 && <span className="muted" title={alt.map((a) => `${a.source}: ${formatAmount(a.revenue, a.currency)}`).join("; ")}>+{alt.length} other source{alt.length === 1 ? "" : "s"}</span>}
                             </span>
@@ -163,6 +190,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <FieldBadge status={r.status as FieldStatus} />
                       <Sources urls={r.sourceUrls} />
+                      <WrongButton kind="funding" id={r.id} what={`this ${ROUND_LABEL(r.stage)} round`} />
                     </div>
                     {r.investors.length > 0 && <div className="secondary mt-1 break-words leading-relaxed">Investors: {r.investors.map((i, n) => <span key={i}>{n > 0 && ", "}{r.leadInvestors.includes(i) ? <b>{i} (lead)</b> : i}</span>)}</div>}
                   </li>
@@ -208,6 +236,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
                       <b style={{ color: "var(--text-primary)" }}>{p.fullName}</b>
                       <span className="secondary">{p.title}</span>
                       <span className="rounded px-1.5 py-0.5 text-xs" style={{ background: "var(--indigo-bg)", color: "var(--indigo-strong)" }}>{STAKEHOLDER_LABEL[p.stakeholderType] ?? p.stakeholderType}</span>
+                      <WrongButton kind="board" id={p.id} what={p.fullName} />
                     </div>
                     {p.influenceReason && <div className="muted mt-0.5">{p.influenceReason.split(". Source:")[0]}</div>}
                   </li>
@@ -218,6 +247,19 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
           </Panel>
         </div>
       </div>
+      {wrong.length > 0 && (
+        <details className="mt-4 text-sm">
+          <summary className="muted cursor-pointer">Marked wrong ({wrong.length}): hidden, and research won't add them back</summary>
+          <ul className="mt-2 grid gap-2">
+            {wrong.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span><span className="line-through">{w.label}</span>{w.why && <span className="muted text-xs"> · {w.why}</span>}</span>
+                <ActionButton action={restoreProfileItemAction.bind(null, w.kind, w.id)} className="btn btn-ghost btn-sm">Restore</ActionButton>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </Card>
   );
 }
