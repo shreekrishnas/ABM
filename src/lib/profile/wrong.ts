@@ -5,7 +5,7 @@
 
 import { db } from "@/lib/db";
 
-export type WrongKind = "funding" | "financial" | "board";
+export type WrongKind = "funding" | "financial" | "board" | "competitor";
 export const WRONG_PREFIX = "Marked wrong: ";
 export const isWrongPerson = (influenceReason: string | null | undefined) => Boolean(influenceReason?.startsWith(WRONG_PREFIX));
 
@@ -26,6 +26,12 @@ export async function markProfileWrong(kind: WrongKind, id: string, reason: stri
     if (r.revenueUsd != null) await db.account.updateMany({ where: { id: r.accountId, revenueUsd: BigInt(Math.round(r.revenueUsd)) }, data: { revenueUsd: null } });
     return { accountId: r.accountId, label: `${r.fiscalYear} figures` };
   }
+  if (kind === "competitor") {
+    const l = await db.accountCompetitor.findUnique({ where: { id }, select: { accountId: true, competitor: { select: { name: true } } } });
+    if (!l) return null;
+    await db.accountCompetitor.update({ where: { id }, data: { status: "invalid", reason: `${WRONG_PREFIX}${note}` } });
+    return { accountId: l.accountId, label: `${l.competitor.name} as a competitor` };
+  }
   const c = await db.contact.findUnique({ where: { id }, select: { accountId: true, fullName: true, mergedIntoId: true } });
   if (!c || c.mergedIntoId) return null;
   await db.contact.update({ where: { id }, data: { state: "do_not_contact", influenceReason: `${WRONG_PREFIX}${note}` } });
@@ -45,6 +51,12 @@ export async function restoreProfileItem(kind: WrongKind, id: string): Promise<{
     if (!r) return null;
     await db.companyFinancial.update({ where: { id }, data: { status: "probable", note: r.note?.startsWith(WRONG_PREFIX) ? null : r.note } });
     return { accountId: r.accountId };
+  }
+  if (kind === "competitor") {
+    const l = await db.accountCompetitor.findUnique({ where: { id }, select: { accountId: true } });
+    if (!l) return null;
+    await db.accountCompetitor.update({ where: { id }, data: { status: "probable", reason: "Restored by your team" } });
+    return l;
   }
   const c = await db.contact.findUnique({ where: { id }, select: { accountId: true, influenceReason: true } });
   if (!c) return null;

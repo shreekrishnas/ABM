@@ -346,6 +346,7 @@ model Account {
   briefs        AccountBrief[]
   financials    CompanyFinancial[]
   fundingRounds FundingRound[]
+  competitors   AccountCompetitor[]
   techUses      TechUse[]
 
   @@unique([sellerId, domain])
@@ -1859,4 +1860,65 @@ model AgentSetting {
   quietHours   Json?
   notify       Json?
   updatedAt    DateTime @updatedAt
+}
+
+/// A company that competes with one of this client's accounts. Stored once per client and reused by every
+/// account it competes with, so its figures are researched once. accountId: the same company when it is
+/// itself an account of this client (its own researched figures are used first).
+model Competitor {
+  id           String                @id @default(cuid())
+  sellerId     String
+  name         String
+  nameKey      String
+  domain       String?
+  accountId    String?
+  researchedAt DateTime?
+  createdAt    DateTime              @default(now())
+  financials   CompetitorFinancial[]
+  links        AccountCompetitor[]
+
+  @@unique([sellerId, nameKey])
+  @@index([sellerId])
+}
+
+/// A competitor's annual revenue and profit, with the same source rules as CompanyFinancial (web only).
+model CompetitorFinancial {
+  id           String      @id @default(cuid())
+  competitorId String
+  competitor   Competitor  @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  fiscalYear   String
+  currency     String
+  revenue      Float?
+  netProfit    Float?
+  revenueUsd   Float?
+  netProfitUsd Float?
+  sourceUrls   String[]    @default([])
+  quotes       String[]    @default([])
+  publisher    String?
+  status       FieldStatus @default(probable)
+  note         String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([competitorId, fiscalYear])
+}
+
+/// Which competitors an account is compared with, how each was found (abm = same industry and size among
+/// this client's companies; web = a page naming it as a competitor) and whether the team marked it wrong.
+model AccountCompetitor {
+  id           String      @id @default(cuid())
+  accountId    String
+  account      Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  competitorId String
+  competitor   Competitor  @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  source       String
+  reason       String?
+  sourceUrl    String?
+  quote        String?
+  /// invalid = marked wrong by the team: hidden and never re-added.
+  status       FieldStatus @default(probable)
+  createdAt    DateTime    @default(now())
+
+  @@unique([accountId, competitorId])
+  @@index([competitorId])
 }

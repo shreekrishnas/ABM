@@ -130,13 +130,24 @@ export async function researchCompanyProfile(account: Account, ctx: RunContext, 
       await logEvent(ctx, { accountId: account.id, stage: S, step: `company_profile.${kind}`, outcome: "error", reason: `${PROFILE_LABEL[kind]}: not completed (${msg}); the other parts continue` });
     }
   }
+  // Competitors and their revenue, for the comparison in the Revenue section (every company, every tier).
+  try {
+    const { researchCompetitors } = await import("./competitors");
+    await researchCompetitors(account, ctx, { force: opts.force });
+  } catch (e) {
+    const msg = e instanceof BudgetExceeded ? "budget reached" : e instanceof Error ? e.message.slice(0, 200) : String(e);
+    sum.skipped.push({ kind: "competitors", reason: msg });
+    await logEvent(ctx, { accountId: account.id, stage: S, step: "company_profile.competitors", outcome: e instanceof BudgetExceeded ? "info" : "error", reason: `Competitors: not completed (${msg}); the rest of the profile is kept` });
+  }
   await refreshProfileSummary(account.id, ctx.now);
   return sum;
 }
 
 type Saved = { kept: number; dropped: string[] };
 
-function pageGate(item: { page: number; quote: string }, pages: ResearchPage[], account: Account, strict: "live" | "mock"): { page: ResearchPage } | { reason: string } {
+type Entity = { name: string; domain: string | null; employees?: number | null };
+
+function pageGate(item: { page: number; quote: string }, pages: ResearchPage[], account: Entity, strict: "live" | "mock"): { page: ResearchPage } | { reason: string } {
   const page = pages[item.page];
   if (!page) return { reason: "points to a page that wasn't returned" };
   const q = quoteGate(item.quote, page, strict);
@@ -156,11 +167,21 @@ function pageGate(item: { page: number; quote: string }, pages: ResearchPage[], 
 
 // ── Financials ──
 
-async function saveFinancials(account: Account, pages: ResearchPage[], items: FinancialItem[], strict: "live" | "mock", ctx: RunContext): Promise<Saved> {
+/** A year's figures that passed every check, before they are stored. */
+export interface CheckedFinancial { fy: string; currency: string; revenue: number | null; netProfit: number | null; ebitda: number | null; revenueUsd: number | null; url: string; quote: string; official: boolean; suspicious: boolean; notes: string[] }
+
+/**
+ * Every rule a reported figure must pass, for a researched company or one of its competitors: the right
+ * company, an annual figure, a clear year and currency, the numbers written in the quoted sentence, and a
+ * plausible revenue per employee.
+ */
+export function checkFinancials(entity: Entity, pages: ResearchPage[], items: FinancialItem[], strict: "live" | "mock", now: Date): { rows: CheckedFinancial[]; dropped: string[] } {
   const dropped: string[] = [];
-  let kept = 0;
+  const rows: CheckedFinancial[] = [];
+  const account = entity;
+  const ctx = { now };
   for (const it of items) {
-    const g = pageGate(it, pages, account, strict);
+    const g = pageGate(it, pages, entity, strict);
     if ("reason" in g) { dropped.push(`${it.fiscalYear}: ${g.reason}`); continue; }
     if (/\b(q[1-4]|h[12]|quarter|half[- ]year|nine months|9m)\b/i.test(`${it.fiscalYear} ${it.quote}`) && !/\b(full[- ]year|annual|fy\s?\d{2})\b/i.test(it.fiscalYear)) { dropped.push(`${it.fiscalYear}: not an annual figure`); continue; }
     const fy = normFiscalYear(it.fiscalYear);
@@ -192,7 +213,20 @@ async function saveFinancials(account: Account, pages: ResearchPage[], items: Fi
         notes.push(`check the unit: ${Math.round(perEmp).toLocaleString()} USD revenue per employee is outside ${min.toLocaleString()}–${max.toLocaleString()}`);
       }
     }
-    const url = g.page.url;
+    rows.push({ fy, currency, revenue, netProfit, ebitda, revenueUsd, url: g.page.url, quote: it.quote, official: isOfficialSource(g.page.url, account.domain), suspicious, notes });
+  }
+  return { rows, dropped };
+}
+
+async function saveFinancials(account: Account, pages: ResearchPage[], items: FinancialItem[], strict: "live" | "mock", ctx: RunContext): Promise<Saved> {
+  const checked = checkFinancials(account, pages, items, strict, ctx.now);
+  const dropped = checked.dropped;
+  let kept = 0;
+  for (const c of checked.rows) {
+    const { fy, currency, ebitda, revenueUsd, suspicious, notes } = c;
+    let { revenue, netProfit } = c;
+    const it = { quote: c.quote };
+    const url = c.url;
     const official = isOfficialSource(url, account.domain);
     const existing = await db.companyFinancial.findUnique({ where: { accountId_fiscalYear_source: { accountId: account.id, fiscalYear: fy, source: "web" } } });
     if (existing) {

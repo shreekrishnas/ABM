@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type React from "react";
 import { Building2, Cpu, ExternalLink, FilePlus2, Landmark, RefreshCw, Trash2, TrendingUp, UsersRound, type LucideIcon } from "lucide-react";
 import type { FieldStatus } from "@prisma/client";
@@ -9,6 +10,7 @@ import { HEALTH_LABEL, HEALTH_TONE, bestPerYear, type HealthLabel } from "@/lib/
 import { FX_TO_USD, formatAmount, formatUsd } from "@/lib/profile/money";
 import { addFinancialRecordAction, markProfileWrongAction, refreshProfileAction, removeFinancialRecordAction, restoreProfileItemAction } from "./profile-actions";
 import { isWrongPerson } from "@/lib/profile/wrong";
+import { comparisonHeadline, competitorComparison } from "@/lib/profile/competitors";
 
 /** One highlighted block of the profile: icon, title and a short summary on top, content below. */
 function Panel({ icon: Icon, title, meta, extra, children }: { icon: LucideIcon; title: string; meta?: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) {
@@ -37,9 +39,9 @@ const host = (u: string) => {
 };
 
 /** "This is wrong": asks why, then hides the item and keeps research from adding it back. */
-function WrongButton({ kind, id, what }: { kind: "funding" | "financial" | "board"; id: string; what: string }) {
+function WrongButton({ kind, id, what, label = "This is wrong" }: { kind: "funding" | "financial" | "board" | "competitor"; id: string; what: string; label?: string }) {
   return (
-    <Modal trigger={<>This is wrong</>} triggerClass="btn btn-ghost btn-sm" title={`Mark ${what} as wrong`} eyebrow="Correct the research">
+    <Modal trigger={<>{label}</>} triggerClass="btn btn-ghost btn-sm" title={`Mark ${what} as wrong`} eyebrow="Correct the research">
       <ActionForm action={markProfileWrongAction.bind(null, kind, id)} className="grid gap-3">
         <label className="grid gap-1 text-sm">
           <span>What is wrong?</span>
@@ -63,13 +65,15 @@ function Sources({ urls }: { urls: string[] }) {
 
 /** Revenue and profit by year, funding, technology stack and board, each with its source and status. */
 export async function ProfileCard({ accountId }: { accountId: string }) {
-  const [account, allFins, allRounds, techs, allBoard] = await Promise.all([
+  const [account, allFins, allRounds, techs, allBoard, comparison] = await Promise.all([
     db.account.findUniqueOrThrow({ where: { id: accountId }, select: { id: true, name: true, tier: true, employees: true, financialHealth: true, financialNote: true, profileUpdatedAt: true, technologies: true } }),
     db.companyFinancial.findMany({ where: { accountId }, orderBy: [{ fiscalYear: "desc" }] }),
     db.fundingRound.findMany({ where: { accountId }, orderBy: [{ announcedAt: "desc" }] }),
     db.techUse.findMany({ where: { accountId }, orderBy: [{ name: "asc" }] }),
     db.contact.findMany({ where: { accountId, mergedIntoId: null, OR: [{ stakeholderType: { not: "executive" } }, { discoveredBy: "board_research" }] }, orderBy: [{ stakeholderType: "asc" }, { fullName: "asc" }] }),
+    competitorComparison(accountId),
   ]);
+  const headline = comparisonHeadline(comparison.rows);
   // Items the team marked wrong are listed separately (restorable) and left out of everything else.
   const fins = allFins.filter((f) => f.status !== "invalid");
   const rounds = allRounds.filter((r) => r.status !== "invalid");
@@ -78,6 +82,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
     ...allFins.filter((f) => f.status === "invalid").map((f) => ({ kind: "financial" as const, id: f.id, label: `${f.fiscalYear} revenue and profit`, why: f.note?.replace(/^Marked wrong: /, "") ?? null })),
     ...allRounds.filter((r) => r.status === "invalid").map((r) => ({ kind: "funding" as const, id: r.id, label: `${ROUND_LABEL(r.stage)} funding round${r.announcedAt ? `, ${date(r.announcedAt)}` : ""}`, why: null })),
     ...allBoard.filter((p) => isWrongPerson(p.influenceReason)).map((p) => ({ kind: "board" as const, id: p.id, label: `${p.fullName}, ${p.title ?? "board member"}`, why: p.influenceReason!.replace(/^Marked wrong: /, "") })),
+    ...comparison.wrong.map((w) => ({ kind: "competitor" as const, id: w.linkId, label: `${w.name} as a competitor`, why: null })),
   ];
   const years = bestPerYear(fins.map((f) => ({ ...f, fiscalYear: f.fiscalYear })));
   const rowFor = (fy: string, source: string) => fins.find((f) => f.fiscalYear === fy && f.source === source)!;
@@ -175,6 +180,36 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
                 </table>
               </div>
             )}
+            <div className="mt-5 grid gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h4 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Compared with competitors</h4>
+                {headline && <span className="text-xs font-semibold" style={{ color: "var(--accent-primary)" }}>{headline}</span>}
+              </div>
+              {comparison.rows.length < 2 ? (
+                <p className="muted text-xs">Competitors are found and compared when the company profile is researched.</p>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data text-xs">
+                    <thead><tr><th>Company</th><th>Revenue and source</th><th>Growth</th><th>Margin</th></tr></thead>
+                    <tbody>
+                      {comparison.rows.map((r) => (
+                        <tr key={r.linkId ?? "self"} style={r.kind === "company" ? { background: "var(--surface-card-header)" } : undefined}>
+                          <td className="min-w-[9rem]">
+                            {r.kind === "competitor" && r.accountId ? <Link href={`/accounts/${r.accountId}`} className="font-semibold" style={{ color: "var(--text-primary)" }}>{r.name}</Link> : <span className="font-semibold" style={{ color: "var(--text-primary)" }}>{r.name}</span>}
+                            {r.how && <span className="muted block">{r.how}</span>}
+                            {r.kind === "competitor" && r.linkId && <span className="mt-1 block"><WrongButton kind="competitor" id={r.linkId} what={`${r.name} as a competitor`} label="Not a competitor" /></span>}
+                          </td>
+                          <td className="tnum whitespace-nowrap">{r.revenue != null ? <>{formatAmount(r.revenue, r.currency!)}<span className="muted block">{r.fiscalYear}{r.currency !== "USD" && r.revenueUsd != null ? ` · ≈ ${formatUsd(r.revenueUsd)}` : ""}</span><span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal">{r.status && <FieldBadge status={r.status as FieldStatus} />}<Sources urls={r.sourceUrls.slice(0, 1)} /></span></> : <span className="muted">Not published</span>}</td>
+                          <td className="tnum" style={{ color: r.growth == null ? undefined : r.growth >= 0 ? "var(--success-strong)" : "var(--danger-strong)" }}>{r.growth == null ? "—" : `${r.growth >= 0 ? "+" : ""}${(r.growth * 100).toFixed(1)}%`}</td>
+                          <td className="tnum">{r.margin == null ? "—" : `${(r.margin * 100).toFixed(1)}%`}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {comparison.rows.length >= 2 && <p className="muted text-xs">Compared on the latest year each company published. Amounts in other currencies are shown in US dollars at fixed rates, for comparison only.</p>}
+            </div>
           </Panel>
 
           <Panel icon={Landmark} title="Funding" meta={rounds.length > 0 ? `${rounds.length} round${rounds.length === 1 ? "" : "s"}${totalUsd ? ` · ≈ ${formatUsd(totalUsd)} disclosed` : ""}${latestRound?.announcedAt ? ` · latest ${date(latestRound.announcedAt)}` : ""}` : undefined}>

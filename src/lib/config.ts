@@ -148,7 +148,7 @@ export const CONFIG = {
       T3: ["financials", "tech_stack"],
     } as Record<string, readonly string[]>,
     /** A part researched within this many days is not searched again (results are yearly; boards change slowly). */
-    refreshDays: { financials: 120, funding: 90, tech_stack: 90, board: 180, website: 30 } as Record<string, number>,
+    refreshDays: { financials: 120, funding: 90, tech_stack: 90, board: 180, website: 30, competitors: 120 } as Record<string, number>,
     /** Two web reports of the same year's revenue agree when within this share of each other. */
     agreeWithin: 0.02,
     /** Revenue per employee outside this range (USD) means the unit is probably misread: the figure is kept as probable with a warning. */
