@@ -5,7 +5,6 @@ import { maintenanceOn } from "@/lib/maintenance";
 
 export const metadata = { title: "Sign in" };
 
-// Signal nodes for the background constellation: [x%, y%, delay s].
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; e?: string; m?: string; email?: string; sent?: string }> }) {
   const { next, e, m, email, sent } = await searchParams;
   const notice = e === "used" ? "That sign-in link was already used. Ask for a new one." : e === "expired" ? "That sign-in link has expired. Ask for a new one." : e === "ended" ? "Your session has ended. Sign in again to continue." : maintenanceOn() ? "Updates are being done right now. The app will open again as soon as they're finished." : undefined;
@@ -24,19 +23,39 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="lg-root">
       <main className="lg-wrap">
-        <section className="lg-hero">
+        <section className="lg-side" aria-label="About ABM">
           <div className="lg-brand"><Logo height={30} sub="Account intelligence" /></div>
-          <h1 className="lg-headline">Know who&apos;s ready to buy, <em>before they raise their hand.</em></h1>
-          <p className="lg-lede">Research, buying signals, website visitors and drafted outreach for every target account, in one place.</p>
-          <ul className="lg-points">
-            <li><i className="lg-dot" /> Buying signals with a source for every claim</li>
-            <li><i className="lg-dot d2" /> Website visitors matched to your accounts</li>
-            <li><i className="lg-dot d3" /> Emails drafted, checked and waiting for you</li>
-          </ul>
+          <div className="lg-pitch">
+            <h1 className="lg-headline">Know who&apos;s ready to buy, <em>before they raise their hand.</em></h1>
+            <p className="lg-lede">Research, buying signals, website visitors and drafted outreach for every target account, in one place.</p>
+          </div>
+
+          {/* What the app does, drawn as the cards you'll see inside it. Illustrative, no real records. */}
+          <div className="lg-glimpse" aria-hidden>
+            <div className="lg-g lg-g1">
+              <span className="lg-gk jade">Buying signal</span>
+              <span className="lg-gl w80" /><span className="lg-gl w55" />
+              <span className="lg-gt"><i className="jade" />Source linked to every claim</span>
+            </div>
+            <div className="lg-g lg-g2">
+              <span className="lg-gk lilac">Website visitor</span>
+              <span className="lg-gl w65" />
+              <span className="lg-gt"><i className="lilac" />Matched to a target account</span>
+            </div>
+            <div className="lg-g lg-g3">
+              <span className="lg-gk rose">Drafted email</span>
+              <span className="lg-gl w90" /><span className="lg-gl w75" /><span className="lg-gl w40" />
+              <span className="lg-gt"><i className="rose" />Checked, waiting for your approval</span>
+            </div>
+          </div>
+
+          <p className="lg-trust">Every fact has a source. Nothing is sent until a person approves it.</p>
         </section>
 
-        <section className="lg-card" aria-label="Sign in">
-          <LoginForm next={next ?? ""} domains={domains} ready={Boolean(authSecret())} byLink={linkSignIn()} notice={notice} error={error} email={shownEmail} sent={sent === "1"} />
+        <section className="lg-main" aria-label="Sign in">
+          <div className="lg-card">
+            <LoginForm next={next ?? ""} domains={domains} ready={Boolean(authSecret())} byLink={linkSignIn()} notice={notice} error={error} email={shownEmail} sent={sent === "1"} />
+          </div>
         </section>
       </main>
     </div>

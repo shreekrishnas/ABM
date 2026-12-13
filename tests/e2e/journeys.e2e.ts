@@ -384,7 +384,7 @@ describe("11. Navigation", () => {
   const PAGES: { href: string; label: string; section: string; title?: string; h1?: RegExp | null }[] = [
     { href: "/accounts", label: "Companies", section: "Accounts" },
     { href: "/people", label: "People", section: "Accounts" },
-    { href: "/accounts/coverage", label: "Coverage", section: "Accounts", title: "Buying-group coverage", h1: /^Buying-group coverage$/ },
+    { href: "/accounts/coverage", label: "Coverage", section: "Accounts", title: "Buying-group coverage", h1: /^Coverage$/ },
     { href: "/signals", label: "Signals", section: "Accounts" },
     { href: "/import", label: "All ways in", section: "Prospecting", h1: null },
     { href: "/import/upload", label: "Upload CSV", section: "Prospecting", h1: null },

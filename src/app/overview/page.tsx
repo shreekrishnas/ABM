@@ -1,153 +1,172 @@
-import { TIER_LABEL, tierLabel } from "@/lib/tier-label";
+import { TIER_LABEL } from "@/lib/tier-label";
 import { SPEND_KINDS, metric } from "@/lib/metrics";
 import Link from "next/link";
-import { ArrowRight, Building2 } from "lucide-react";
+import { ArrowRight, Play, Timer } from "lucide-react";
 import { db } from "@/lib/db";
 import { STAGES } from "@/lib/config";
-import { AreaTrend, HBars, TierDonut } from "@/components/charts";
-import { StatStrip } from "@/components/v2";
+import { AreaTrend } from "@/components/charts";
 import { STAGE_SHORT } from "@/lib/stage-docs";
-import { reviewLabel } from "@/lib/review-labels";
-import { STAGE_STYLE, Avatar, Card, Empty, Meter, PageHeader, StageBadge, TierBadge, ago, money } from "@/components/ui";
+import { STAGE_STYLE, Avatar, Card, Empty, Meter, StageBadge, ago, money } from "@/components/ui";
 import { ActionButton } from "@/components/client";
+import { Page, PageHead, Seg, Tile, Tiles } from "@/components/layout/frame";
+import { BarList, StackBar } from "@/components/layout/bars";
+import { PERIODS, inPeriod, parsePeriod } from "@/lib/period";
 import { runAllAction, tickAction } from "../actions";
 
 export const metadata = { title: "Program overview" };
 
 const FUNNEL = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER"] as const;
+const DAY = 86_400_000;
 
-export default async function ProgramOverview() {
-  const since30 = new Date(Date.now() - 30 * 86_400_000);
-  const [stageGroups, tierGroups, delivered, replies, positive, openOpps, wonOpps, reviews, spend, signals, blocks, hot, events, reviewItems] = await Promise.all([
+/** Chapter heading: number, name and the question it answers. */
+function Chapter({ n, title, q, children }: { n: number; title: string; q: string; children: React.ReactNode }) {
+  return (
+    <section className="ov-ch" aria-labelledby={`ov-ch-${n}`}>
+      <header className="ov-chh">
+        <span className="ov-n" aria-hidden>{n}</span>
+        <h2 id={`ov-ch-${n}`}>{title}</h2>
+        <p>{q}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * The program's performance as a story in four chapters (Reach, Engagement, Where it stops,
+ * Results & cost), with one period for every widget that can follow it. Snapshot widgets say "now".
+ */
+export default async function ProgramOverview({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+  const sp = await searchParams;
+  const period = parsePeriod(sp.period);
+  const when = inPeriod(period);
+  // The engagement chart needs a window; "all time" shows the last 90 days.
+  const chartDays = period.days ?? 90;
+  const chartSince = new Date(Date.now() - chartDays * DAY);
+  const live = { mergedIntoId: null, stage: { notIn: ["DISQUALIFIED" as const, "CUSTOMER" as const] } };
+
+  const [stageGroups, tierGroups, contactable, delivered, replies, positive, openOpps, wonOpps, reviews, spend, signals, blocks, hot, events] = await Promise.all([
     db.account.groupBy({ by: ["stage"], where: { mergedIntoId: null }, _count: true }),
-    db.account.groupBy({ by: ["tier"], where: { mergedIntoId: null, tier: { not: null }, stage: { notIn: ["DISQUALIFIED", "CUSTOMER"] } }, _count: true }),
-    db.message.count({ where: { status: { in: ["delivered", "bounced"] } } }),
-    db.reply.count({ where: { class: { notIn: ["out_of_office"] } } }),
-    db.reply.count({ where: { class: "positive" } }),
+    db.account.groupBy({ by: ["tier"], where: { ...live, tier: { not: null } }, _count: true }),
+    db.account.count({ where: { ...live, contacts: { some: { mergedIntoId: null, email: { not: null } } } } }),
+    db.message.count({ where: { status: { in: ["delivered", "bounced"] }, ...(when ? { sentAt: when } : {}) } }),
+    db.reply.count({ where: { class: { notIn: ["out_of_office"] }, ...(when ? { receivedAt: when } : {}) } }),
+    db.reply.count({ where: { class: "positive", ...(when ? { receivedAt: when } : {}) } }),
     db.opportunity.aggregate({ where: { stage: { notIn: ["won", "lost"] }, source: "abm" }, _sum: { amountUsd: true }, _count: true }),
-    db.opportunity.aggregate({ where: { stage: "won" }, _sum: { amountUsd: true }, _count: true }),
+    db.opportunity.aggregate({ where: { stage: "won", ...(when ? { closedAt: when } : {}) }, _sum: { amountUsd: true }, _count: true }),
     db.reviewItem.count({ where: { status: "open" } }),
-    db.ledgerEntry.aggregate({ where: { kind: { in: [...SPEND_KINDS] } }, _sum: { amountMicros: true } }),
-    db.signal.findMany({ where: { occurredAt: { gte: since30 } }, select: { occurredAt: true, points: true } }),
-    db.pipelineEvent.groupBy({ by: ["stage"], where: { outcome: "block" }, _count: true }),
-    db.account.findMany({ where: { mergedIntoId: null, stage: { in: ["AWARE", "ENGAGED", "MQA", "OPPORTUNITY"] } }, orderBy: { engagementScore: "desc" }, take: 6, include: { owner: true } }),
+    db.ledgerEntry.aggregate({ where: { kind: { in: [...SPEND_KINDS] }, ...(when ? { createdAt: when } : {}) }, _sum: { amountMicros: true } }),
+    db.signal.findMany({ where: { occurredAt: { gte: chartSince } }, select: { occurredAt: true, points: true } }),
+    db.pipelineEvent.groupBy({ by: ["stage"], where: { outcome: "block", ...(when ? { createdAt: when } : {}) }, _count: true }),
+    db.account.findMany({ where: { mergedIntoId: null, stage: { in: ["AWARE", "ENGAGED", "MQA", "OPPORTUNITY"] } }, orderBy: { engagementScore: "desc" }, take: 5, include: { owner: true } }),
     db.pipelineEvent.findMany({ where: { outcome: { in: ["block", "pass"] }, step: { in: ["readiness.decide", "orchestrator.stop", "handoff.alert_owner", "sequence_send.send_once", "sequence_send.classify_reply", "fit_tier.exclusions"] } }, orderBy: { createdAt: "desc" }, take: 8, include: { account: true } }),
-    db.reviewItem.findMany({ where: { status: "open" }, orderBy: { createdAt: "asc" }, take: 5, include: { account: true } }),
   ]);
 
   const byStage = Object.fromEntries(stageGroups.map((g) => [g.stage, g._count]));
   const target = stageGroups.filter((g) => !["DISQUALIFIED", "CUSTOMER"].includes(g.stage)).reduce((a, g) => a + g._count, 0);
-  const funnel = FUNNEL.map((s) => ({ label: STAGE_STYLE[s].label, value: byStage[s] ?? 0 }));
-  const days = Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(Date.now() - (29 - i) * 86_400_000);
+  const days = Array.from({ length: chartDays }, (_, i) => {
+    const d = new Date(Date.now() - (chartDays - 1 - i) * DAY);
     return { key: d.toISOString().slice(0, 10), label: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }), value: 0 };
   });
+  const dayIdx = new Map(days.map((d, i) => [d.key, i]));
   for (const s of signals) {
-    const day = days.find((d) => d.key === s.occurredAt.toISOString().slice(0, 10));
-    if (day) day.value += Math.round(s.points);
+    const i = dayIdx.get(s.occurredAt.toISOString().slice(0, 10));
+    if (i != null) days[i].value += Math.round(s.points);
   }
-  const blocksByStage = STAGES.slice(1).map((s) => ({ label: STAGE_SHORT[s.n] ?? s.name, value: blocks.find((b) => b.stage === s.n)?._count ?? 0 })).filter((b) => b.value > 0);
+  const points = days.reduce((a, d) => a + d.value, 0);
+  const stops = STAGES.slice(1).map((s) => ({ key: String(s.n), label: STAGE_SHORT[s.n] ?? s.name, value: blocks.find((b) => b.stage === s.n)?._count ?? 0, href: `/pipeline?s=${s.n}`, title: `Open step ${s.n} in Behind the scenes`, tone: "olive" as const })).filter((b) => b.value > 0);
+  const stopTotal = stops.reduce((a, b) => a + b.value, 0);
   const replyRate = delivered ? Math.round((replies / delivered) * 1000) / 10 : 0;
   const spendUsd = (spend._sum.amountMicros ?? 0) / 1_000_000;
+  const href = (p: Record<string, string>) => `/overview?${new URLSearchParams({ ...(sp.period ? { period: sp.period } : {}), ...p })}`;
 
   return (
-    <div className="page-enter">
-      <PageHeader
-        eyebrow="Program"
+    <Page label="Program overview">
+      <PageHead
+        eyebrow="Insights"
         title="Program overview"
-        sub="Where every target account stands, what is blocked, and what the program is producing."
-        actions={
-          <>
-            <ActionButton action={tickAction} className="btn btn-secondary">Run scheduler</ActionButton>
-            <ActionButton action={runAllAction} className="btn btn-brand">Process new companies</ActionButton>
-          </>
-        }
+        sub={<>
+          <b className="tnum">{target}</b> target companies · <b className="tnum">{byStage.MQA ?? 0}</b> sales ready · <b className="tnum">{money(openOpps._sum.amountUsd ?? 0)}</b> influenced · <b className="tnum">${spendUsd.toFixed(2)}</b> spent in {period.words}
+        </>}
+        actions={<Seg label="Period" items={PERIODS.map((p) => ({ key: p.key, label: p.label, href: href({ period: p.key }), on: period.key === p.key }))} />}
+        more={<>
+          <ActionButton action={tickAction} className="btn"><Timer size={14} /> Run scheduler</ActionButton>
+          <ActionButton action={runAllAction} className="btn"><Play size={14} /> Process new companies</ActionButton>
+        </>}
       />
 
-      <StatStrip items={[
-        { label: "Target companies", value: target, meta: `${byStage.DISQUALIFIED ?? 0} disqualified · ${byStage.WATCH ?? 0} watching` },
-        { label: "Sales-ready", value: byStage.MQA ?? 0, meta: `${byStage.ENGAGED ?? 0} engaged, warming up` },
-        { label: "Pipeline influenced", value: money(openOpps._sum.amountUsd ?? 0), meta: `${openOpps._count} open · ${money(wonOpps._sum.amountUsd ?? 0)} won` },
-        { label: "Reply rate", value: `${replyRate}%`, meta: `${positive} positive of ${replies} replies` },
-        { label: "Needs a person", value: reviews, meta: <Link href="/review" className="hover:underline">Open approvals →</Link> },
-        { label: metric("spend_total").label, value: `$${spendUsd.toFixed(2)}`, meta: `$${target ? (spendUsd / Math.max(1, target)).toFixed(2) : "0.00"} per target company` },
-      ]} />
+      <Chapter n={1} title="Reach" q="Are we in front of enough of the right companies?">
+        <Tiles label="Reach">
+          <Tile label="Target companies" value={target} note={`${byStage.DISQUALIFIED ?? 0} disqualified · ${byStage.WATCH ?? 0} watching · now`} href="/accounts?owner=any" />
+          <Tile label="Contactable" value={contactable} note={`${target ? Math.round((contactable / target) * 100) : 0}% have someone with an email · now`} href="/accounts/coverage?owner=any" />
+          <Tile label="Needs a person" value={reviews} tone={reviews ? "olive" : undefined} note="Decisions waiting · now" href="/review" />
+        </Tiles>
+        <div className="ov-two">
+          <Card title="Buying-stage funnel" sub="Companies at each stage now. Click a bar to see them.">
+            <BarList unit="companies" empty="No companies have reached a buying stage yet." items={FUNNEL.map((s) => ({ key: s, label: STAGE_STYLE[s].label, value: byStage[s] ?? 0, href: `/accounts?owner=any&stage=${s}` }))} />
+          </Card>
+          <Card title="Active companies by priority" sub="Top: one-to-one. Mid: small groups. Broad: everyone else. Now.">
+            <StackBar items={(["T1", "T2", "T3"] as const).map((t, i) => ({ key: t, label: TIER_LABEL[t], value: tierGroups.find((g) => g.tier === t)?._count ?? 0, href: `/accounts?owner=any&tier=${t}`, tone: (["jade", "olive", "grey"] as const)[i] }))} empty="No priorities set yet." />
+            <p className="ov-note">Priority is set by company size and raised to Top when buying intent turns hot. It decides how deeply each company is researched.</p>
+          </Card>
+        </div>
+      </Chapter>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Card title="Buying-stage funnel" sub="Accounts by stage, account-level engagement">
-          <HBars data={funnel} unit="accounts" empty="No accounts have reached a buying stage yet." />
-        </Card>
-        <Card title="Active companies by priority" sub="Top: one-to-one outreach. Mid: small groups. Broad: everyone else.">
-          <TierDonut data={(["T1", "T2", "T3"] as const).map((t) => ({ label: TIER_LABEL[t], value: tierGroups.find((g) => g.tier === t)?._count ?? 0 }))} />
-          <p className="muted mt-4 text-xs leading-relaxed">Priority is set by company size and raised to Top priority when buying intent turns hot. It decides how deeply each company is researched.</p>
-        </Card>
-      </div>
+      <Chapter n={2} title="Engagement" q="Are they responding?">
+        <Tiles label="Engagement">
+          <Tile label="Reply rate" value={`${replyRate}%`} note={`${replies} replies to ${delivered} emails`} href="/outreach" />
+          <Tile label="Positive replies" value={positive} tone={positive ? "jade" : undefined} note={`of ${replies} replies`} href="/outreach?f=replied" />
+          <Tile label="Engagement points" value={points.toLocaleString()} note={period.days ? `in ${period.words}` : "last 90 days"} href="/signals?owner=any" />
+        </Tiles>
+        <div className="ov-two wide">
+          <Card title={`Engagement points, ${period.days ? `last ${chartDays} days` : "last 90 days"}`} sub="Daily total of all signals at target companies, including anonymous visits">
+            <AreaTrend data={days} unit="points" empty="No engagement recorded in this period. It fills once emails are sent or visits arrive." />
+          </Card>
+          <Card title="Hottest companies" sub="Highest engagement now" pad={false} action={<Link href="/accounts?owner=any&sort=engagement" className="td2-link">All <ArrowRight size={13} /></Link>}>
+            {hot.length === 0 ? <Empty title="No engaged companies yet" sub="This fills once emails are sent and replies or visits arrive." /> : (
+              <ul className="ov-hot">
+                {hot.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/accounts/${a.id}`} className="ov-hn"><Avatar name={a.name} id={a.id} size={26} /><span>{a.name}<small>{a.owner?.name ?? "No owner"}</small></span></Link>
+                    <StageBadge stage={a.stage} />
+                    <span className="ov-hm"><Meter value={a.engagementScore} /><b className="tnum">{Math.round(a.engagementScore)}</b></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      </Chapter>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Card title="Engagement points, last 30 days" sub="Daily total of all signals at target accounts, including anonymous visits">
-          <AreaTrend data={days} unit="points" empty="No engagement recorded in the last 30 days. This fills once emails are sent or visits arrive." />
-        </Card>
-        <Card title="Where companies stopped" sub="Each stop is logged with a reason" action={<Link href="/pipeline" className="btn btn-ghost btn-sm">Behind the scenes <ArrowRight size={14} /></Link>}>
-          {blocksByStage.length ? <HBars data={blocksByStage} unit="blocks" height={Math.max(140, blocksByStage.length * 40)} /> : <Empty title="No blocks yet" sub="Every stop is logged here with its reason." />}
-        </Card>
-      </div>
+      <Chapter n={3} title="Where it stops" q="Where are companies getting stuck, and why?">
+        <div className="ov-two">
+          <Card title="Where companies stopped" sub={`${stopTotal} stops in ${period.words}. Click a step to see why.`} action={<Link href="/pipeline" className="td2-link">Behind the scenes <ArrowRight size={13} /></Link>}>
+            <BarList unit="stops" items={stops} empty={`No stops in ${period.words}. Every stop is logged here with its reason.`} />
+          </Card>
+          <Card title="Recent pipeline decisions" sub="Latest readiness, send, reply and hand-off outcomes" action={<Link href="/pipeline" className="td2-link">All decisions <ArrowRight size={13} /></Link>}>
+            {events.length === 0 ? <Empty title="Nothing yet" /> : (
+              <ul className="ov-dec">
+                {events.map((e) => (
+                  <li key={e.id}>
+                    <i className={e.outcome === "block" ? "olive" : "jade"} aria-label={e.outcome === "block" ? "Stopped" : "Passed"} />
+                    <span className="ov-dt">{e.account ? <Link href={`/accounts/${e.account.id}`}>{e.account.name}</Link> : "System"}<span> · {e.reason}</span></span>
+                    <span className="ov-dw">Step {e.stage} · {ago(e.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      </Chapter>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-3">
-        <Card title="Hottest accounts" sub="Highest account-level engagement" pad={false} className="xl:col-span-2" action={<Link href="/accounts?sort=engagement" className="btn btn-ghost btn-sm mr-5">All accounts <ArrowRight size={14} /></Link>}>
-          {hot.length === 0 ? <Empty icon={<Building2 size={20} />} title="No engaged accounts yet" sub="Run the pipeline and approve drafts to start outreach." /> : (
-            <div className="table-wrap">
-              <table className="data">
-                <thead><tr><th>Account</th><th>Tier</th><th>Stage</th><th className="w-48">Engagement</th><th>Owner</th></tr></thead>
-                <tbody>
-                  {hot.map((a) => (
-                    <tr key={a.id}>
-                      <td className="strong"><Link href={`/accounts/${a.id}`} className="flex items-center gap-3 hover:underline"><Avatar name={a.name} id={a.id} size={30} />{a.name}</Link></td>
-                      <td><TierBadge tier={a.tier} /></td>
-                      <td><StageBadge stage={a.stage} /></td>
-                      <td><div className="flex items-center gap-2"><div className="flex-1"><Meter value={a.engagementScore} /></div><span className="tnum w-9 text-right text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{Math.round(a.engagementScore)}</span></div></td>
-                      <td>{a.owner?.name ?? <span className="muted">Unassigned</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-        <Card title="Waiting on a person" sub="Oldest first" action={<Link href="/review" className="btn btn-ghost btn-sm">Queue <ArrowRight size={14} /></Link>}>
-          {reviewItems.length === 0 ? <Empty title="Queue is clear" sub="Nothing needs a human decision right now." /> : (
-            <ul className="grid gap-2.5">
-              {reviewItems.map((r) => (
-                <li key={r.id} className="rounded-xl px-3 py-2.5" style={{ background: "var(--surface-card-header)", borderLeft: `3px solid ${r.type === "draft_approval" ? "var(--accent)" : r.type === "budget_exceeded" ? "var(--danger)" : "var(--warning)"}` }}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="micro">{reviewLabel(r.type)}</span>
-                    <span className="muted text-[0.7rem]">{ago(r.createdAt)}</span>
-                  </div>
-                  <div className="mt-0.5 line-clamp-2 text-[0.82rem] secondary">{r.reason}</div>
-                  {r.account && <div className="mt-1 text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{r.account.name}</div>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-
-      <Card title="Recent pipeline decisions" sub="Latest readiness, send, reply and handoff outcomes" className="mt-5">
-        {events.length === 0 ? <Empty title="Nothing yet" /> : (
-          <ul className="timeline">
-            {events.map((e) => (
-              <li key={e.id} className="tl-item" style={{ ["--tl" as string]: e.outcome === "block" ? "var(--warning)" : "var(--success)" }}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-[0.85rem]" style={{ color: "var(--text-primary)" }}>
-                    {e.account ? <Link href={`/accounts/${e.account.id}`} className="font-semibold hover:underline">{e.account.name}</Link> : "System"}
-                    <span className="secondary"> · {e.reason}</span>
-                  </span>
-                  <span className="mono muted">stage {e.stage} · {ago(e.createdAt)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    </div>
+      <Chapter n={4} title="Results & cost" q="What is it producing, and at what cost?">
+        <Tiles label="Results and cost">
+          <Tile label="Sales ready" value={byStage.MQA ?? 0} tone={(byStage.MQA ?? 0) ? "jade" : undefined} note={`${byStage.ENGAGED ?? 0} engaged, warming up · now`} href="/accounts?owner=any&stage=MQA" />
+          <Tile label="Pipeline influenced" value={money(openOpps._sum.amountUsd ?? 0)} note={`${openOpps._count} open deal${openOpps._count === 1 ? "" : "s"} · now`} href="/crm/opportunities?owner=any" />
+          <Tile label="Won" value={money(wonOpps._sum.amountUsd ?? 0)} note={`${wonOpps._count} deal${wonOpps._count === 1 ? "" : "s"} closed in ${period.words}`} href="/crm/opportunities?owner=any&view=list" />
+          <Tile label={period.days ? `Spend, ${period.label}` : metric("spend_total").label} value={`$${spendUsd.toFixed(2)}`} note={`$${(spendUsd / Math.max(1, target)).toFixed(2)} per target company`} href="/analytics?tab=cost" />
+        </Tiles>
+      </Chapter>
+    </Page>
   );
 }

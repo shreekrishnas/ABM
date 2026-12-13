@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: a?.name ?? "Company" };
 }
 
-export default async function AccountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; bg?: string }> }) {
+export default async function AccountPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; bg?: string; role?: string }> }) {
   await ensureSellerPacks();
   const { id } = await params;
   const q = await searchParams;
@@ -386,12 +386,15 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       )}
       {tab === "people" && bgView === "table" && (
         <Card pad={false} title="Buying group" sub="Found by the function that owns the problem, not by seniority. Field statuses come from stage 4 and enrichment." action={<Link href={`/people?q=${encodeURIComponent(a.name)}`} className="btn btn-secondary btn-sm">Journeys in People</Link>}>
-          {a.contacts.length === 0 ? <Empty icon={<Users size={20} />} title="No contacts" /> : (
+          {q.role && (
+            <p className="rc-role-note">Showing <b>{humanize(q.role)}</b> only · <Link href={`/accounts/${a.id}?tab=people&bg=table`} className="td2-link">Show everyone</Link></p>
+          )}
+          {a.contacts.filter((c) => !q.role || c.buyingRole === q.role).length === 0 ? <Empty icon={<Users size={20} />} title={q.role ? `Nobody found yet as ${humanize(q.role).toLowerCase()}` : "No contacts"} sub={q.role ? "Use “Find missing groups” on the Map view to look for one." : undefined} /> : (
             <div className="table-wrap">
               <table className="data">
                 <thead><tr><th>Person</th><th>Role</th><th>Email</th><th>Title</th><th>Company</th><th>Identity</th><th>Readiness</th><th>State</th></tr></thead>
                 <tbody>
-                  {a.contacts.map((c) => {
+                  {a.contacts.filter((c) => !q.role || c.buyingRole === q.role).map((c) => {
                     const fs = Object.fromEntries(c.fieldStates.map((f) => [f.field, f.status])) as Record<string, FieldStatus>;
                     return (
                       <tr key={c.id}>
