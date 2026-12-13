@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InteractionRail } from "./interaction-rail";
 import { LinkedInWorkspace } from "./linkedin-workspace";
 import { notFound } from "next/navigation";
-import { ExternalLink, Mail, MessageSquareText, Pencil, Phone, Trash2, UserPlus as Linkedin } from "lucide-react";
+import { ExternalLink, Mail, MessageSquareText, Pencil, Phone, Plus, Trash2, UserPlus as Linkedin } from "lucide-react";
 import { db } from "@/lib/db";
 import { JOURNEY_STAGES, STAGE_INFO, stageLabel } from "@/lib/journey/stages";
 import { eligibleToCall, nextAction } from "@/lib/journey/engine";
@@ -11,7 +11,7 @@ import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/clie
 import { AddTaskButton } from "@/components/shell/QuickTask";
 import { ReplyAssistant } from "@/components/reply-assistant";
 import { Avatar, Badge, Card, Empty, ago, date } from "@/components/ui";
-import { KpiRow, KpiTile } from "@/components/viz/cards";
+import { MoreMenu, NextCard } from "@/components/layout/frame";
 import { ProspectTrack } from "./prospect-track";
 import { Crumbs } from "@/components/shell/Crumbs";
 import { WebVisitsCard } from "@/components/web-visits";
@@ -74,6 +74,39 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
     </>
   ) : null;
 
+  // Logging a LinkedIn step: the same form in the header panel and on the LinkedIn tab.
+  const logForm = j ? (
+    <ActionForm action={logActivityAction} className="grid gap-2">
+      {hidden}
+      <select name="type" className="glass-select" defaultValue="" required aria-label="Activity">
+        <option value="" disabled>Choose activity…</option>
+        <option value="connection_sent">Connection request sent</option>
+        <option value="connection_accepted">Connection accepted</option>
+        <option value="follow_up_sent">Follow-up sent</option>
+        <option value="details_shared">Details shared</option>
+        <option value="call_scheduled">Call scheduled</option>
+        <option value="demo_scheduled">Demo scheduled</option>
+        <option value="call_logged">Call made</option>
+        <option value="note">Note</option>
+      </select>
+      <input type="date" name="date" className="glass-input" defaultValue={now.toISOString().slice(0, 10)} aria-label="Date" />
+      <input name="detail" className="glass-input" placeholder="Detail (optional)" />
+      <div className="flex justify-end"><SubmitButton className="btn btn-primary btn-sm">Save activity</SubmitButton></div>
+    </ActionForm>
+  ) : null;
+  const startJourney = (cls: string) => (
+    <Modal trigger="Start a journey" title="Start a journey" eyebrow={c.fullName} triggerClass={cls}>
+      <ActionForm action={setStageAction} className="grid gap-3">
+        <input type="hidden" name="contactId" value={c.id} />
+        <div><label className="field-label" htmlFor="nj-c">ABM Campaign or Segment</label><select id="nj-c" name="campaignId" className="glass-select" required defaultValue=""><option value="" disabled>Choose…</option>{campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+        <div><label className="field-label" htmlFor="nj-s">Sender profile</label><select id="nj-s" name="senderId" className="glass-select" required defaultValue=""><option value="" disabled>Choose…</option>{senders.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+        <input type="hidden" name="stage" value="not_contacted" />
+        <p className="muted text-xs">Create campaigns and sender profiles in Settings or during an import.</p>
+        <div className="flex justify-end"><SubmitButton className="btn btn-primary btn-sm">Start at Not Contacted</SubmitButton></div>
+      </ActionForm>
+    </Modal>
+  );
+
   const editForm = (
     <ActionForm action={updatePersonAction} className="grid gap-3" resetOnSuccess={false}>
       <input type="hidden" name="id" value={c.id} />
@@ -113,16 +146,27 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
           </div>
         </div>
         <div className="pv-actions">
-          {c.phone && call.ok && <a href={`tel:${c.phone}`} className="btn btn-success btn-sm"><Phone size={14} /> Call</a>}
+          {c.phone && call.ok && <a href={`tel:${c.phone}`} className="btn btn-secondary btn-sm"><Phone size={14} /> Call</a>}
           <AddTaskButton target={{ contactId: c.id, label: c.fullName }} className="btn btn-secondary btn-sm" />
           <Modal trigger={<><Pencil size={14} /> Edit</>} title={`Edit ${c.fullName}`} eyebrow="People" triggerClass="btn btn-secondary btn-sm">{editForm}</Modal>
-          <ActionButton action={deletePersonAction.bind(null, c.id)} className="btn btn-secondary btn-sm btn-icon" confirm={`Delete ${c.fullName}? Their journeys and history are removed.`}><Trash2 size={14} aria-label="Delete" /></ActionButton>
+          {j && <Modal trigger={<><Plus size={14} /> Log LinkedIn step</>} title="Log a LinkedIn step" eyebrow={`${c.fullName} · ${j.sender.name} · ${j.campaign.name}`} triggerClass="btn btn-primary btn-sm">{logForm}</Modal>}
+          <MoreMenu label="Person actions">
+            <ActionButton action={deletePersonAction.bind(null, c.id)} className="btn" confirm={`Delete ${c.fullName}? Their journeys and history are removed.`}><Trash2 size={14} /> Delete person</ActionButton>
+          </MoreMenu>
         </div>
       </header>
 
       {sp.edit === "1" && <Card title="Edit person" className="mb-5">{editForm}</Card>}
 
-      <PersonSummary contactId={c.id} stage={j ? STAGE_INFO[j.stage].label : null} followUps={j?.followUpCount ?? 0} replies={j?.replyCount ?? 0} last={j?.lastEngagementAt ?? null} next={next?.text ?? null} />
+      <PersonFacts contactId={c.id} stage={j ? STAGE_INFO[j.stage].label : null} followUps={j?.followUpCount ?? 0} replies={j?.replyCount ?? 0} last={j?.lastEngagementAt ?? null} />
+      {j && next ? (
+        <NextCard tone={next.dueAt && next.dueAt <= now ? "olive" : "jade"} label="Next step">
+          <b>{next.text}</b>{next.dueAt && <span className="muted"> · {next.dueAt <= now ? "due now" : `due ${date(next.dueAt)}`}</span>}
+          <small className="pv-next-via">{j.sender.name} · {j.campaign.name}{c.journeys.length > 1 ? ` · ${c.journeys.length - 1} other journey${c.journeys.length > 2 ? "s" : ""} on the LinkedIn tab` : ""}</small>
+        </NextCard>
+      ) : !j ? (
+        <NextCard tone="lilac" label="Next step" action={startJourney("btn btn-secondary btn-sm")}>No LinkedIn journey yet. Start one to plan the steps with this person.</NextCard>
+      ) : null}
       <div className="pv-grid">
         <div className="pv-main">
           <nav className="pv-tabs" aria-label="Person sections">
@@ -135,18 +179,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
           <Card
             title="LinkedIn journey"
             sub="Each sender profile keeps its own history — switching never mixes them"
-            action={
-              <Modal trigger="Start a journey" title="Start a journey" eyebrow={c.fullName} triggerClass="btn btn-secondary btn-sm">
-                <ActionForm action={setStageAction} className="grid gap-3">
-                  <input type="hidden" name="contactId" value={c.id} />
-                  <div><label className="field-label" htmlFor="nj-c">ABM Campaign or Segment</label><select id="nj-c" name="campaignId" className="glass-select" required defaultValue=""><option value="" disabled>Choose…</option>{campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-                  <div><label className="field-label" htmlFor="nj-s">Sender profile</label><select id="nj-s" name="senderId" className="glass-select" required defaultValue=""><option value="" disabled>Choose…</option>{senders.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
-                  <input type="hidden" name="stage" value="not_contacted" />
-                  <p className="muted text-xs">Create campaigns and sender profiles in Settings or during an import.</p>
-                  <div className="flex justify-end"><SubmitButton className="btn btn-primary btn-sm">Start at Not Contacted</SubmitButton></div>
-                </ActionForm>
-              </Modal>
-            }
+            action={startJourney("btn btn-secondary btn-sm")}
           >
             {c.journeys.length === 0 || !j ? (
               <Empty title="No journey yet" sub="Import this person with a campaign and sender profile, or start a journey here." />
@@ -174,23 +207,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-xl p-3" style={{ border: "1px solid var(--border-subtle)" }}>
                     <div className="micro mb-2">Log activity</div>
-                    <ActionForm action={logActivityAction} className="grid gap-2">
-                      {hidden}
-                      <select name="type" className="glass-select" defaultValue="" required aria-label="Activity">
-                        <option value="" disabled>Choose activity…</option>
-                        <option value="connection_sent">Connection request sent</option>
-                        <option value="connection_accepted">Connection accepted</option>
-                        <option value="follow_up_sent">Follow-up sent</option>
-                        <option value="details_shared">Details shared</option>
-                        <option value="call_scheduled">Call scheduled</option>
-                        <option value="demo_scheduled">Demo scheduled</option>
-                        <option value="call_logged">Call made</option>
-                        <option value="note">Note</option>
-                      </select>
-                      <input type="date" name="date" className="glass-input" defaultValue={now.toISOString().slice(0, 10)} aria-label="Date" />
-                      <input name="detail" className="glass-input" placeholder="Detail (optional)" />
-                      <div className="flex justify-end"><SubmitButton className="btn btn-primary btn-sm">Save activity</SubmitButton></div>
-                    </ActionForm>
+                    {logForm}
                   </div>
                   <div className="rounded-xl p-3" style={{ border: "1px solid var(--border-subtle)" }}>
                     <div className="micro mb-2">Set stage</div>
@@ -261,8 +278,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
   );
 }
 
-/** The person at a glance: where they stand, what we've sent, what came back, what's next. */
-async function PersonSummary({ contactId, stage, followUps, replies, last, next }: { contactId: string; stage: string | null; followUps: number; replies: number; last: Date | null; next: string | null }) {
+/** The person at a glance, as one row of facts under the header: stage, what we've sent, what came back, last touch. */
+async function PersonFacts({ contactId, stage, followUps, replies, last }: { contactId: string; stage: string | null; followUps: number; replies: number; last: Date | null }) {
   // LinkedIn steps the team logs (or imports) are journey events; count them with the emails.
   const [sent, emailReplies, liEvents] = await Promise.all([
     db.message.count({ where: { contactId, sentAt: { not: null } } }),
@@ -272,14 +289,12 @@ async function PersonSummary({ contactId, stage, followUps, replies, last, next 
   const ev = (t: string[]) => liEvents.filter((e) => t.includes(e.type)).reduce((n, e) => n + e._count, 0);
   const liOut = ev(["connection_sent", "follow_up_sent", "message_sent", "details_shared"]);
   const liIn = ev(["reply"]);
-  const shown = personStage(stage, sent);
   return (
-    <div className="mb-5"><KpiRow>
-      <KpiTile tint={0} label="Journey stage" value={<span className="ps-stage">{shown}</span>} note={next ?? undefined} />
-      <KpiTile tint={1} label="Messages sent" value={sent + liOut} note={`${sent} email · ${liOut} LinkedIn · ${followUps} follow-up${followUps === 1 ? "" : "s"}`} />
-      <KpiTile tint={2} label="Replies" value={Math.max(replies, emailReplies + liIn)} note={`${emailReplies} email · ${liIn} LinkedIn`} />
-      <KpiTile tint={3} label="Last touch" value={last ? ago(last) : "None yet"} note={last ? date(last) : "No engagement recorded"} />
-    </KpiRow></div>
+    <dl className="pv-facts" aria-label="At a glance">
+      <div><dt>Stage</dt><dd className="ps-stage">{personStage(stage, sent)}</dd></div>
+      <div title={`${sent} email · ${liOut} LinkedIn · ${followUps} follow-up${followUps === 1 ? "" : "s"}`}><dt>Messages</dt><dd className="tnum">{sent + liOut} <small>{sent} email · {liOut} LinkedIn</small></dd></div>
+      <div title={`${emailReplies} email · ${liIn} LinkedIn`}><dt>Replies</dt><dd className="tnum">{Math.max(replies, emailReplies + liIn)}</dd></div>
+      <div title={last ? date(last) : "No engagement recorded"}><dt>Last touch</dt><dd>{last ? ago(last) : "None yet"}</dd></div>
+    </dl>
   );
 }
-

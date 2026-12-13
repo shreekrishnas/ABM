@@ -20,47 +20,43 @@ export interface BoardCard { journeyId: string; contactId: string; name: string;
 /** Cards shown per lane; the rest are one click away in the list. */
 const PER_LANE = 8;
 
-export function JourneyBoard({ cards }: { cards: BoardCard[] }) {
+export function JourneyBoard({ cards, keep = "/people?view=list" }: { cards: BoardCard[]; /** The list address with the current filters, for "Show all". */ keep?: string }) {
+  const listFor = (lane: string) => `${keep}${keep.includes("?") ? "&" : "?"}lane=${lane}`;
   return (
-    <div className="-mx-1 overflow-x-auto pb-2">
-      <div className="flex gap-3 px-1">
-        {LANES.map((lane) => {
-          // Whoever needs a step now comes first, then the most recent.
-          const items = cards.filter((c) => lane.stages.includes(c.stage)).sort((a, b) => Number(Boolean(b.due)) - Number(Boolean(a.due)) || (b.last?.getTime() ?? 0) - (a.last?.getTime() ?? 0));
-          const due = items.filter((c) => c.due).length;
-          // An empty lane collapses to a thin sliver with its count, so the board shows the journey, not empty space.
-          if (items.length === 0) return <section key={lane.id} className="jb-empty" aria-label={`${lane.title}: nobody`} title={`${lane.title}: nobody here yet`}><span>{lane.title}</span><b className="tnum">0</b></section>;
-          return (
-            <section key={lane.id} className="glass-card-static flex w-[228px] shrink-0 flex-col" style={{ padding: "0.75rem", borderRadius: "1.25rem", borderTop: `3px solid ${lane.color}` }} aria-label={lane.title}>
-              <header className="mb-2 flex items-baseline justify-between px-1">
-                <span className="text-sm font-bold" style={{ color: "var(--text-primary)" }}>{lane.title}</span>
-                <span className="jb-count">{due > 0 && <span className="jb-due-n" title={`${due} need a step now`}>{due} due</span>}<span className="tnum muted text-xs font-semibold">{items.length}</span></span>
-              </header>
-              <p className="muted mb-2 px-1 text-[0.7rem]">{lane.hint}</p>
-              <div className="grid gap-2">
-                {items.slice(0, PER_LANE).map((c) => (
-                  <Link key={c.journeyId} href={`/people/${c.contactId}`} className="read-surface block rounded-xl p-2.5 transition-transform hover:-translate-y-0.5" style={{ border: "1px solid var(--border-subtle)", background: "var(--surface-read)" }}>
-                    <div className="flex items-center gap-2">
-                      <Avatar name={c.name} id={c.contactId} size={26} round />
-                      <div className="min-w-0">
-                        <div className="truncate text-[0.82rem] font-semibold" style={{ color: "var(--text-primary)" }}>{c.name}</div>
-                        <div className="muted truncate text-[0.7rem]">{c.company}</div>
-                      </div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-1">
-                      {lane.stages.length > 1 && <span className="chip" style={{ ["--c" as string]: STAGE_INFO[c.stage].color }}>{STAGE_INFO[c.stage].label}{c.stage === "follow_up_sent" && c.followUps ? ` ${c.followUps}` : ""}</span>}
-                      <span className="muted text-[0.68rem]">{c.sender} · {ago(c.last)}</span>
-                    </div>
-                    {c.due && <div className="jb-due">{c.due}</div>}
-                  </Link>
-                ))}
-                {items.length > PER_LANE && <Link href={`/people?view=list&lane=${lane.id}`} className="jb-all">Show all {items.length}</Link>}
-                {items.length === 0 && <div className="muted rounded-xl px-2 py-4 text-center text-xs" style={{ border: "1px dashed var(--border-default)" }}>Nobody here</div>}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+    <div className="jb" role="region" aria-label="Journey board">
+      {LANES.map((lane) => {
+        // Whoever needs a step now comes first, then the most recent.
+        const items = cards.filter((c) => lane.stages.includes(c.stage)).sort((a, b) => Number(Boolean(b.due)) - Number(Boolean(a.due)) || (b.last?.getTime() ?? 0) - (a.last?.getTime() ?? 0));
+        const due = items.filter((c) => c.due).length;
+        // Empty lanes and Parked collapse to a thin sliver with their count, so the whole journey fits the width.
+        if (items.length === 0) return <section key={lane.id} className="jb-empty" aria-label={`${lane.title}: nobody`} title={`${lane.title}: nobody here yet`}><span>{lane.title}</span><b className="tnum">0</b></section>;
+        if (lane.id === "parked") return <Link key={lane.id} href={listFor(lane.id)} className="jb-empty jb-parked" aria-label={`${lane.title}: ${items.length}. Open as a list`} title={`${lane.title} (${lane.hint.toLowerCase()}): ${items.length}. Open as a list`}><span>{lane.title}</span><b className="tnum">{items.length}</b></Link>;
+        return (
+          <section key={lane.id} className="jb-lane" style={{ ["--lane" as string]: lane.color }} aria-label={lane.title}>
+            <header className="jb-head">
+              <span className="jb-title">{lane.title}</span>
+              <span className="jb-count">{due > 0 && <span className="jb-due-n" title={`${due} need a step now`}>{due} due</span>}<span className="tnum">{items.length}</span></span>
+              <small>{lane.hint}</small>
+            </header>
+            <div className="jb-cards">
+              {items.slice(0, PER_LANE).map((c) => (
+                <Link key={c.journeyId} href={`/people/${c.contactId}`} className="jb-card">
+                  <span className="jb-who">
+                    <Avatar name={c.name} id={c.contactId} size={24} round />
+                    <span className="min-w-0"><b>{c.name}</b><small>{c.company}</small></span>
+                  </span>
+                  <span className="jb-meta">
+                    {lane.stages.length > 1 && <span className="chip" style={{ ["--c" as string]: STAGE_INFO[c.stage].color }}>{STAGE_INFO[c.stage].label}{c.stage === "follow_up_sent" && c.followUps ? ` ${c.followUps}` : ""}</span>}
+                    <small>{c.sender} · {ago(c.last)}</small>
+                  </span>
+                  {c.due && <span className="jb-due">{c.due}</span>}
+                </Link>
+              ))}
+              {items.length > PER_LANE && <Link href={listFor(lane.id)} className="jb-all">Show all {items.length}</Link>}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
