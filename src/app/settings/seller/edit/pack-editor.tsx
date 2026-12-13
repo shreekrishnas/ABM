@@ -156,8 +156,8 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="grid min-w-0 gap-5">
         {source.rejected && (
-          <div className="read-surface flex gap-3 rounded-2xl px-4 py-3 text-sm" style={{ border: "1px solid color-mix(in srgb, var(--stop, #DC2626) 35%, transparent)" }} role="alert">
-            <AlertTriangle size={18} style={{ color: "var(--stop, #DC2626)" }} className="mt-0.5 shrink-0" aria-hidden />
+          <div className="read-surface flex gap-3 rounded-2xl px-4 py-3 text-sm" style={{ border: "1px solid color-mix(in srgb, var(--stop, var(--rose-ink)) 35%, transparent)" }} role="alert">
+            <AlertTriangle size={18} style={{ color: "var(--stop, var(--rose-ink))" }} className="mt-0.5 shrink-0" aria-hidden />
             <div><b style={{ color: "var(--text-primary)" }}>The latest saved version can&apos;t be used</b>, so runs use the last valid one. Fix and save again: <span className="secondary">{source.rejected.slice(0, 3).join("; ")}</span></div>
           </div>
         )}
@@ -309,12 +309,12 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
       <aside className="grid gap-5 xl:sticky xl:top-4">
         <Card title="Save changes">
           {changed.length > 0 ? (
-            <div className="mb-3 flex flex-wrap gap-1.5">{changed.map((c) => <span key={c} className="chip" style={{ ["--c" as string]: "#0D7480" }}>{sectionLabel(c)}</span>)}</div>
+            <div className="mb-3 flex flex-wrap gap-1.5">{changed.map((c) => <span key={c} className="chip" style={{ ["--c" as string]: "var(--jade-2)" }}>{sectionLabel(c)}</span>)}</div>
           ) : (
             <p className="muted mb-3 text-xs">{mode === "json" ? "Check the JSON to see what changes." : "No changes yet."}</p>
           )}
           {allProblems.length > 0 && (
-            <ul className="mb-3 grid gap-1 text-xs" role="alert" style={{ color: "var(--stop, #DC2626)" }}>
+            <ul className="mb-3 grid gap-1 text-xs" role="alert" style={{ color: "var(--stop, var(--rose-ink))" }}>
               {allProblems.slice(0, 8).map((p) => <li key={p}>· {friendlyProblem(p)}</li>)}
               {allProblems.length > 8 && <li>· and {allProblems.length - 8} more</li>}
             </ul>
@@ -335,7 +335,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
               <li key={r.id} className="rounded-xl px-3 py-2.5 text-xs" style={{ background: "var(--surface-card-header)" }}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="mono" style={{ color: "var(--text-primary)" }}>{r.version}</span>
-                  {i === 0 ? <span className="chip" style={{ ["--c" as string]: "#059669" }}>active</span> : (
+                  {i === 0 ? <span className="chip" style={{ ["--c" as string]: "var(--jade-2)" }}>active</span> : (
                     <button type="button" className="btn btn-ghost btn-sm" disabled={pending} onClick={() => start(async () => { const res = await restorePackAction(r.id); toast(res); if (res?.ok) router.refresh(); })}><RotateCcw size={13} /> Restore</button>
                   )}
                 </div>

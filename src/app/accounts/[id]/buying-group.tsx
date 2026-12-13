@@ -12,7 +12,7 @@ const ROLES = [
   { key: "influencer", label: "Influencer" },
   { key: "budget_owner", label: "Budget owner" },
 ] as const;
-const STATUS_COLOR = { missing: "#DC2626", found: "#64748B", planned: "#B45309", contacted: "#0D7480", engaged: "#059669" } as const;
+const STATUS_COLOR = { missing: "var(--rose-ink)", found: "var(--muted)", planned: "var(--olive-ink)", contacted: "var(--jade-2)", engaged: "var(--jade-2)" } as const;
 type Status = keyof typeof STATUS_COLOR;
 
 /** The company as one buying group: coverage by role, the contact plan, the next person, and any company pause. */

@@ -74,7 +74,7 @@ function Bar({ value, total, label }: { value: number; total: number; label: str
 }
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: "good" | "warn" | "bad" }) {
-  const color = tone === "good" ? "#047857" : tone === "warn" ? "#B45309" : tone === "bad" ? "#B91C1C" : "var(--text-primary)";
+  const color = tone === "good" ? "var(--jade-3)" : tone === "warn" ? "var(--olive-ink)" : tone === "bad" ? "var(--rose-ink)" : "var(--text-primary)";
   return (
     <div className="rounded-xl p-3" style={{ background: "var(--surface-card-header)" }}>
       <div className="micro">{label}</div>
@@ -383,7 +383,7 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
                       <td className="strong">{h}</td>
                       <td className="muted max-w-[220px] truncate text-xs" title={sample(h)}>{sample(h) || "—"}</td>
                       <td>
-                        <select className="glass-select" style={{ minWidth: 220, borderColor: dup ? "#DC2626" : undefined }} value={k ?? ""} onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))} aria-label={`Field for ${h}`}>
+                        <select className="glass-select" style={{ minWidth: 220, borderColor: dup ? "var(--rose-ink)" : undefined }} value={k ?? ""} onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))} aria-label={`Field for ${h}`}>
                           <option value="">Ignore</option>
                           {GROUPS.map((g) => (
                             <optgroup key={g} label={g}>

@@ -40,7 +40,7 @@ export function KnowledgeSearch() {
         </select>
         <button className="btn btn-primary" disabled={pending}>{pending ? <Loader2 size={15} className="spin" /> : <Search size={15} />} Search</button>
       </form>
-      {err && <p className="text-xs" style={{ color: "var(--stop, #DC2626)" }} role="alert">{err}</p>}
+      {err && <p className="text-xs" style={{ color: "var(--stop, var(--rose-ink))" }} role="alert">{err}</p>}
       {hits && hits.length === 0 && <p className="muted text-sm">Nothing relevant found.</p>}
       {hits && hits.length > 0 && (
         <ol className="grid gap-2.5">
@@ -49,8 +49,8 @@ export function KnowledgeSearch() {
               <div className="flex flex-wrap items-center gap-2">
                 <b className="text-sm" style={{ color: "var(--text-primary)" }}>{h.title}</b>
                 <span className="chip">{KIND_LABEL[h.kind] ?? h.kind}</span>
-                {h.approved && <span className="chip" style={{ ["--c" as string]: "#059669" }}>may be stated</span>}
-                {h.origin !== "built_in" && <span className="chip" style={{ ["--c" as string]: "#0D7480" }}>{h.origin === "learned" ? "learned" : "added"}</span>}
+                {h.approved && <span className="chip" style={{ ["--c" as string]: "var(--jade-2)" }}>may be stated</span>}
+                {h.origin !== "built_in" && <span className="chip" style={{ ["--c" as string]: "var(--jade-2)" }}>{h.origin === "learned" ? "learned" : "added"}</span>}
                 <span className="muted ml-auto text-xs tnum">match {Math.round(h.score * 100)}</span>
               </div>
               <p className="secondary mt-1.5 whitespace-pre-line text-xs leading-relaxed">{h.text.length > 600 ? `${h.text.slice(0, 600)}…` : h.text}</p>
@@ -107,7 +107,7 @@ function DocFields() {
           </span>
         </span>
         <textarea name="text" className="glass-textarea" rows={8} required value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a case study, call notes, an email that got a reply, objection answers… Headings (# Title) help it split well." />
-        {fileErr && <span className="text-xs" style={{ color: "var(--stop, #DC2626)" }}>{fileErr}</span>}
+        {fileErr && <span className="text-xs" style={{ color: "var(--stop, var(--rose-ink))" }}>{fileErr}</span>}
         <span className="muted text-xs">{text ? `${text.split(/\s+/).filter(Boolean).length.toLocaleString()} words` : "Split into chunks of about 220 words and embedded when you add it."}</span>
       </label>
       <details className="more">

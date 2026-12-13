@@ -61,11 +61,11 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
       />
 
       <div className="stagger grid grid-cols-2 gap-4 xl:grid-cols-5">
-        <Kpi label="Pending approval" value={D("pending_review")} accent="#3A7DC4" meta={<Link href="/review?type=draft_approval" className="hover:underline">Review drafts →</Link>} />
-        <Kpi label="Approved, unsent" value={D("approved")} accent="#0EA5E9" meta="Sends on the next run" />
-        <Kpi label="Sent" value={D("sent")} accent="#10B981" meta={`${D("rejected")} rejected · ${D("blocked")} blocked`} />
-        <Kpi label="Active enrollments" value={E("active")} accent="#0D7480" meta={`${E("paused")} paused · ${E("completed")} completed`} />
-        <Kpi label="Bounce breaker" value={breaker.pass ? "OK" : "TRIPPED"} accent={breaker.pass ? "#10B981" : "#DC2626"} meta={`${breaker.hard} hard / ${breaker.sent} sends (7d) · trips >${CONFIG.sending.bounceBreakerPct}%`} />
+        <Kpi label="Pending approval" value={D("pending_review")} accent="var(--lilac)" meta={<Link href="/review?type=draft_approval" className="hover:underline">Review drafts →</Link>} />
+        <Kpi label="Approved, unsent" value={D("approved")} accent="var(--lilac)" meta="Sends on the next run" />
+        <Kpi label="Sent" value={D("sent")} accent="var(--jade)" meta={`${D("rejected")} rejected · ${D("blocked")} blocked`} />
+        <Kpi label="Active enrollments" value={E("active")} accent="var(--jade-2)" meta={`${E("paused")} paused · ${E("completed")} completed`} />
+        <Kpi label="Bounce breaker" value={breaker.pass ? "OK" : "TRIPPED"} accent={breaker.pass ? "var(--jade)" : "var(--rose-ink)"} meta={`${breaker.hard} hard / ${breaker.sent} sends (7d) · trips >${CONFIG.sending.bounceBreakerPct}%`} />
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-3">
@@ -97,7 +97,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
               return (
                 <li key={m.id}>
                   <div className="mb-1.5 flex justify-between text-xs"><span className="mono secondary">{m.address}</span><span className="tnum font-semibold" style={{ color: "var(--text-primary)" }}>{n}/{m.dailyCap}</span></div>
-                  <Meter value={n} max={m.dailyCap} color={n / m.dailyCap > 0.85 ? "#F59E0B" : undefined} />
+                  <Meter value={n} max={m.dailyCap} color={n / m.dailyCap > 0.85 ? "var(--olive)" : undefined} />
                   <div className="muted mt-1 text-[0.7rem]">{m.warmedUp ? "Warmed up" : "Warming up"} · {m.active ? "active" : "paused"}</div>
                 </li>
               );
@@ -121,7 +121,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                         <td className="max-w-[280px] truncate">{m.draft.subject}</td>
                         <td className="tnum">{m.draft.stepOrder}</td>
                         <td className="mono">{m.mailbox}</td>
-                        <td><Badge color={m.status === "delivered" ? "#059669" : m.status === "bounced" ? "#DC2626" : "#64748B"}>{m.status}{m.bounceType ? ` (${m.bounceType})` : ""}</Badge></td>
+                        <td><Badge color={m.status === "delivered" ? "var(--jade-2)" : m.status === "bounced" ? "var(--rose-ink)" : "var(--muted)"}>{m.status}{m.bounceType ? ` (${m.bounceType})` : ""}</Badge></td>
                         <td className="muted text-xs">{ago(m.sentAt)}</td>
                       </tr>
                     ))}
@@ -143,7 +143,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
                         <tr key={r.id}>
                           <td className="strong whitespace-nowrap"><Link href={peekHref("/outreach", keep, "p", r.contactId)} scroll={false} className="hover:underline">{r.contact.fullName}</Link><div className="muted text-xs font-normal">{r.contact.account.name}</div></td>
                           <td className="max-w-[260px]"><span className="line-clamp-2">{r.body}</span></td>
-                          <td><Badge color={r.class === "positive" ? "#059669" : r.class === "unsubscribe" ? "#DC2626" : r.class === "needs_human" ? "#1D5FB8" : "#B45309"}>{humanize(r.class)}</Badge></td>
+                          <td><Badge color={r.class === "positive" ? "var(--jade-2)" : r.class === "unsubscribe" ? "var(--rose-ink)" : r.class === "needs_human" ? "var(--lilac-ink)" : "var(--olive-ink)"}>{humanize(r.class)}</Badge></td>
                           <td className="text-xs">{r.route}</td>
                           <td className="muted whitespace-nowrap text-xs">{ago(r.receivedAt)}</td>
                         </tr>

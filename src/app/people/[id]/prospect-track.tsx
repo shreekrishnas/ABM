@@ -6,14 +6,14 @@ import { Card, Empty, date } from "@/components/ui";
 import { FamilyChip, IntentPill, Stepper } from "@/components/v2";
 
 const KIND: Record<TrackKind, { label: string; color: string }> = {
-  linkedin: { label: "LinkedIn", color: "#0A66C2" },
+  linkedin: { label: "LinkedIn", color: "var(--lilac-ink)" },
   email: { label: "Email", color: "var(--accent)" },
   brain: { label: "Brain", color: "var(--info)" },
-  engagement: { label: "Engagement", color: "#DB2777" },
-  data: { label: "Data checks", color: "#0D9488" },
+  engagement: { label: "Engagement", color: "var(--rose)" },
+  data: { label: "Data checks", color: "var(--jade)" },
   people: { label: "People & reviews", color: "var(--warning)" },
 };
-const TONE = { good: "#10B981", bad: "#DC2626", wait: "#F59E0B", info: "#94A3B8" } as const;
+const TONE = { good: "var(--jade)", bad: "var(--rose-ink)", wait: "var(--olive)", info: "var(--faint)" } as const;
 
 /** One person's whole journey with us: milestones, what is pulling them in, and every touchpoint. */
 export async function ProspectTrack({ contactId, accountId, sellerId, filter }: { contactId: string; accountId: string; sellerId: string; filter?: string }) {
@@ -37,7 +37,7 @@ export async function ProspectTrack({ contactId, accountId, sellerId, filter }: 
           <ul className="mt-2 grid gap-1 text-xs">
             {intent.signals.slice(0, 6).map((s, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className="mono shrink-0" style={{ color: s.strength < 0 ? "#DC2626" : "#059669", minWidth: 34 }}>{s.strength < 0 ? "−" : "+"}{Math.round(Math.abs(s.strength) * 100)}</span>
+                <span className="mono shrink-0" style={{ color: s.strength < 0 ? "var(--rose-ink)" : "var(--jade-2)", minWidth: 34 }}>{s.strength < 0 ? "−" : "+"}{Math.round(Math.abs(s.strength) * 100)}</span>
                 <span className="shrink-0" style={{ minWidth: 104 }}><FamilyChip family={s.family} /></span>
                 <span className="secondary">{s.label}</span>
               </li>
@@ -47,7 +47,7 @@ export async function ProspectTrack({ contactId, accountId, sellerId, filter }: 
       </div>
 
       <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter the journey">
-        <Link role="tab" aria-selected={!kind} href={base} className="badge" style={{ border: `1px solid ${!kind ? "#0D7480" : "transparent"}` }}>All {t.items.length}</Link>
+        <Link role="tab" aria-selected={!kind} href={base} className="badge" style={{ border: `1px solid ${!kind ? "var(--jade-2)" : "transparent"}` }}>All {t.items.length}</Link>
         {(Object.keys(KIND) as TrackKind[]).filter((k) => t.counts[k]).map((k) => (
           <Link key={k} role="tab" aria-selected={kind === k} href={`${base}?track=${k}`} className="badge" style={{ color: KIND[k].color, border: `1px solid ${kind === k ? KIND[k].color : "transparent"}` }}>{KIND[k].label} {t.counts[k]}</Link>
         ))}

@@ -38,7 +38,7 @@ const avTone = (id: string) => { let h = 0; for (const c of id) h = (h * 31 + c.
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const STAGE_ORDER = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER", "WATCH", "RECYCLED", "DISQUALIFIED"];
 const STAGE_WORD: Record<string, string> = { UNAWARE: "Not contacted", AWARE: "Aware", ENGAGED: "Engaged", MQA: "Ready for sales", OPPORTUNITY: "Opportunity", CUSTOMER: "Customer", WATCH: "Watching", DISQUALIFIED: "Ruled out", RECYCLED: "Recycled" };
-const STAGE_COLOR: Record<string, string> = { UNAWARE: "var(--ab-sage)", AWARE: "var(--ab-sage-2)", ENGAGED: "var(--ab-mint)", MQA: "var(--ab-jade)", OPPORTUNITY: "var(--ab-jade-2)", CUSTOMER: "var(--ab-jade-2)", WATCH: "var(--ab-lilac)", RECYCLED: "var(--ab-lilac)", DISQUALIFIED: "var(--ab-rose)" };
+const STAGE_COLOR: Record<string, string> = { UNAWARE: "var(--sage)", AWARE: "var(--sage-2)", ENGAGED: "var(--mint)", MQA: "var(--jade)", OPPORTUNITY: "var(--jade-2)", CUSTOMER: "var(--jade-2)", WATCH: "var(--lilac)", RECYCLED: "var(--lilac)", DISQUALIFIED: "var(--rose)" };
 
 function greeting(d: Date) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" }).format(d));

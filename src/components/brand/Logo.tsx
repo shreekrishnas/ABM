@@ -1,5 +1,5 @@
 // The mark: "ABM" drawn as one piece. The A and the B share a single upright, set in
-// violet and standing slightly taller than the letters: the account that marketing and
+// jade and standing slightly taller than the letters: the account that marketing and
 // sales both build around. Flat geometry, two colours, no effects.
 
 const GLYPH = [
@@ -8,15 +8,15 @@ const GLYPH = [
   "M25 4h4.5a9 9 0 0 1 6.2 15.5A9 9 0 0 1 31 36h-6v-6h6a3 3 0 0 0 0-6h-6v-6h4.5a3 3 0 0 0 0-6H25z",
   "M42 36V4h6.2L55 17.6 61.8 4H68v32h-6V16.6l-4.4 9.2h-5.2L48 16.6V36z",
 ];
-export const INK = "#1F3038";
-export const PAPER = "#F7F9FA";
-export const ACCENT = "#0D7480";
+export const INK = "#1D2420";
+export const PAPER = "#FFFFFF";
+export const ACCENT = "#129C77";
 
-function Glyph({ color }: { color: string }) {
+function Glyph({ color, bar = "var(--jade, #129C77)" }: { color: string; bar?: string }) {
   return (
     <>
       <g fill={color}>{GLYPH.map((d) => <path key={d} d={d} />)}</g>
-      <rect x="19" y="1" width="6" height="38" fill={ACCENT} />
+      <rect x="19" y="1" width="6" height="38" fill={bar} />
     </>
   );
 }
@@ -25,17 +25,17 @@ function Glyph({ color }: { color: string }) {
 export function LogoType({ height = 28, tone = "ink" }: { height?: number; tone?: "ink" | "paper" }) {
   return (
     <svg height={height} width={(height * 68) / 40} viewBox="0 0 68 40" aria-hidden className="brand-type">
-      <Glyph color={tone === "ink" ? "var(--brand-ink, #1F3038)" : PAPER} />
+      <Glyph color={tone === "ink" ? "var(--text, #1D2420)" : PAPER} />
     </svg>
   );
 }
 
-/** Square app mark (rail, favicon): the letters on an ink tile. */
+/** Square app mark (menu, favicon): white letters on a jade tile, mint upright. */
 export function LogoMark({ size = 40, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
-      <rect width="48" height="48" rx="11" fill={INK} />
-      <g transform="translate(7 13.4) scale(0.5)"><Glyph color={PAPER} /></g>
+      <rect width="48" height="48" rx="11" fill="var(--jade, #129C77)" />
+      <g transform="translate(7 13.4) scale(0.5)"><Glyph color={PAPER} bar="var(--mint, #7FD1B0)" /></g>
     </svg>
   );
 }
