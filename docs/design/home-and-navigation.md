@@ -2,6 +2,8 @@
 
 Status: built, December 2026. This file is the single reference for how the whole app looks and behaves: one set of design tokens and building blocks used by every page, the left menu, the Home page, the sign-in page, and maintenance mode. The previous design (teal and blue accents, glass panels, the dark sign-in page, the icon rail, tinted number tiles) has been removed, not layered over. Section 2 lists what went.
 
+The layout of every other page (lists, records, queues, reports, setup) is set out in [`page-layouts.md`](./page-layouts.md).
+
 | Piece | Where it lives |
 | --- | --- |
 | Design tokens (colour, type, radius, shadow): the only place raw values are allowed | `src/app/design.css`, the first block, above `/* ── Type ── */` |
