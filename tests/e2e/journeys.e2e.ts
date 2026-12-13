@@ -169,11 +169,11 @@ describe("5b. Approvals renders every kind of item", () => {
 });
 
 describe("5c. One count for what's waiting", () => {
-  it("the Engage badge, Home, Today and Approvals show the same total, and every Approvals tile opens a list of that size", async () => {
+  it("the Approvals count in the menu, Home, Today and Approvals show the same total, and every Approvals tile opens a list of that size", async () => {
     const num = (t: string) => Number((t.match(/\d+/) ?? ["NaN"])[0]);
     const home = await open("/");
-    const badge = num(await home.locator('nav[aria-label="Main"] a:has-text("Engage")').first().innerText());
-    const homeCard = num(await home.locator(".ws-metric.m0 .ws-metric-v").innerText());
+    const badge = num(await home.locator('.ab-sb a[href="/review"] .ab-ct').first().innerText());
+    const homeCard = num(await home.locator(".hm3-kpi:first-child strong").innerText());
     await home.close();
     const today = await open("/work/today");
     const todayTab = num(await today.locator(".td3-tabs a").first().innerText());
@@ -202,12 +202,12 @@ describe("4. Daily work", () => {
 
   it("Home previews a company and a decision in a side panel, and a funnel bar opens its companies", async () => {
     const p = await open("/");
-    await p.locator(".ws-table tbody tr").first().locator("td").nth(1).click();
+    await p.locator(".hm3-tbl tbody tr").first().locator("td").nth(1).click();
     await p.waitForSelector(".peek-drawer");
     expect(p.url()).toMatch(/peek=a_/);
     await p.keyboard.press("Escape");
     await p.waitForURL((u: URL) => !u.search.includes("peek="));
-    await p.locator(".ws-qrow a").first().click();
+    await p.locator(".hm3-q a").first().click();
     await p.waitForSelector(".peek-drawer");
     expect(await p.locator("[data-peek-open]").innerText()).toMatch(/Open in Approvals/);
     await p.goto(BASE + "/accounts?flow=qualified", { waitUntil: "networkidle" });
@@ -405,7 +405,7 @@ describe("11. Navigation", () => {
   const FIRST = new Set(["/accounts", "/import", "/work/today", "/overview", "/admin"]);
   const consoleErrors: string[] = [];
   const watch = (p: Page, where: string) => p.on("console", (m: any) => m.type() === "error" && !/status of 404/.test(m.text()) && consoleErrors.push(`${where}: ${m.text().slice(0, 160)}`));
-  const tabs = async (p: Page) => (await p.locator(".nav-sub .nav-page").allInnerTexts()).map((t: string) => t.replace(/\d+$/, "").trim());
+  const tabs = async (p: Page) => (await p.locator(".ab-sb .ab-ni .ab-ni-l").allInnerTexts()).map((t: string) => t.replace(/\d+$/, "").trim());
   async function as(role: "rep" | "viewer" | "limited" | "full") {
     const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await c.addCookies([
@@ -416,14 +416,14 @@ describe("11. Navigation", () => {
     return c;
   }
 
-  it("every module page: title, heading, trail, active tab and rail agree", async () => {
+  it("every module page: title, heading, trail, active menu item and its module agree", async () => {
     for (const pg of PAGES) {
       const p = await open(pg.href, (x) => watch(x, pg.href));
       expect(await p.title(), pg.href).toBe(`${pg.title ?? pg.label} · ABM Intelligence`);
       if (pg.h1 !== null) expect((await p.locator("main h1").first().textContent())?.trim(), pg.href).toMatch(pg.h1 ?? new RegExp(`^${pg.label}$`));
       expect((await p.locator('.nav-crumbs [aria-current="page"]').textContent())?.trim(), pg.href).toBe(FIRST.has(pg.href) ? pg.section : pg.label);
-      expect((await p.locator(".nav-sub .nav-page.on").innerText()).replace(/\d+$/, "").trim(), pg.href).toBe(pg.label);
-      expect(await p.locator(`.sh-rail .sh-item.on[aria-label="${pg.section}"]`).count(), pg.href).toBe(1);
+      expect((await p.locator(".ab-sb .ab-ni.on .ab-ni-l").innerText()).trim(), pg.href).toBe(pg.label);
+      expect((await p.locator(".ab-sb .ab-grp:has(.ab-ni.on) .ab-h").innerText()).trim(), pg.href).toBe(pg.section);
       await p.close();
     }
     const home = await open("/");
@@ -453,10 +453,10 @@ describe("11. Navigation", () => {
     const p = await open("/crm/opportunities", (x) => watch(x, "keyboard"));
     await p.keyboard.press("Tab");
     expect(await p.evaluate(() => document.activeElement?.textContent)).toBe("Skip to content");
-    await p.locator('.nav-sub a[href="/crm/tasks"]').focus();
+    await p.locator('.ab-sb a[href="/crm/tasks"]').focus();
     await p.keyboard.press("Enter");
     await p.waitForURL(/\/crm\/tasks$/);
-    expect(await p.locator('.nav-sub a[href="/crm/tasks"]').getAttribute("aria-current")).toBe("page");
+    expect(await p.locator('.ab-sb a[href="/crm/tasks"]').getAttribute("aria-current")).toBe("page");
     await p.keyboard.press("Control+k");
     await p.locator(".palette-list").waitFor();
     await p.keyboard.type("What's working");
@@ -477,7 +477,7 @@ describe("11. Navigation", () => {
       expect((await tabs(p)).includes("Team & Access"), role).toBe(want[role]);
       // Today → Approvals is open to everyone.
       await p.goto(`${BASE}/work/today`, { waitUntil: "networkidle" });
-      await p.locator('.nav-sub a[href="/review"]').click();
+      await p.locator('.ab-sb a[href="/review"]').click();
       await p.waitForURL(/\/review/);
       expect((await p.locator("main h1").first().textContent())?.trim(), role).toBe("Approvals");
       // Vega stays with Super Admins covering the client.

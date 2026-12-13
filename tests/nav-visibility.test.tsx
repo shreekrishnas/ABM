@@ -1,4 +1,4 @@
-// Navigation by role: what the module tabs, the top-bar trail and the command palette list for a
+// Navigation by role: what the left menu, the top-bar trail and the command palette list for a
 // Rep, a Viewer, a Super Admin covering some clients and one covering every client. Navigation only
 // decides what is offered; every page and action still checks access on the server.
 import { describe, expect, it, vi } from "vitest";
@@ -9,10 +9,14 @@ vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({
 vi.mock("@/components/shell/NotificationBell", () => ({ NotificationBell: () => null }));
 vi.mock("@/components/shell/JobsIndicator", () => ({ JobsIndicator: () => null }));
 vi.mock("@/components/shell/SuperAdminSwitch", () => ({ SuperAdminSwitch: () => null }));
+vi.mock("@/app/login/actions", () => ({ signOutAction: vi.fn(), switchClientAction: vi.fn(), switchModeAction: vi.fn() }));
+vi.mock("@/components/shell/VegaKey", () => ({ VegaKey: () => null }));
+vi.mock("@/components/vega/panel", () => ({ VEGA_OPEN_EVENT: "vega:open" }));
 vi.mock("@/app/actions", () => ({ assignToMeAction: vi.fn(), manualHandoffAction: vi.fn(), runAccountAction: vi.fn() }));
 
 import { SECTIONS, shown, locate, type NavViewer } from "@/lib/nav";
 import { AppNav } from "@/components/shell/AppNav";
+import { Shell, type Access } from "@/components/shell/Shell";
 import { palettePages } from "@/components/shell/CommandPalette";
 
 // How the layout describes each person to the navigation (me.canSuperAdmin, me.superAdmin).
@@ -25,11 +29,19 @@ const ROLES: Record<string, NavViewer | undefined> = {
 const admin = SECTIONS.find((s) => s.key === "admin")!;
 const labels = (items: { label: string }[]) => items.map((p) => p.label);
 const counts = { review: 0, handoffs: 0, tasks: 0 };
-const tabsOn = (at: string, viewer: NavViewer | undefined, extras = true) => {
+// The left menu lists every page by module; this reads the labels under one module's heading.
+const asAccess = (viewer: NavViewer | undefined): Access => ({ name: "Pat Rep", email: "pat@example.com", canSuperAdmin: Boolean(viewer?.can), superAdmin: Boolean(viewer?.on), clients: ["a"], state: "ok", choices: [{ id: "a", name: "Client A" }], picked: "a", everyClient: false });
+const menu = (at: string, viewer: NavViewer | undefined, extras = true) => {
   path = at;
-  const html = renderToStaticMarkup(<AppNav counts={counts} discover={0} sellerName="Client A" extras={extras} superAdmin={viewer} />);
-  return [...html.matchAll(/class="nav-page[^"]*"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+  return renderToStaticMarkup(<Shell counts={counts} access={asAccess(viewer)} extras={extras}><p>page</p></Shell>);
 };
+const groupOf = (html: string, heading: string) => {
+  const groups = html.split(/class="ab-grp/).slice(1);
+  const g = groups.find((x) => new RegExp(`class="ab-h"[^>]*>${heading}<`).test(x)) ?? "";
+  return g;
+};
+const tabsOn = (at: string, viewer: NavViewer | undefined, extras = true) =>
+  [...groupOf(menu(at, viewer, extras), admin.label).matchAll(/class="ab-ni-l">([^<]+)</g)].map((m) => m[1].replace(/&amp;/g, "&"));
 
 describe("module tabs by role", () => {
   it("lists Integrations and Team & Access only for Super Admins with the mode on", () => {
@@ -70,7 +82,8 @@ describe("top-bar trail and active tab", () => {
     path = "/crm/opportunities";
     const html = renderToStaticMarkup(<AppNav counts={counts} discover={0} sellerName="A" superAdmin={ROLES.rep} />);
     expect(html).toMatch(/<span aria-current="page" title="Deals">Deals<\/span>/);
-    expect(html).toMatch(/class="nav-page on" aria-current="page"[^>]*>[\s\S]*?Deals/);
+    // The left menu lights the same page.
+    expect(menu("/crm/opportunities", ROLES.rep)).toMatch(/class="ab-ni on" aria-current="page"[^>]*>[\s\S]*?class="ab-ni-l">Deals</);
   });
 
   it("below a page (a company, a person, a client's settings) links back up instead of claiming to be that page", () => {
@@ -80,7 +93,7 @@ describe("top-bar trail and active tab", () => {
       const trail = html.match(/<nav class="nav-crumbs"[\s\S]*?<\/nav>/)![0];
       expect(trail, at).not.toContain('aria-current="page"');
       expect(trail, at).toMatch(new RegExp(`<a href="[^"]+">${crumb.replace("&", "&amp;")}</a>`));
-      expect(html, at).not.toMatch(/class="nav-page on" aria-current="page"/);
+      expect(menu(at, ROLES["full Super Admin"]), at).not.toMatch(/class="ab-ni on" aria-current="page"/);
     }
   });
 

@@ -5,9 +5,11 @@ import { ensureSellerPacks } from "@/lib/seller";
 import { activeSeller, resolveScope } from "@/lib/scope";
 import "./globals.css";
 import "./design.css";
+import "./ab.css";
 import { AppNav } from "@/components/shell/AppNav";
 import { Shell } from "@/components/shell/Shell";
 import { getMe, signedOutOrRemoved } from "@/lib/me";
+import { maintenanceOn, maintenanceText } from "@/lib/maintenance";
 import { authRequired } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { after } from "next/server";
@@ -33,7 +35,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const me = await getMe();
   // Signed out (the sign-in pages, or a session whose person was removed): nothing private is read,
   // so nothing private reaches the page or its data. Local previews without sign-in stay open.
-  const open = Boolean(me) || !authRequired();
+  // Maintenance: only people who can be Super Admin get in; everyone else sees the updates screen
+  // (and nothing private is read for them).
+  const held = maintenanceOn() && Boolean(me) && !me?.canSuperAdmin;
+  const open = (Boolean(me) || !authRequired()) && !held;
   if (open) await ensureSellerPacks();
   const [reviews, handoffs, tasks, discover] = !open ? [0, 0, 0, 0] : await Promise.all([
     import("@/lib/decisions").then((d) => d.waitingForYou()).then((w) => w.total),
@@ -55,7 +60,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const activeClient = open && scope?.active ? await db.client.findUnique({ where: { id: scope.active }, select: { name: true, status: true } }).catch(() => null) : null;
   const sp = open ? await activeSeller() : null;
   const team = open ? await peopleInView({ where: { email: { contains: "@" } } }).catch(() => []) : [];
-  const access = me
+  const access = held && me
+    ? { name: me.name, email: me.email, canSuperAdmin: false, superAdmin: false, clients: [], state: "maintenance" as const, choices: [], picked: null, everyClient: false, message: maintenanceText() }
+    : me
     ? { name: me.name, email: me.email, canSuperAdmin: me.canSuperAdmin, superAdmin: me.superAdmin, clients: me.clients.map((c) => c.name), state: me.clients.length || me.superAdmin ? ("ok" as const) : ("noclient" as const), choices: scope?.choices ?? [], picked: scope?.active && scope.ids?.length === 1 ? scope.active : null, everyClient: Boolean(scope?.all) }
     : (await signedOutOrRemoved()) ? { name: "", email: "", canSuperAdmin: false, superAdmin: false, clients: [], state: "removed" as const, choices: [], picked: null, everyClient: false } : null;
   // The client Vega works on: the one picked, else the first the Super Admin covers.
@@ -70,13 +77,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Geist and Geist Mono: the type pairing taste-skill dealt for this app */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&family=Instrument+Serif&display=swap" rel="stylesheet" />
       </head>
       <body>
         {process.env.ABM_TEST_COPY === "true" && <div className="tc-ribbon" role="status">Test copy: sample data only. Nothing here is real and no emails are sent.</div>}
         <div className="atmosphere" aria-hidden />
         <a href="#main" className="skip-link">Skip to content</a>
-        <Shell counts={{ review: reviews, handoffs, tasks }} access={access}>
+        <Shell counts={{ review: reviews, handoffs, tasks }} access={access} extras={extras} maintenance={maintenanceOn()}>
           <AppNav superAdmin={me ? { can: me.canSuperAdmin, on: me.superAdmin } : undefined} extras={extras} counts={{ review: reviews, handoffs, tasks }} discover={discover} sellerName={sp?.name ?? ""} account={scope && scope.choices.length > 1 ? { name: scope.choices.find((c) => c.id === scope.active && scope.ids?.length === 1)?.name ?? "All my clients", many: true, choices: scope.choices, picked: scope.active && scope.ids?.length === 1 ? scope.active : null, everyClient: scope.all } : null} />
           <main className="app-main" id="main">{activeClient && activeClient.status !== "active" && <div className="ad-banner cs-banner" role="status"><b>{activeClient.name} is {activeClient.status}</b> <span>Research and sending are not available for it; everything stays readable.</span></div>}<UndoProvider>{children}</UndoProvider></main>
         </Shell>
