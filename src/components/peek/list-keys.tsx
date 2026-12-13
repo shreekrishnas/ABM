@@ -42,7 +42,7 @@ export function ListKeys() {
     };
     const onClick = (e: MouseEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest("a, button, input, label, select, textarea")) return;
+      if (t.closest("a, button, input, label, select, textarea, summary, details")) return;
       const row = t.closest<HTMLElement>("[data-row-select]");
       if (row) go(row);
     };

@@ -1,13 +1,17 @@
 import { humanize } from "@/lib/labels";
 import Link from "next/link";
-import { AlertTriangle, Check, Clock, Globe, Handshake, MessageSquareReply, Phone, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, Clock, Globe, MessageSquareReply, Phone, Undo2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { CONFIG } from "@/lib/config";
 import { visitSummary } from "@/lib/web/visits";
 import { latestBrief } from "@/lib/brain/strategist";
 import { sellerFor } from "@/lib/seller";
 import { ActionForm, SubmitButton } from "@/components/client";
-import { Avatar, Badge, Card, Empty, Kpi, PageHeader, StageBadge, ago } from "@/components/ui";
+import { Avatar, Badge, StageBadge, ago } from "@/components/ui";
+import { EmptyNote, Page, PageHead, Toolbar, ViewTabs } from "@/components/layout/frame";
+import { QuickSelect } from "@/components/layout/client";
+import { peopleInView } from "@/lib/people";
+import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { decideHandoffAction } from "../actions";
 import { AddTaskButton } from "@/components/shell/QuickTask";
 
@@ -29,27 +33,59 @@ function timer(due: Date | null, now: Date) {
   return h >= 0 ? { late: false, text: `Respond within ${h < 1 ? "the hour" : `${h}h`}` } : { late: true, text: `Overdue by ${-h < 24 ? `${-h}h` : `${Math.round(-h / 24)}d`}` };
 }
 
-/** Hand-offs: everything a rep needs to make the first call, and a clear accept or send-back. */
-export default async function HandoffsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  const { show } = await searchParams;
+/** Hours left to respond, as a bar: full at hand-off time, empty at the deadline; rose under 4 hours or late. */
+function TimerBar({ due, now }: { due: Date | null; now: Date }) {
+  const t = timer(due, now);
+  if (!due || !t) return null;
+  const left = (due.getTime() - now.getTime()) / 3_600_000;
+  const pct = Math.max(0, Math.min(100, (left / CONFIG.handoff.ackSlaHours) * 100));
+  const urgent = t.late || left < 4;
+  return (
+    <div className={`ho-timer${urgent ? " urgent" : ""}`} role="timer" aria-label={t.text}>
+      {t.late ? <AlertTriangle size={14} aria-hidden /> : <Clock size={14} aria-hidden />}
+      <b>{t.late ? t.text : `${left < 1 ? "Under an hour" : `${Math.floor(left)}h`} left to respond`}</b>
+      <span className="ho-timer-bar" aria-hidden><i style={{ width: `${t.late ? 100 : pct}%` }} /></span>
+    </div>
+  );
+}
+
+type SP = { show?: string; owner?: string; pick?: string };
+
+/** Hand-offs (docs/design/redesign/01-engage.md §4): the packet for the first call, and a clear accept or send-back in time. */
+export default async function HandoffsPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
   const now = new Date();
-  const all = await db.handoff.findMany({ orderBy: { createdAt: "desc" }, take: 60, include: { account: true, owner: true } });
-  // Waiting for a decision first (most overdue on top), then held ones; decided ones are listed compactly below.
-  const rank = (h: (typeof all)[number]) => (h.status === "open" && !h.blocked ? 0 : h.status === "open" ? 1 : 2);
-  const handoffs = [...all].sort((a, b) => rank(a) - rank(b) || (a.ackDueAt?.getTime() ?? Infinity) - (b.ackDueAt?.getTime() ?? Infinity));
+  const here = await whoAmIHere();
+  // Reps start on their own hand-offs ("Mine"); "any" in the address means everyone's.
+  const ownerEff = sp.owner === "any" ? undefined : sp.owner ?? (defaultMine(here) ? here.id ?? undefined : undefined);
+  const [allRaw, owners] = await Promise.all([
+    db.handoff.findMany({ where: ownerEff === "none" ? { ownerId: null } : ownerEff ? { ownerId: ownerEff } : {}, orderBy: { createdAt: "desc" }, take: 60, include: { account: true, owner: true } }),
+    peopleInView(),
+  ]);
+  // Waiting for a decision first (most overdue on top), then held ones; decided ones in their own views.
+  const rank = (h: (typeof allRaw)[number]) => (h.status === "open" && !h.blocked ? 0 : h.status === "open" ? 1 : 2);
+  const handoffs = [...allRaw].sort((a, b) => rank(a) - rank(b) || (a.ackDueAt?.getTime() ?? Infinity) - (b.ackDueAt?.getTime() ?? Infinity));
   const open = handoffs.filter((h) => h.status === "open" && !h.blocked);
   const overdue = open.filter((h) => h.ackDueAt && h.ackDueAt < now);
   const decided = handoffs.filter((h) => h.status !== "open");
   const sentBack = decided.filter((h) => h.status === "sent_back");
   const accepted = decided.filter((h) => h.status === "accepted");
-
-  // The packet: what they read, what they said, and a suggested first call.
   const activeAll = handoffs.filter((h) => h.status === "open");
-  const active = show === "overdue" ? overdue : show === "accepted" || show === "sent_back" ? [] : activeAll;
-  const decidedShown = show === "accepted" ? accepted : show === "sent_back" ? sentBack : show === "overdue" ? [] : decided;
-  const card = (key: string, el: React.ReactNode) => <Link href={show === key ? "/handoffs" : `/handoffs?show=${key}`} className={`ho-kpi${show === key ? " on" : ""}`} aria-pressed={show === key}>{el}</Link>;
+
+  const show = sp.show === "overdue" || sp.show === "accepted" || sp.show === "sent_back" ? sp.show : "waiting";
+  const active = show === "overdue" ? overdue : show === "waiting" ? activeAll : [];
+  const decidedShown = show === "accepted" ? accepted : show === "sent_back" ? sentBack : [];
+  // Past three waiting, the list turns compact and the chosen one shows its whole packet.
+  const compact = active.length > 3;
+  const picked = compact ? active.find((h) => h.id === sp.pick) ?? active[0] : null;
+  const shown = compact ? (picked ? [picked] : []) : active;
+
+  const href = (patch: Partial<SP>) => {
+    const p = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]);
+    return `/handoffs${p.size ? `?${p}` : ""}`;
+  };
   const label = (sellerId: string, key: string) => { try { return sellerFor(sellerId).researchQuestions.find((q) => q.key === key)?.label ?? humanize(key); } catch { return humanize(key); } };
-  const packets = new Map(await Promise.all(active.slice(0, 20).map(async (h) => {
+  const packets = new Map(await Promise.all(shown.map(async (h) => {
     const [visits, replies, sent, brief] = await Promise.all([
       visitSummary({ accountId: h.accountId }, now, 30),
       db.reply.findMany({ where: { contact: { accountId: h.accountId } }, orderBy: { receivedAt: "desc" }, take: 2, include: { contact: { select: { fullName: true, title: true } } } }),
@@ -58,39 +94,62 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
     ]);
     return [h.id, { visits, replies, sent, next: brief?.nextBestAction ?? null }] as const;
   })));
+  const meId = here.id;
 
   return (
-    <div className="page-enter">
-      <PageHeader eyebrow="Pipeline" title="Hand-offs" sub={`When an account is ready (a positive reply, or engagement of ${CONFIG.engagement.stages.MQA}), its owner gets this packet, outreach pauses, and a response is due within ${CONFIG.handoff.ackSlaHours} hours. Accept it, or send it back to nurture with a reason.`} />
-      <div className="stagger grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {card("waiting", <Kpi label="Waiting for a decision" value={open.length} accent="var(--accent)" />)}
-        {card("overdue", <Kpi label="Overdue" value={overdue.length} accent={overdue.length ? "var(--danger)" : "var(--success)"} meta={`${CONFIG.handoff.ackSlaHours}h to respond`} />)}
-        {card("accepted", <Kpi label="Accepted" value={accepted.length} accent="var(--success)" />)}
-        {card("sent_back", <Kpi label="Sent back" value={sentBack.length} accent="var(--warning)" meta={sentBack.length ? `Top reason: ${topReason(sentBack.map((h) => h.decisionReason))}` : "None yet"} />)}
-      </div>
+    <Page className="ho-page">
+      <PageHead
+        eyebrow="Engage"
+        title="Hand-offs"
+        sub={<span className="pp-line tnum"><b>{activeAll.length}</b> waiting{activeAll.length > open.length ? ` (${activeAll.length - open.length} held)` : ""} · <b>{overdue.length}</b> overdue · respond within <b>{CONFIG.handoff.ackSlaHours}h</b>{sentBack.length ? <> · top send-back reason: {topReason(sentBack.map((h) => h.decisionReason))}</> : null}</span>}
+      />
+      <Toolbar sticky={false} views={
+        <ViewTabs label="Hand-offs" items={[
+          { key: "waiting", label: "Waiting", n: activeAll.length, href: href({ show: undefined, pick: undefined }), on: show === "waiting" },
+          { key: "overdue", label: "Overdue", n: overdue.length, href: href({ show: "overdue", pick: undefined }), on: show === "overdue" },
+          { key: "accepted", label: "Accepted", n: accepted.length, href: href({ show: "accepted", pick: undefined }), on: show === "accepted" },
+          { key: "sent_back", label: "Sent back", n: sentBack.length, href: href({ show: "sent_back", pick: undefined }), on: show === "sent_back" },
+        ]} />
+      }>
+        <QuickSelect f={{ key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "Unassigned" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] }} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
+      </Toolbar>
+      <p className="ho-how">When an account is ready (a positive reply, or engagement of {CONFIG.engagement.stages.MQA}), its owner gets this packet and outreach pauses. Accept it, or send it back to nurture with a reason.</p>
 
-      <div className="mt-5 grid gap-4">
-        {handoffs.length === 0 && <Card><Empty icon={<Handshake size={20} />} title="No hand-offs yet" sub="They appear when an account becomes ready for sales or someone replies positively." /></Card>}
-        {handoffs.length > 0 && active.length === 0 && !show && <p className="ho-none"><Check size={15} /> Nothing waiting: every hand-off has been decided.</p>}
-        {active.map((h) => {
+      {handoffs.length === 0 && <div className="pf-table"><EmptyNote title="No hand-offs yet" text="They appear when an account becomes ready for sales or someone replies positively." /></div>}
+      {handoffs.length > 0 && (show === "waiting" || show === "overdue") && active.length === 0 && <p className="ho-none"><Check size={15} /> {show === "overdue" ? "Nothing overdue." : "Nothing waiting: every hand-off has been decided."}</p>}
+
+      <div className={compact ? "ho-split" : "ho-stack"}>
+        {compact && (
+          <nav className="ho-list" aria-label="Waiting hand-offs">
+            {active.map((h) => (
+              <Link key={h.id} href={href({ pick: h.id })} scroll={false} className={`ho-li${picked?.id === h.id ? " on" : ""}`} aria-current={picked?.id === h.id ? "true" : undefined}>
+                <span className="ho-li-t"><Avatar name={h.account.name} id={h.account.id} size={26} /><b>{h.account.name}</b></span>
+                <small>{TRIGGER_LABEL[h.trigger] ?? humanize(h.trigger)} · to {h.owner?.name ?? "unassigned"}</small>
+                {h.blocked ? <small className="ho-held">Held: briefing failed a fact check</small> : <TimerBar due={h.ackDueAt} now={now} />}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <div className="ho-cards">
+        {shown.map((h) => {
           const b = h.briefing as unknown as Brief;
           const pk = packets.get(h.id);
-          const t = h.status === "open" && !h.blocked ? timer(h.ackDueAt, now) : null;
-          const tone = h.status === "accepted" ? "var(--success)" : h.status === "sent_back" ? "var(--warning)" : t?.late ? "var(--danger)" : "var(--accent)";
+          const opener = pk?.next ?? (b.engaged[0] ? `Call ${b.engaged[0].name}${b.engaged[0].title ? ` (${b.engaged[0].title})` : ""} and open with: ${cleanWhy(b.whyNow, h.account.name)}` : "Open with the why-now below.");
           return (
-            <section key={h.id} className="glass-card-static card-pad ho-card" style={{ borderLeft: `4px solid ${tone}` }}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Avatar name={h.account.name} id={h.account.id} size={44} />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2"><Link href={`/accounts/${h.accountId}`} className="text-base font-bold hover:underline" style={{ color: "var(--text-primary)" }}>{h.account.name}</Link><StageBadge stage={h.account.stage} /><span className="ho-trig">{TRIGGER_LABEL[h.trigger] ?? humanize(h.trigger)}</span></div>
-                    <div className="muted mt-0.5 text-xs">To {h.owner?.name ?? "the unassigned queue"} · {ago(h.createdAt)}{h.escalatedAt ? " · escalated to a manager" : ""}</div>
-                  </div>
+            <section key={h.id} className={`ho-card2${h.blocked ? " held" : ""}`}>
+              <header className="ho-h">
+                <Avatar name={h.account.name} id={h.account.id} size={40} />
+                <div className="min-w-0">
+                  <div className="ho-h-t"><Link href={`/accounts/${h.accountId}`}>{h.account.name}</Link><StageBadge stage={h.account.stage} /><span className="ho-trig">{TRIGGER_LABEL[h.trigger] ?? humanize(h.trigger)}</span></div>
+                  <small>To {h.owner?.name ?? "the unassigned queue"} · {ago(h.createdAt)}{h.escalatedAt ? " · escalated to a manager" : ""}</small>
                 </div>
-                {h.blocked ? <Badge color="var(--danger)">Held: briefing failed a fact check</Badge>
-                  : h.status === "accepted" ? <span className="ho-state ok"><Check size={14} /> Accepted {h.decidedAt ? ago(h.decidedAt) : ""}{h.decidedBy ? ` by ${h.decidedBy.split("@")[0]}` : ""}</span>
-                  : h.status === "sent_back" ? <span className="ho-state back"><Undo2 size={14} /> Sent back: {h.decisionReason}</span>
-                  : t && <span className={`ho-state${t.late ? " late" : ""}`}>{t.late ? <AlertTriangle size={14} /> : <Clock size={14} />} {t.text}</span>}
+                {h.blocked && <Badge color="var(--danger)">Held: briefing failed a fact check</Badge>}
+              </header>
+              {!h.blocked && <TimerBar due={h.ackDueAt} now={now} />}
+
+              <div className="ho-open">
+                <span><Phone size={13} aria-hidden /> Open the call with</span>
+                <p>{opener}</p>
               </div>
 
               <div className="ho-grid">
@@ -111,11 +170,9 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                   )}
                 </div>
                 <div>
-                  <div className="micro mb-1 flex items-center gap-1"><MessageSquareReply size={12} /> Conversation</div>
+                  <div className="micro mb-1 flex items-center gap-1"><MessageSquareReply size={12} /> Last conversation</div>
                   {pk?.replies.length ? pk.replies.map((r) => <blockquote key={r.id} className="ho-quote">“{r.body.slice(0, 160)}{r.body.length > 160 ? "…" : ""}”<cite>{r.contact.fullName} · {ago(r.receivedAt)}</cite></blockquote>) : <span className="muted text-sm">No replies yet</span>}
                   {pk && <p className="muted mt-1 text-xs">{pk.sent} email{pk.sent === 1 ? "" : "s"} sent to this account</p>}
-                  <div className="micro mb-1 mt-3 flex items-center gap-1"><Phone size={12} /> Suggested first call</div>
-                  <p className="text-sm" style={{ color: "var(--text-primary)" }}>{pk?.next ?? (b.engaged[0] ? `Call ${b.engaged[0].name}${b.engaged[0].title ? ` (${b.engaged[0].title})` : ""} and open with: ${cleanWhy(b.whyNow, h.account.name)}` : "Open with the why-now above.")}</p>
                 </div>
               </div>
 
@@ -123,7 +180,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                 <div className="ho-actions">
                   <ActionForm action={decideHandoffAction}>
                     <input type="hidden" name="handoffId" value={h.id} /><input type="hidden" name="decision" value="accepted" />
-                    <SubmitButton className="btn btn-success btn-sm"><Check size={14} /> Accept: I'll take it</SubmitButton>
+                    <SubmitButton className="btn btn-primary btn-sm"><Check size={14} /> Accept: I&apos;ll take it</SubmitButton>
                   </ActionForm>
                   <AddTaskButton target={{ accountId: h.accountId, label: h.account.name, title: `First call: ${b.engaged[0]?.name ?? h.account.name}`, origin: "handoff" }} />
                   <details className="ho-back">
@@ -140,12 +197,11 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
             </section>
           );
         })}
+        </div>
       </div>
 
-      {show && <p className="muted text-sm mt-3">Showing {show === "waiting" ? "hand-offs waiting for a decision" : show === "overdue" ? "overdue hand-offs" : show === "accepted" ? "accepted hand-offs" : "hand-offs sent back"} · <Link href="/handoffs" className="vz-link">Show all</Link></p>}
-      {decidedShown.length > 0 && (
-        <section className="ho-done" aria-labelledby="ho-done-h">
-          <h2 id="ho-done-h">{show === "accepted" ? "Accepted" : show === "sent_back" ? "Sent back" : "Decided"} <span className="tnum">{decidedShown.length}</span></h2>
+      {(show === "accepted" || show === "sent_back") && (decidedShown.length === 0 ? <p className="ho-none"><Check size={15} /> {show === "accepted" ? "None accepted yet." : "None sent back."}</p> : (
+        <section className="ho-done" aria-label={show === "accepted" ? "Accepted" : "Sent back"}>
           <ul>
             {decidedShown.map((h) => (
               <li key={h.id}>
@@ -159,8 +215,8 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
             ))}
           </ul>
         </section>
-      )}
-    </div>
+      ))}
+    </Page>
   );
 }
 
