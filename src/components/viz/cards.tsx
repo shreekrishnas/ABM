@@ -168,7 +168,8 @@ export function daily(dates: Date[], days = 7, now = new Date()): number[] {
   return out;
 }
 
-/** Short weekday labels for the last `days` days (oldest first). */
+/** Labels for the last `days` days (oldest first): weekdays for a week, "13 Dec" beyond (weekdays would repeat). */
 export function dayLabels(days = 7, now = new Date()): string[] {
-  return Array.from({ length: days }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1 - i)).toLocaleDateString("en-GB", { weekday: "short" }));
+  const fmt: Intl.DateTimeFormatOptions = days > 7 ? { day: "numeric", month: "short" } : { weekday: "short" };
+  return Array.from({ length: days }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1 - i)).toLocaleDateString("en-GB", fmt));
 }
