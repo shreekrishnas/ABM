@@ -9,7 +9,7 @@ import { createAccountAction } from "../actions";
 export async function NewCompany() {
   const users = await peopleInView();
   return (
-    <Modal trigger={<><Plus size={15} /> Add company</>} title="Add a company" eyebrow="Companies" triggerClass="btn btn-primary btn-sm">
+    <Modal trigger={<><Plus size={15} /> Add company</>} title="Add a company" eyebrow="Companies" triggerClass="btn btn-primary">
       <ActionForm action={createAccountAction} className="grid gap-3">
         <FormField label="Company name" required><input name="name" required className="glass-input" placeholder="Northwind Analytics" /></FormField>
         <div className="grid grid-cols-2 gap-3">

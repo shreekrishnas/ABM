@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { ArrowRight, Compass, Target, UserRound, Zap } from "lucide-react";
 import type { Glance, GlanceTone } from "@/lib/accounts/glance";
 
 const TONE: Record<GlanceTone, { fg: string; bg: string }> = {
@@ -10,36 +8,10 @@ const TONE: Record<GlanceTone, { fg: string; bg: string }> = {
   none: { fg: "var(--text-secondary)", bg: "var(--surface-card-header)" },
 };
 
-/** The four answers first: worth pursuing, why now, who to contact, what next. Details follow below. */
-export function AtAGlance({ accountId, glance: g }: { accountId: string; glance: Glance }) {
-  const t = TONE[g.verdict.tone];
-  return (
-    <section className="aag" aria-label="At a glance">
-      <div className="aag-cell">
-        <span className="aag-l"><Target size={14} aria-hidden /> Worth pursuing?</span>
-        <span className="aag-pill" style={{ color: t.fg, background: t.bg }}>{g.verdict.label}</span>
-        {g.verdict.why && <p className="aag-t aag-clamp" title={g.verdict.why}>{g.verdict.why}</p>}
-      </div>
-      <div className="aag-cell">
-        <span className="aag-l"><Zap size={14} aria-hidden /> Why now</span>
-        <p className="aag-t aag-clamp" title={g.whyNow ?? undefined}>{g.whyNow ?? <span className="muted">No buying signal found yet</span>}</p>
-      </div>
-      <div className="aag-cell">
-        <span className="aag-l"><UserRound size={14} aria-hidden /> Who to contact</span>
-        {g.contact ? (
-          <>
-            <Link href={`/accounts/${accountId}?tab=people`} className="aag-name">{g.contact.name}</Link>
-            <p className="aag-t">{[g.contact.title, g.contact.role].filter(Boolean).join(" · ")}</p>
-          </>
-        ) : <p className="aag-t"><span className="muted">Not found yet</span></p>}
-      </div>
-      <div className="aag-cell aag-next">
-        <span className="aag-l"><Compass size={14} aria-hidden /> Next step</span>
-        <p className="aag-t aag-strong aag-clamp" title={g.next}>{g.next}</p>
-        {g.next.startsWith("Review") && <Link href={`/accounts/${accountId}?tab=outreach`} className="aag-go">Open drafts <ArrowRight size={13} aria-hidden /></Link>}
-      </div>
-    </section>
-  );
+/** The "Worth pursuing?" verdict as a coloured pill (strong / possible / weak / ruled out). */
+export function VerdictPill({ verdict }: { verdict: Glance["verdict"] }) {
+  const t = TONE[verdict.tone];
+  return <span className="aag-pill" style={{ color: t.fg, background: t.bg }}>{verdict.label}</span>;
 }
 
 /** Plain meanings of the words the company page uses. */
