@@ -127,6 +127,67 @@
 @media (max-width: 1100px) { :root { --gutter: var(--sp-6); } }
 @media (max-width: 640px) { :root { --gutter: var(--sp-4); --card-pad: var(--sp-3); --stack: var(--sp-3); } }
 
+/* ── Redesign 2026-12: menu and Home (used by ab.css; spec in docs/design/home-and-navigation.md) ── */
+:root {
+  --ab-bg: #F6F6F2;
+  --ab-surface: #FFFFFF;
+  --ab-surface-2: #FAFAF7;
+  --ab-sb: #FBFBF9;
+  --ab-line: #E7E8E2;
+  --ab-line-2: #F0F1EC;
+  --ab-line-3: #D6D9D1;
+  --ab-ink: #1D2420;
+  --ab-ink-2: #5B6560;
+  --ab-ink-3: #8F978F;
+  --ab-hover: #F1F2ED;
+  --ab-on: #EAEBE5;
+  --ab-jade: #129C77;
+  --ab-jade-2: #0E8463;
+  --ab-jade-soft: #E3F4EC;
+  --ab-mint: #7FD1B0;
+  --ab-sage: #CBEBDC;
+  --ab-sage-2: #A7DEC6;
+  --ab-lilac: #8E7BEF;
+  --ab-lilac-soft: #EFEBFD;
+  --ab-lilac-ink: #5F4BC9;
+  --ab-rose: #E36B93;
+  --ab-rose-soft: #FCEAF0;
+  --ab-rose-ink: #B9365F;
+  --ab-grid: #EEEFEA;
+  --ab-shadow: 0 1px 2px rgba(30, 40, 35, .04), 0 8px 24px -18px rgba(30, 40, 35, .18);
+  --ab-shadow-up: 0 1px 2px rgba(30, 40, 35, .05), 0 12px 28px -18px rgba(30, 40, 35, .28);
+  --ab-pop: 0 24px 56px -22px rgba(30, 40, 35, .30), 0 0 0 1px rgba(30, 40, 35, .06);
+  --ab-fs-10-5: 10.5px; --ab-fs-11: 11px; --ab-fs-11-5: 11.5px; --ab-fs-12: 12px; --ab-fs-12-5: 12.5px; --ab-fs-13: 13px; --ab-fs-13-25: 13.25px; --ab-fs-13-5: 13.5px; --ab-fs-34: 34px; --ab-fs-14-5: 14.5px; --ab-fs-15: 15px; --ab-fs-24: 24px; --ab-fs-28: 28px; --ab-fs-36: 36px; --ab-fs-44: 44px;
+  --ab-white: #FFFFFF;
+  --ab-serif: "Instrument Serif", Georgia, serif;
+}
+:root[data-theme="dark"] {
+  --ab-bg: #151917;
+  --ab-surface: #1C211E;
+  --ab-surface-2: #202622;
+  --ab-sb: #181C1A;
+  --ab-line: #2B322E;
+  --ab-line-2: #252B27;
+  --ab-line-3: #3A433E;
+  --ab-ink: #E8ECE9;
+  --ab-ink-2: #AEB7B2;
+  --ab-ink-3: #7F8983;
+  --ab-hover: #242A26;
+  --ab-on: #2A312D;
+  --ab-jade-soft: rgba(18, 156, 119, .16);
+  --ab-sage: #2E5A49;
+  --ab-sage-2: #3D7A62;
+  --ab-lilac-soft: rgba(142, 123, 239, .16);
+  --ab-lilac-ink: #B7AAF6;
+  --ab-rose-soft: rgba(227, 107, 147, .15);
+  --ab-rose-ink: #F09AB7;
+  --ab-jade-2: #4CC9A2;
+  --ab-grid: #262C28;
+  --ab-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --ab-shadow-up: 0 8px 24px -12px rgba(0, 0, 0, .5);
+  --ab-pop: 0 24px 56px -22px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+
 /* ── Type ── */
 html, body, button, input, select, textarea, .nav, .lg-root { font-family: var(--font-sans); }
 body { font-size: var(--fs-14); line-height: 1.5; color: var(--text); background: var(--canvas); -webkit-font-smoothing: antialiased; }

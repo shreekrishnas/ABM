@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronRight, Globe, Moon, Search, Sun } from "lucide-react";
-import { SuperAdminSwitch } from "./SuperAdminSwitch";
+import { ChevronRight, Moon, Sun } from "lucide-react";
 import { locate, sectionHref, shown, type Counts } from "@/lib/nav";
 import { NotificationBell } from "./NotificationBell";
 import { JobsIndicator } from "./JobsIndicator";
 
 /**
- * Top bar: breadcrumb (module › page), the module's pages underneath, search, Market signals,
- * theme and notifications. The modules themselves are in the sidebar.
+ * Top bar: breadcrumb (module › page), theme, background jobs and notifications. The modules themselves are in the sidebar.
  * Everything opens in this tab; only the URL changes.
  */
 export function AppNav({ counts, discover, sellerName, account, extras = true, superAdmin }: { counts: Counts; discover: number; sellerName: string; extras?: boolean; superAdmin?: { can: boolean; on: boolean }; account?: { name: string; many: boolean; choices: { id: string; name: string }[]; picked: string | null; everyClient: boolean } | null }) {
@@ -39,7 +37,8 @@ export function AppNav({ counts, discover, sellerName, account, extras = true, s
     ...(at.page && at.page.label !== at.section?.label && at.page.href !== sectionHref(at.section!) ? [{ label: at.page.label, href: at.page.href }] : []),
   ];
   const pages = at.section ? shown(at.section.items, extras, path, superAdmin) : [];
-  const siblings = pages.length > 1 ? pages : [];
+  // The menu on the left lists every page, so the top bar no longer repeats the module's pages.
+  const siblings: typeof pages = [];
 
   return (
     <header className="nav">
@@ -62,16 +61,7 @@ export function AppNav({ counts, discover, sellerName, account, extras = true, s
         </nav>
 
         <div className="nav-tools">
-          {superAdmin?.can && <SuperAdminSwitch on={superAdmin.on} />}
-          <button type="button" className="nav-search" onClick={() => window.dispatchEvent(new Event("abm:palette"))} aria-label="Search (Ctrl+K)">
-            <Search size={15} strokeWidth={1.75} />
-            <span className="hide-sm nav-search-ph">Search companies, contacts…</span>
-            <kbd className="hide-sm">⌘K</kbd>
-          </button>
-          {extras && <Link href="/discover" className={`nav-icon${path.startsWith("/discover") ? " on" : ""}`} aria-label={`Market signals${discover ? ` (${discover} suggested)` : ""}`} title="Market signals: new companies to consider">
-            <Globe size={17} strokeWidth={1.75} />
-            {discover > 0 && <span className="nav-dotcount tnum">{discover > 99 ? "99+" : discover}</span>}
-          </Link>}
+          {/* Search, Market signals and the Super Admin switch live in the left menu now. */}
           <button type="button" className="nav-icon" onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>
             {dark ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
           </button>

@@ -3,64 +3,146 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Building2, Check, ChevronDown, Home as HomeIcon, LayoutGrid, LogOut, MoreHorizontal, Plug, Search, Send, Settings2, ShieldCheck, Users, X } from "lucide-react";
+import { Check, ChevronsUpDown, Home as HomeIcon, Layers, LayoutGrid, LogOut, Menu, PanelLeft, Plug, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, Wrench } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { signOutAction, switchClientAction, switchModeAction } from "@/app/login/actions";
 import { Toggle } from "@/components/toggle";
 import { AccountLogo } from "@/components/account-logo";
-import { isOn, locate, type Counts } from "@/lib/nav";
+import { SECTIONS, isOn, locate, shown, type Counts, type NavPage } from "@/lib/nav";
+import { VEGA_OPEN_EVENT } from "@/components/vega/panel";
 import { VegaKey } from "./VegaKey";
 
-// Rail entries: Home, then the modules (Admin sits at the foot). Active state follows the
-// nav map, so every page inside a section lights its rail icon.
-const RAIL = [
-  { key: "home", href: "/", label: "Home", short: "Home", icon: HomeIcon },
-  { key: "accounts", href: "/accounts", label: "Accounts", short: "Accounts", icon: Building2 },
-  { key: "prospecting", href: "/import", label: "Prospecting", short: "Prospecting", icon: Search },
-  { key: "engage", href: "/work/today", label: "Engage", short: "Engage", icon: Send, count: "review" as const },
-  { key: "insights", href: "/overview", label: "Insights", short: "Insights", icon: BarChart3 },
-];
+export type Access = {
+  name: string;
+  email: string;
+  canSuperAdmin: boolean;
+  superAdmin: boolean;
+  clients: string[];
+  state: "ok" | "noclient" | "removed" | "maintenance";
+  choices: { id: string; name: string; logoUrl?: string | null }[];
+  picked: string | null;
+  everyClient: boolean;
+  message?: string;
+} | null;
 
-const PHONE = ["home", "accounts", "engage", "insights"];
+// The menu's order: today's work first, then the records, the ways in, the reports and admin.
+// Every page keeps its address and its module (the top bar's trail still reads "Engage › Approvals").
+const ORDER = ["engage", "accounts", "prospecting", "insights", "admin"];
 
-export type Access = { name: string; email: string; canSuperAdmin: boolean; superAdmin: boolean; clients: string[]; state: "ok" | "noclient" | "removed"; choices: { id: string; name: string; logoUrl?: string | null }[]; picked: string | null; everyClient: boolean } | null;
-
-/** The glass shell every signed-in page lives in: atmosphere → glass panel → rail + content. */
-export function Shell({ counts, access, children }: { counts: Counts; access: Access; children: React.ReactNode }) {
+/**
+ * The frame every signed-in page lives in: a full menu on the left (client switcher, search, new
+ * task, every page by module, Vega and the account menu) and the page on the right. The menu folds
+ * to icons on wide screens and slides in from the left on phones.
+ */
+export function Shell({ counts, access, extras = true, maintenance = false, children }: { counts: Counts; access: Access; extras?: boolean; maintenance?: boolean; children: React.ReactNode }) {
   const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [mini, setMini] = useState(false);
+  useEffect(() => setMini(document.documentElement.dataset.nav === "mini"), []);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [open]);
+
   if (path.startsWith("/login")) return <main id="main">{children}</main>;
+  if (access?.state === "maintenance") return <Gate maintenance title="Updates are being done" text={access.message ?? ""} />;
   if (access?.state === "removed") return <Gate title="Your access has been removed" text="Ask ShreeKrishna if you think this is a mistake." />;
   if (access?.state === "noclient") return <Gate title={`Welcome, ${access.name.split(" ")[0]}`} text={access.canSuperAdmin ? "No client is assigned to you in User mode. Switch Super Admin on to see every client." : "No client is assigned to you yet."} superAdminSwitch={access.canSuperAdmin} />;
+
   const at = locate(path);
   const active = isOn(path, "/clients") ? "clients" : at.area === "home" ? "home" : (at.section?.key ?? "");
   const sup = Boolean(access?.superAdmin);
+  const viewer = access ? { can: access.canSuperAdmin, on: access.superAdmin } : undefined;
+  const fold = () => {
+    const next = !mini;
+    setMini(next);
+    if (next) document.documentElement.dataset.nav = "mini";
+    else delete document.documentElement.dataset.nav;
+    try { localStorage.setItem("abm-nav", next ? "mini" : "full"); } catch {}
+  };
+  const sections = ORDER.map((k) => SECTIONS.find((s) => s.key === k)!).filter(Boolean);
+  const current = access?.choices.find((c) => c.id === access.picked);
+  const clientName = current?.name ?? (access?.choices.length === 1 ? access.choices[0].name : access?.choices.length ? "All my clients" : "ABM");
+
+  const item = (p: NavPage, sa = false) => {
+    const on = at.page?.href === p.href;
+    const n = p.count ? counts[p.count] : 0;
+    return (
+      <Link key={p.href} href={p.href} className={`ab-ni${on ? " on" : ""}`} aria-current={on ? (path === p.href ? "page" : "true") : undefined} title={mini ? p.label : undefined}>
+        <p.icon size={16} strokeWidth={1.8} aria-hidden />
+        <span className="ab-ni-l">{p.label}</span>
+        {n > 0 && <span className={`ab-ct tnum${p.count === "review" ? " hot" : ""}`}>{n > 99 ? "99+" : n}</span>}
+        {sa && <ShieldCheck size={13} className="ab-sa" aria-label="Super Admin only" />}
+      </Link>
+    );
+  };
+
   return (
-    <div className="sh-outer">
-      <div className="sh" data-section={active || undefined}>
-        <nav className="sh-rail" aria-label="Main">
-          <Link href="/" className="sh-logo" aria-label="ABM home"><LogoMark size={42} /><span className="sh-brand" aria-hidden><b>ABM</b><small>Account intelligence</small></span></Link>
-          <div className="sh-rail-items">
-            {RAIL.map((r) => {
-              const n = r.count ? counts[r.count] : 0;
+    <div className="sh-outer ab">
+      <div className={`sh ab-sh${open ? " ab-open" : ""}`} data-section={active || undefined}>
+        <aside className="ab-sb" aria-label="Main">
+          <div className="ab-sb-top">
+            <ClientPicker access={access} name={clientName} current={current} />
+            <div className="ab-sb-row">
+              <button type="button" className="ab-search" onClick={() => window.dispatchEvent(new Event("abm:palette"))} aria-label="Search (Ctrl+K)">
+                <Search size={14} aria-hidden /><span className="ab-ni-l">Search</span><kbd>⌘K</kbd>
+              </button>
+              <button type="button" className="ab-add" onClick={() => window.dispatchEvent(new CustomEvent("abm:task", { detail: {} }))} aria-label="New task" title="New task"><Plus size={15} aria-hidden /></button>
+            </div>
+          </div>
+
+          <nav className="ab-sb-scroll" aria-label="Pages">
+            <Link href="/" className={`ab-ni${active === "home" ? " on" : ""}`} aria-current={active === "home" ? "page" : undefined} title={mini ? "Home" : undefined}>
+              <HomeIcon size={16} strokeWidth={1.8} aria-hidden /><span className="ab-ni-l">Home</span>
+            </Link>
+            {sections.map((s) => {
+              const pages = shown(s.items, extras, path, viewer);
+              if (!pages.length) return null;
               return (
-                <Link key={r.key} href={r.href} className={`sh-item${active === r.key ? " on" : ""}${PHONE.includes(r.key) ? "" : " sh-desk"}`} data-tip={r.label} aria-label={r.label} aria-current={active === r.key ? "page" : undefined}>
-                  <r.icon size={20} strokeWidth={1.9} aria-hidden />
-                  <span className="sh-lbl">{r.short}</span>
-                  {n > 0 && <span className="sh-badge tnum" aria-label={`${n} waiting`}>{n > 99 ? "99+" : n}</span>}
-                </Link>
+                <div key={s.key} className="ab-grp">
+                  <div className="ab-h">{s.label}</div>
+                  {pages.map((p) => item(p, Boolean(p.superAdmin)))}
+                </div>
               );
             })}
-            {access && (access.choices.length > 1 || sup || access.canSuperAdmin) && <AccountsNav choices={access.choices} picked={access.picked} on={active === "clients"} />}
-          </div>
-          <div className="sh-rail-foot">
-            {sup && <span className="sh-mode-tag sh-desk" title="Super Admin mode: every client is visible"><ShieldCheck size={13} aria-hidden /><span className="sh-lbl">Super Admin mode</span></span>}
-            {sup && <VegaKey />}
-            <Link href="/admin" className={`sh-item${active === "admin" ? " on" : ""}`} data-tip="Admin" aria-label="Admin"><Settings2 size={20} strokeWidth={1.9} aria-hidden /><span className="sh-lbl">Admin</span></Link>
+            {access && (access.choices.length > 1 || sup) && (
+              <div className="ab-grp">
+                <div className="ab-h">Clients</div>
+                <Link href="/clients" className={`ab-ni${active === "clients" ? " on" : ""}`} aria-current={active === "clients" ? "page" : undefined} title={mini ? "All clients" : undefined}>
+                  <LayoutGrid size={16} strokeWidth={1.8} aria-hidden /><span className="ab-ni-l">All clients</span>
+                </Link>
+              </div>
+            )}
+          </nav>
+
+          {sup && (
+            <div className="ab-sup">
+              <span className="ab-mode" title="Super Admin mode: every client is visible"><ShieldCheck size={13} aria-hidden /><span className="ab-ni-l">Super Admin mode</span></span>
+              <button type="button" className="ab-ni" onClick={() => window.dispatchEvent(new Event(VEGA_OPEN_EVENT))} title={mini ? "Ask Vega" : undefined}>
+                <Sparkles size={16} strokeWidth={1.8} aria-hidden /><span className="ab-ni-l">Ask Vega</span><kbd>⌘J</kbd>
+              </button>
+              <VegaKey />
+            </div>
+          )}
+
+          <div className="ab-foot">
             {access && <AccountMenu access={access} sup={sup} />}
+            <button type="button" className="ab-fold" onClick={fold} aria-label={mini ? "Expand menu" : "Collapse menu"} title={mini ? "Expand menu" : "Collapse menu"}><PanelLeft size={16} aria-hidden /></button>
           </div>
-          <MoreSheet active={active} sup={sup} counts={counts} />
-        </nav>
+        </aside>
+        <button type="button" className="ab-scrim" aria-label="Close menu" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
+
         <div className="sh-body" id="sh-scroll">
+          <div className="ab-mtop">
+            <button type="button" className="ab-mbtn" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu size={18} aria-hidden /></button>
+            <Link href="/" className="ab-mbrand" aria-label="ABM home"><LogoMark size={26} /><span>{clientName}</span></Link>
+          </div>
+          {maintenance && access?.canSuperAdmin && (
+            <div className="ab-maint" role="status"><Wrench size={14} aria-hidden /><span><b>Maintenance mode is on.</b> Only Super Admins can open the app; everyone else sees &ldquo;Updates are being done&rdquo;.</span></div>
+          )}
           {children}
         </div>
       </div>
@@ -68,75 +150,99 @@ export function Shell({ counts, access, children }: { counts: Counts; access: Ac
   );
 }
 
-
-/** Name, client, Super Admin switch and sign out, behind the person's initials. */
-function AccountMenu({ access, sup }: { access: NonNullable<Access>; sup: boolean }) {
+/** The client in view, and every client this person may switch to. */
+function ClientPicker({ access, name, current }: { access: Access; name: string; current?: { id: string; name: string; logoUrl?: string | null } }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", close); document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
-  }, [open]);
-  const initials = access.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+  useClose(open, ref, () => setOpen(false));
+  const many = Boolean(access && (access.choices.length > 1 || access.superAdmin));
+  const sub = access?.superAdmin ? "Super Admin" : current || access?.choices.length === 1 ? "Client workspace" : "All my clients";
   return (
-    <div className="sh-acct" ref={ref}>
-      <button type="button" className="sh-item sh-acct-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Account: ${access.name}`} data-tip="Account" onClick={() => setOpen(!open)}>
-        <span className={`sh-av${sup ? " sup" : ""}`} aria-hidden>{initials}</span><span className="sh-lbl sh-who"><b>{access.name.split(" ")[0] || "Account"}</b><small>{sup ? "Super Admin" : access.canSuperAdmin ? "Admin" : "Team member"}</small></span>
+    <div className="ab-ws-wrap" ref={ref}>
+      <button type="button" className="ab-ws" aria-haspopup={many ? "menu" : undefined} aria-expanded={many ? open : undefined} onClick={() => many && setOpen(!open)} title={name}>
+        {current ? <AccountLogo name={current.name} url={current.logoUrl} className="ab-ws-lg" /> : <span className="ab-ws-lg">{name[0]?.toUpperCase() ?? "A"}</span>}
+        <span className="ab-ws-tx"><b>{name}</b><small>{sub}</small></span>
+        {many && <ChevronsUpDown size={14} className="ab-ws-i" aria-hidden />}
       </button>
-      {open && (
-        <div className="sh-menu" role="menu">
-          <div className="sh-menu-who"><b>{access.name}</b><span>{access.email}</span>{access.clients.length > 0 && <span>{access.clients.join(", ")}</span>}{sup && <span className="sh-menu-sup"><ShieldCheck size={12} /> Super Admin on</span>}</div>
-          {access.canSuperAdmin && (
-            <div className="sh-menu-i sh-menu-toggle" role="menuitem"><ShieldCheck size={15} /> <span className="flex-1">Super Admin mode</span><Toggle on={sup} label="Super Admin mode" size="sm" onChange={(next) => switchModeAction(next ? "super" : "user")} /></div>
+      {open && access && (
+        <div className="ab-pop" role="menu">
+          <div className="ab-pop-h">Clients</div>
+          {access.choices.map((c) => (
+            <form key={c.id} action={switchClientAction.bind(null, c.id)}>
+              <button type="submit" role="menuitem" className="ab-pi" aria-current={access.picked === c.id ? "true" : undefined}>
+                <AccountLogo name={c.name} url={c.logoUrl} className="ab-pi-lg" /><span className="ab-pi-l">{c.name}</span>{access.picked === c.id && <Check size={14} className="ab-ok" aria-hidden />}
+              </button>
+            </form>
+          ))}
+          <div className="ab-pop-sep" />
+          {access.choices.length > 1 && (
+            <form action={switchClientAction.bind(null, "all")}>
+              <button type="submit" role="menuitem" className="ab-pi sub"><Layers size={14} aria-hidden /><span className="ab-pi-l">All together</span>{!access.picked && <Check size={14} className="ab-ok" aria-hidden />}</button>
+            </form>
           )}
-          <Link href="/me" role="menuitem" className="sh-menu-i" onClick={() => setOpen(false)}><Settings2 size={15} /> My settings</Link>
-          <Link href="/admin/integrations" role="menuitem" className="sh-menu-i" onClick={() => setOpen(false)}><Plug size={15} /> Integrations</Link>
-          {sup && <Link href="/team" role="menuitem" className="sh-menu-i" onClick={() => setOpen(false)}><Users size={15} /> Team &amp; Access</Link>}
-          <div className="sh-menu-sep" />
-          <form action={signOutAction}><button type="submit" role="menuitem" className="sh-menu-i danger"><LogOut size={15} /> Sign out</button></form>
+          <Link href="/clients" role="menuitem" className="ab-pi sub" onClick={() => setOpen(false)}><LayoutGrid size={14} aria-hidden /><span className="ab-pi-l">All clients</span></Link>
         </div>
       )}
     </div>
   );
 }
 
-/** Phone only: the fifth bar item opens everything that doesn't fit in the bar. */
-function MoreSheet({ active, sup, counts }: { active: string; sup: boolean; counts: Counts }) {
+/** Name, Super Admin switch, settings and sign out, behind the person's name at the foot of the menu. */
+function AccountMenu({ access, sup }: { access: NonNullable<Access>; sup: boolean }) {
   const [open, setOpen] = useState(false);
-  const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
-  const rest = RAIL.filter((r) => !PHONE.includes(r.key));
-  const n = rest.reduce((t, r) => t + (r.count ? counts[r.count] : 0), 0);
+  const ref = useRef<HTMLDivElement>(null);
+  useClose(open, ref, () => setOpen(false));
+  const initials = access.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
   return (
-    <>
-      <button type="button" className={`sh-item sh-more${open || rest.some((r) => r.key === active) ? " on" : ""}`} aria-expanded={open} aria-label="More" onClick={() => setOpen(!open)}>
-        <MoreHorizontal size={20} strokeWidth={1.9} aria-hidden /><span className="sh-lbl">More</span>
-        {n > 0 && <span className="sh-badge tnum">{n}</span>}
+    <div className="ab-me-wrap" ref={ref}>
+      <button type="button" className="ab-me" aria-haspopup="menu" aria-expanded={open} aria-label={`Account: ${access.name}`} onClick={() => setOpen(!open)}>
+        <span className={`ab-av${sup ? " sup" : ""}`} aria-hidden>{initials}</span>
+        <span className="ab-me-tx"><b>{access.name.split(" ")[0] || "Account"}</b><small>{sup ? "Super Admin" : access.canSuperAdmin ? "Admin" : "Team member"}</small></span>
       </button>
       {open && (
-        <div className="sh-sheet" role="dialog" aria-label="More">
-          <div className="sh-sheet-h"><b>More</b><button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Close" onClick={() => setOpen(false)}><X size={16} /></button></div>
-          <div className="sh-sheet-g">
-            {rest.map((r) => <Link key={r.key} href={r.href} className={`sh-sheet-i${active === r.key ? " on" : ""}`}><r.icon size={18} aria-hidden />{r.label}{r.count && counts[r.count] > 0 && <span className="sh-badge tnum">{counts[r.count]}</span>}</Link>)}
-            <Link href="/clients" className={`sh-sheet-i${active === "clients" ? " on" : ""}`}><LayoutGrid size={18} aria-hidden />Clients</Link>
-            <Link href="/admin" className="sh-sheet-i"><Settings2 size={18} aria-hidden />Admin</Link>
-          </div>
-          <form action={signOutAction} className="sh-sheet-out"><button type="submit" className="btn btn-secondary btn-sm"><LogOut size={14} /> Sign out</button></form>
+        <div className="ab-pop up" role="menu">
+          <div className="ab-pop-who"><b>{access.name}</b><span>{access.email}</span>{access.clients.length > 0 && <span>{access.clients.join(", ")}</span>}</div>
+          <div className="ab-pop-sep" />
+          {access.canSuperAdmin && (
+            <div className="ab-pi" role="menuitem"><ShieldCheck size={14} aria-hidden /><span className="ab-pi-l">Super Admin mode</span><Toggle on={sup} label="Super Admin mode" size="sm" onChange={(next) => switchModeAction(next ? "super" : "user")} /></div>
+          )}
+          <Link href="/me" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><Settings2 size={14} aria-hidden /><span className="ab-pi-l">My settings</span></Link>
+          <Link href="/admin/integrations" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><Plug size={14} aria-hidden /><span className="ab-pi-l">Integrations</span></Link>
+          {sup && <Link href="/team" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><Users size={14} aria-hidden /><span className="ab-pi-l">Team &amp; Access</span></Link>}
+          <div className="ab-pop-sep" />
+          <form action={signOutAction}><button type="submit" role="menuitem" className="ab-pi danger"><LogOut size={14} aria-hidden /><span className="ab-pi-l">Sign out</span></button></form>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
-function Gate({ title, text, superAdminSwitch }: { title: string; text: string; superAdminSwitch?: boolean }) {
+/** Close a menu on a click outside it or on Escape. */
+function useClose(open: boolean, ref: React.RefObject<HTMLDivElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: MouseEvent | KeyboardEvent) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) close(); };
+    document.addEventListener("mousedown", on); document.addEventListener("keydown", on);
+    return () => { document.removeEventListener("mousedown", on); document.removeEventListener("keydown", on); };
+  }, [open, ref, close]);
+}
+
+function Gate({ title, text, superAdminSwitch, maintenance }: { title: string; text: string; superAdminSwitch?: boolean; maintenance?: boolean }) {
+  // While updates are running, check back every minute: once maintenance is off the
+  // proxy lets the request through and the app opens by itself.
+  useEffect(() => {
+    if (!maintenance) return;
+    const t = window.setInterval(() => window.location.assign("/"), 60_000);
+    return () => window.clearInterval(t);
+  }, [maintenance]);
   return (
-    <div className="sh-gate">
-      <div className="sh-gate-card">
+    <div className={`sh-gate${maintenance ? " ab-gate" : ""}`}>
+      <div className="sh-gate-card" role={maintenance ? "status" : undefined}>
         <LogoMark size={48} />
+        {maintenance && <div className="ab-gate-pulse" aria-hidden><i /><i /><i /></div>}
         <h1>{title}</h1>
         <p>{text}</p>
+        {maintenance && <p className="ab-gate-small">You don&apos;t need to do anything. This page checks every minute and opens the app by itself once the updates are finished.</p>}
         {superAdminSwitch && <Toggle on={false} label="Super Admin" showLabel onChange={() => switchModeAction("super")} />}
         <form action={signOutAction}><button type="submit" className="btn btn-secondary">Sign out</button></form>
       </div>
@@ -144,55 +250,3 @@ function Gate({ title, text, superAdminSwitch }: { title: string; text: string; 
   );
 }
 
-/** Accounts, its own sidebar section: open it to see every account you can work on, click one to switch. */
-function AccountsNav({ choices, picked, on }: { choices: { id: string; name: string; logoUrl?: string | null }[]; picked: string | null; on: boolean }) {
-  const [open, setOpen] = useState(on);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("abm:accounts-open") === "1") setOpen(true);
-    } catch {}
-  }, []);
-  const toggle = () => {
-    setOpen((o) => {
-      try { localStorage.setItem("abm:accounts-open", o ? "0" : "1"); } catch {}
-      return !o;
-    });
-  };
-  const current = choices.find((c) => c.id === picked);
-  return (
-    <div className={`sh-accts sh-desk${open ? " open" : ""}`}>
-      {/* Narrow rail (icons only): the icon opens the Accounts page. */}
-      <Link href="/clients" className={`sh-item sh-accts-icon${on ? " on" : ""}`} data-tip="Clients" aria-label="Clients"><LayoutGrid size={20} strokeWidth={1.9} aria-hidden /><span className="sh-lbl">Clients</span></Link>
-      {/* Wide rail: a section that opens to list the accounts. */}
-      <button type="button" className={`sh-item sh-accts-toggle${on ? " on" : ""}`} aria-expanded={open} aria-controls="sh-accts-list" onClick={toggle}>
-        <LayoutGrid size={20} strokeWidth={1.9} aria-hidden />
-        <span className="sh-lbl">Clients</span>
-        {current && !open && <span className="sh-accts-cur" title={`Open now: ${current.name}`}><AccountLogo name={current.name} url={current.logoUrl} className="sh-accts-av" /></span>}
-        <ChevronDown size={14} className="sh-accts-chev" aria-hidden />
-      </button>
-      {open && (
-        <ul id="sh-accts-list" className="sh-accts-list">
-          {choices.map((c) => (
-            <li key={c.id}>
-              <form action={switchClientAction.bind(null, c.id)}>
-                <button type="submit" className={`sh-accts-opt${picked === c.id ? " on" : ""}`} aria-current={picked === c.id ? "true" : undefined} title={`Open ${c.name}`}>
-                  <AccountLogo name={c.name} url={c.logoUrl} className="sh-accts-av" />
-                  <span className="sh-accts-n">{c.name}</span>
-                  {picked === c.id && <Check size={14} aria-hidden />}
-                </button>
-              </form>
-            </li>
-          ))}
-          {choices.length > 1 && (
-            <li>
-              <form action={switchClientAction.bind(null, "all")}>
-                <button type="submit" className={`sh-accts-opt sub${!picked ? " on" : ""}`}>All together{!picked && <Check size={14} aria-hidden />}</button>
-              </form>
-            </li>
-          )}
-          <li><Link href="/clients" className={`sh-accts-opt sub link${on ? " on" : ""}`}>All clients</Link></li>
-        </ul>
-      )}
-    </div>
-  );
-}

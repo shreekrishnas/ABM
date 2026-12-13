@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { GATE_HEADER, REQUEST_ID_HEADER, SESSION_COOKIE, authRequired } from "@/lib/auth";
 import { checkSession } from "@/lib/session";
+import { maintenanceOn } from "@/lib/maintenance";
 
 /** The only places a signed-out visitor may post to: the sign-in form and the emailed link's button. */
 const SIGN_IN_ROUTES = new Set(["/login/submit", "/login/verify/submit"]);
@@ -54,7 +55,21 @@ export async function proxy(req: NextRequest) {
     // (The two sign-in routes set a fresh cookie themselves: never clear it in the same response.)
     return dropCookie(forward(req, signedIn ? "session" : "public"), ended && !SIGN_IN_ROUTES.has(pathname));
   }
-  if (signedIn) return forward(req, "session");
+  if (signedIn) {
+    // Maintenance: people who can't be Super Admin are sent to the updates screen, and their actions
+    // and other writes are refused, so nothing changes underneath the update.
+    if (maintenanceOn() && state?.ok) {
+      const { baseDb } = await import("@/lib/db-base");
+      const user = await baseDb.user.findUnique({ where: { id: state.userId }, select: { superAdmin: true } }).catch(() => null);
+      if (!user?.superAdmin) {
+        // The updates screen's own form (Sign out) posts to /maintenance; nothing else may write.
+        if (pathname === "/maintenance") return forward(req, "session");
+        if (writes || req.headers.has("next-action") || pathname.startsWith("/api/")) return NextResponse.json({ error: "maintenance", message: "Updates are being done. Please try again shortly." }, { status: 503, headers: { "retry-after": "600" } });
+        return NextResponse.redirect(new URL("/maintenance", req.nextUrl.origin));
+      }
+    }
+    return forward(req, "session");
+  }
   const q = new URLSearchParams();
   if (pathname !== "/") q.set("next", pathname + search);
   if (ended) q.set("e", "ended");

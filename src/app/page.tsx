@@ -1,91 +1,80 @@
 import { humanize } from "@/lib/labels";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { AlertTriangle, ArrowRight, ArrowUpRight, BadgeCheck, Briefcase, FileSpreadsheet, FlaskConical, Inbox, Radar, Sparkles, Target, TrendingDown } from "lucide-react";
+import { ArrowRight, Eye, FileSpreadsheet, Radar, Sparkles } from "lucide-react";
 import { db } from "@/lib/db";
 import { SESSION_COOKIE, authSecret, verify, type Session } from "@/lib/auth";
 import { getMe } from "@/lib/me";
 import { GetStarted } from "@/components/home/get-started";
-import { SuperAdminSwitch } from "@/components/shell/SuperAdminSwitch";
 import { ensureSellerPacks } from "@/lib/seller";
 import { activeSeller } from "@/lib/scope";
 import { ago } from "@/components/ui";
 import { commandCenter, companyFlow } from "@/lib/command-center";
-import { DecisionPanel, ExportView, JourneyPanel } from "@/components/home/workspace";
+import { ExportView } from "@/components/home/workspace";
 import { VegaOrb } from "@/components/home/vega-orb";
 import { openDecisions } from "@/lib/decisions";
-import { SearchPill, ThemePill } from "@/components/home/client";
+import { ThemePill } from "@/components/home/client";
 import { NotificationBell } from "@/components/shell/NotificationBell";
 import { JobsIndicator } from "@/components/shell/JobsIndicator";
-import { Donut, GroupedBars, change, dayLabels, daily } from "@/components/viz/cards";
-import { AreaTrend } from "@/components/charts";
+import { change, daily } from "@/components/viz/cards";
+import { ActivityChart, FlowPanel, Spark, type FlowStep } from "@/components/home/hm3";
 import { PeekPanel, closeHref, peekHref } from "@/components/peek/panel";
 import { ListKeys } from "@/components/peek/list-keys";
+import { showExtras } from "@/lib/extras";
 
 // The root page shares the root layout's segment, so the "· ABM Intelligence" template doesn't reach it.
 export const metadata = { title: { absolute: "Home · ABM Intelligence" } };
 
+// Home (redesign 2026-12; spec: docs/design/home-and-navigation.md). Four sections, top to bottom:
+// Today (key numbers + "Start here"), Pipeline (company flow + waiting for you), Activity (30 days,
+// stages, needs attention, research by week) and Companies (latest movement + ways in).
+// Every number is counted from recorded states and events; nothing is estimated.
+
 const DAY = 86_400_000;
 type Status = "Researching" | "Awaiting approval" | "Draft ready" | "Researched" | "New";
-const STATUS_TAG: Record<Status, string> = { Researching: "purple", "Awaiting approval": "amber", "Draft ready": "purple", Researched: "green", New: "" };
-
-const PALETTE = ["#6366F1", "#0EA5E9", "#10B981", "#F59E0B", "#F472B6", "#8B5CF6", "#06B6D4", "#EF4444"];
-function brandColor(id: string) {
-  let h = 0;
-  for (const c of id) h = c.charCodeAt(0) + ((h << 5) - h);
-  return PALETTE[Math.abs(h) % PALETTE.length];
-}
+const STATUS_CHIP: Record<Status, string> = { Researching: "l", "Awaiting approval": "r", "Draft ready": "l", Researched: "j", New: "o" };
+const AV = ["j", "l", "r"] as const;
+const avTone = (id: string) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return AV[Math.abs(h) % AV.length]; };
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const STAGE_ORDER = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER", "WATCH", "RECYCLED", "DISQUALIFIED"];
+const STAGE_WORD: Record<string, string> = { UNAWARE: "Not contacted", AWARE: "Aware", ENGAGED: "Engaged", MQA: "Ready for sales", OPPORTUNITY: "Opportunity", CUSTOMER: "Customer", WATCH: "Watching", DISQUALIFIED: "Ruled out", RECYCLED: "Recycled" };
+const STAGE_COLOR: Record<string, string> = { UNAWARE: "var(--ab-sage)", AWARE: "var(--ab-sage-2)", ENGAGED: "var(--ab-mint)", MQA: "var(--ab-jade)", OPPORTUNITY: "var(--ab-jade-2)", CUSTOMER: "var(--ab-jade-2)", WATCH: "var(--ab-lilac)", RECYCLED: "var(--ab-lilac)", DISQUALIFIED: "var(--ab-rose)" };
 
 function greeting(d: Date) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" }).format(d));
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-/** A 14-day sparkline for a metric tile: a smooth curve across the tile's foot with a soft fill. */
-function Spark({ points, id }: { points: number[]; id: string }) {
-  const W = 300, H = 34, max = Math.max(1, ...points);
-  const pts = points.map((v, i) => [(i / Math.max(1, points.length - 1)) * W, H - 3 - (v / max) * (H - 8)] as const);
-  // Catmull-Rom to cubic Bezier: a smooth line through every day's point.
-  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [p0, p1, p2, p3] = [pts[i - 1] ?? pts[i], pts[i], pts[i + 1], pts[i + 2] ?? pts[i + 1]];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  return (
-    <svg className="ws-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
-      <defs><linearGradient id={`sp-${id}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" className="ws-spark-s0" /><stop offset="100%" className="ws-spark-s1" /></linearGradient></defs>
-      <path d={`${d} L${W},${H} L0,${H} Z`} fill={`url(#sp-${id})`} />
-      <path d={d} className="ws-spark-line" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
+/** The change badge on a key-number card: green when the move is good, rose when it isn't. */
+function Change({ pct, upIsGood = true, total, unit }: { pct: number | null; upIsGood?: boolean; total: number; unit: string }) {
+  if (pct === null) return <span className="hm3-d"><span className="hm3-pill fl">New</span><span>{total} {unit} in 14 days</span></span>;
+  if (pct === 0) return <span className="hm3-d"><span className="hm3-pill fl">Same</span><span>as the 14 days before</span></span>;
+  const good = pct > 0 === upIsGood;
+  return <span className="hm3-d"><span className={`hm3-pill ${good ? "up" : "dn"}`}>{pct > 0 ? "↑" : "↓"} {Math.abs(Math.round(pct))}%</span><span>vs the 14 days before</span></span>;
 }
 
-/** "↑ 30% vs last 14 days" (or the plain count when there is nothing to compare with). */
-function Trend({ pct, total, unit }: { pct: number | null; total: number; unit: string }) {
-  if (pct === null || pct === 0) return <span className="ws-trend">{total} {unit} in 14 days{pct === 0 ? " · no change" : ""}</span>;
-  return <span className="ws-trend"><span className={pct > 0 ? "ws-up" : "ws-down"}>{pct > 0 ? "↑" : "↓"} {Math.abs(pct)}%</span> vs last 14 days</span>;
+function Section({ title, sub }: { title: string; sub: string }) {
+  return <div className="hm3-sect"><h2>{title}</h2><span>{sub}</span><i aria-hidden /></div>;
 }
 
-/** Home is the Command Center: what needs doing, where companies stand, what is stuck, and the two ways in. */
-export default async function Home({ searchParams }: { searchParams: Promise<{ range?: string; ev?: string; peek?: string; wk?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ range?: string; ev?: string; peek?: string }> }) {
   await ensureSellerPacks();
   const p = await activeSeller();
-  const { range = "week", ev, peek, wk } = await searchParams;
-  const keep = { ev, wk };
+  const { range = "week", ev, peek } = await searchParams;
+  const keep = { range: range === "week" ? undefined : range, ev };
   const peekTo = (kind: "a" | "d", id: string) => peekHref("/", keep, kind, id);
-  const long = wk === "30";
   const now = new Date();
   const since = range === "today" ? new Date(now.getTime() - DAY) : range === "all" ? undefined : new Date(now.getTime() - 7 * DAY);
 
   // Start every independent query at once; each section below awaits only its own.
-  const wkAgo = new Date(now.getTime() - 30 * DAY);
+  const d60 = new Date(now.getTime() - 60 * DAY);
+  const d42 = new Date(now.getTime() - 42 * DAY);
   const d28 = new Date(now.getTime() - 28 * DAY);
   const ccP = Promise.all([commandCenter(now), companyFlow(now)]);
-  const wkP = Promise.all([
-    db.account.findMany({ where: { mergedIntoId: null, createdAt: { gte: wkAgo } }, select: { createdAt: true } }),
-    db.message.findMany({ where: { sentAt: { gte: wkAgo } }, select: { sentAt: true } }),
+  const actP = Promise.all([
+    db.account.findMany({ where: { mergedIntoId: null, createdAt: { gte: d60 } }, select: { createdAt: true } }),
+    db.message.findMany({ where: { sentAt: { gte: d60 } }, select: { sentAt: true } }),
+    db.accountBrief.findMany({ where: { createdAt: { gte: d42 } }, select: { createdAt: true } }),
   ]);
   const datesP = Promise.all([
     db.reviewItem.findMany({ where: { createdAt: { gte: d28 } }, select: { createdAt: true } }),
@@ -95,31 +84,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
   ]);
   const baseP = Promise.all([
     db.account.count({ where: { mergedIntoId: null } }),
-    db.account.count({ where: { mergedIntoId: null, createdAt: { gte: new Date(now.getTime() - 7 * DAY) } } }),
     db.account.groupBy({ by: ["stage"], where: { mergedIntoId: null }, _count: true }),
     db.account.findMany({
       where: { mergedIntoId: null, ...(since ? { updatedAt: { gte: since } } : {}) },
       orderBy: { updatedAt: "desc" },
       take: 8,
-      select: { id: true, name: true, domain: true, pipelineStatus: true, updatedAt: true, owner: { select: { name: true } }, contacts: { select: { drafts: { where: { status: { in: ["pending_review", "approved"] }, message: null }, select: { status: true } } } } },
+      select: { id: true, name: true, domain: true, tier: true, pipelineStatus: true, updatedAt: true, owner: { select: { name: true } }, contacts: { select: { drafts: { where: { status: { in: ["pending_review", "approved"] }, message: null }, select: { status: true } } } } },
     }),
   ]);
   const centerP = openDecisions("all", 30);
   const meP = getMe();
+  const extrasP = showExtras();
   // Awaited further down; a failure surfaces there, not as an unhandled rejection.
-  for (const q of [ccP, wkP, datesP, baseP, centerP, meP]) q.catch(() => {});
-  const [cc, flow] = await ccP;
-  // Two weeks of dates: the last 7 days are charted, the 7 before give "vs last week".
-    const [wkAccounts, wkSent] = await wkP;
-  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  const addedDaily = daily(wkAccounts.map((a) => a.createdAt), 7, now);
-  const sentDaily = daily(wkSent.map((m) => m.sentAt).filter((d): d is Date => Boolean(d)), 7, now);
-  const days = dayLabels(7, now);
-  const added30 = daily(wkAccounts.map((a) => a.createdAt), 30, now);
-  const added30Data = dayLabels(30, now).map((label, i) => ({ label, value: added30[i] }));
-  const dayKey = (i: number, n: number) => new Date(now.getTime() - (n - 1 - i) * DAY).toISOString().slice(0, 10);
+  for (const q of [ccP, actP, datesP, baseP, centerP, meP, extrasP]) q.catch(() => {});
 
-  // 28 days of each tile's events: the last 14 drawn as a sparkline, the 14 before for the change.
+  const [cc, flow] = await ccP;
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+
+  // Key numbers: 28 days of each card's events, the last 14 drawn, the 14 before for the change.
   const [rvDates, fitDates, briefDates, oppDates] = await datesP;
   const trend = (dates: { createdAt: Date }[]) => {
     const all = daily(dates.map((x) => x.createdAt), 28, now);
@@ -127,7 +109,52 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
     return { points: last, total: sum(last), pct: change(sum(last), sum(prev)) };
   };
   const tiles = { decisions: trend(rvDates), qualified: trend(fitDates), research: trend(briefDates), opps: trend(oppDates) };
-  const [companies, importedWeek, byStage, recent] = await baseP;
+  const waitingKpi = cc.kpis.find((k) => k.key === "approve");
+  const waiting = Number(waitingKpi?.value ?? 0);
+  const waitingSplit = waitingKpi?.note ?? "";
+  const opps = cc.kpis.find((k) => k.key === "opps");
+  const fv = (k: string) => cc.funnel.find((f) => f.key === k)?.value ?? 0;
+  const [nImported, nQualified, nResearched] = [fv("imported"), fv("qualified"), fv("researched")];
+
+  // Company flow: how many reached each step, where most stop, and who stopped at each step and why.
+  const reachedN = flow.steps.map((_, i) => flow.accounts.filter((a) => a.reached >= i).length);
+  let gap = -1;
+  for (let i = 1; i < reachedN.length; i++) {
+    if (!reachedN[i - 1]) continue;
+    if (gap < 0 || reachedN[i] / reachedN[i - 1] < reachedN[gap] / reachedN[gap - 1]) gap = i;
+  }
+  const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+  const flowSteps: FlowStep[] = flow.steps.map((st, i) => {
+    const here = flow.accounts.filter((a) => a.reached === i);
+    return { key: st.key, label: st.label, n: reachedN[i], href: `/accounts?flow=${st.key}`, stopped: i < flow.steps.length - 1 ? here.length : 0, stuck: here.slice(0, 3).map((a) => ({ name: a.name, reason: a.reason, href: peekTo("a", a.id) })) };
+  });
+  const stuck = gap > 0 ? reachedN[gap - 1] - reachedN[gap] : 0;
+  const exportRows: [string, number, string][] = flow.steps.map((st, i) => [st.label, reachedN[i], i === 0 ? "Entry point" : reachedN[i - 1] ? `${Math.round((reachedN[i] / reachedN[i - 1]) * 100)}% of ${lower(flow.steps[i - 1].label)}` : "No conversions yet"]);
+  const reachedOf = new Map(flow.accounts.map((a) => [a.id, a.reached]));
+
+  // Waiting for you: the decision queue, oldest first, with how long each has waited.
+  const center = await centerP;
+  const ageDays = center.items.map((d) => (now.getTime() - d.createdAt.getTime()) / DAY);
+  const ages = { today: ageDays.filter((d) => d < 1).length, few: ageDays.filter((d) => d >= 1 && d < 3).length, old: ageDays.filter((d) => d >= 3).length };
+  const queue = center.items.slice().sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).slice(0, 5);
+
+  // Activity: 30 days against the 30 before; research finished per week for six weeks.
+  const [acc60, sent60, briefs42] = await actP;
+  const added60 = daily(acc60.map((a) => a.createdAt), 60, now);
+  const sentDays60 = daily(sent60.map((m) => m.sentAt).filter((d): d is Date => Boolean(d)), 60, now);
+  const added30 = added60.slice(30), sent30 = sentDays60.slice(30);
+  const actLabels = Array.from({ length: 30 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - (29 - i)).toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+  const actTotals = { added: sum(added30), sent: sum(sent30), addedPct: change(sum(added30), sum(added60.slice(0, 30))), sentPct: change(sum(sent30), sum(sentDays60.slice(0, 30))) };
+  const briefDays = daily(briefs42.map((b) => b.createdAt), 42, now);
+  const weeks = Array.from({ length: 6 }, (_, w) => ({ label: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 41 + w * 7).toLocaleDateString("en-GB", { day: "numeric", month: "short" }), n: sum(briefDays.slice(w * 7, w * 7 + 7)) }));
+  const weekAvg = sum(weeks.map((w) => w.n)) / weeks.length;
+  const weekMax = Math.max(1, ...weeks.map((w) => w.n), weekAvg) * 1.15;
+
+  const [companies, byStage, recent] = await baseP;
+  const stages = STAGE_ORDER.map((k) => ({ key: k, label: STAGE_WORD[k], n: byStage.find((b) => b.stage === k)?._count ?? 0, color: STAGE_COLOR[k] })).filter((x) => x.n > 0);
+  const stageTotal = Math.max(1, sum(stages.map((x) => x.n)));
+  const stageMax = Math.max(1, ...stages.map((x) => x.n));
+
   const statusOf = (a: (typeof recent)[number]): Status => {
     const drafts = a.contacts.flatMap((c) => c.drafts);
     if (a.pipelineStatus === "running" || a.pipelineStatus === "queued") return "Researching";
@@ -136,8 +163,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
     if (a.pipelineStatus === "done") return "Researched";
     return "New";
   };
-  const stageCount = (k: string) => byStage.find((s) => s.stage === k)?._count ?? 0;
-  // What last happened to each company, so "status" says something ("Research finished", "Blocker raised").
+  // What last happened to each company, so the row says something ("Research ran", "Held at readiness").
   const lastEvents = await Promise.all(recent.map((a) => db.pipelineEvent.findFirst({ where: { accountId: a.id, outcome: { in: ["pass", "block"] } }, orderBy: { createdAt: "desc" }, select: { step: true, outcome: true, reason: true } })));
   const eventText = (e: (typeof lastEvents)[number]) => {
     if (!e) return "—";
@@ -145,37 +171,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
     const what: Record<string, string> = { research_plan: "Research planned", account_research: "Research ran", account_twin: "Evidence updated", investigate: "Investigation", readiness: e.outcome === "block" ? "Held at readiness" : "Ready for outreach", draft_review: "Draft written", rejection: "Rejection proposed", fit_tier: e.outcome === "block" ? "Stopped at fit" : "Fit scored", intake: "Data filled", brain: "Brief written", orchestrator: e.outcome === "block" ? "Stopped" : "Run finished" };
     return what[area] ?? humanize(area);
   };
-  const waitingKpi = cc.kpis.find((k) => k.key === "approve");
-  const waiting = Number(waitingKpi?.value ?? 0);
-  const waitingSplit = waitingKpi?.note ?? "";
-  const actionable = ["approve", "overdue"].map((k) => cc.kpis.find((x) => x.key.includes(k))).filter(Boolean) as typeof cc.kpis;
-  const context = cc.kpis.filter((k) => !actionable.includes(k));
-
-  // Hero: the biggest drop between two steps of the company flow (same rule as the flow chart).
-  const reachedN = flow.steps.map((_, i) => flow.accounts.filter((a) => a.reached >= i).length);
-  let gap = -1;
-  for (let i = 1; i < reachedN.length; i++) {
-    if (!reachedN[i - 1]) continue;
-    if (gap < 0 || reachedN[i] / reachedN[i - 1] < reachedN[gap] / reachedN[gap - 1]) gap = i;
-  }
-  const gapRate = gap > 0 ? reachedN[gap] / reachedN[gap - 1] : 0;
-  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const rows = recent.map((a, i) => ({ a, e: lastEvents[i] })).filter((r) => ev !== "stopped" || r.e?.outcome === "block");
 
   const secret = authSecret();
   const session = secret ? await verify<Session>((await cookies()).get(SESSION_COOKIE)?.value, secret) : null;
-  // The signed-in user's own name from the team list; the email's first part only as a fallback.
   const me = await meP;
   const first = session?.email.split("@")[0].split(/[._-]/)[0] ?? "";
   const userName = me?.name.split(/\s+/)[0] || process.env.APP_USER_NAME?.trim() || (first ? first[0].toUpperCase() + first.slice(1) : "");
   const dateLine = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" }).format(now);
+  const extras = await extrasP;
 
-  // Today's recommendations for the client in view (built by the morning run): a link in the brief, not a card.
+  // Today's recommendations for the client in view (built by the morning run).
   const recommended = await (async () => {
     const { activeSellerId } = await import("@/lib/scope");
     const { istDate } = await import("@/lib/discover/recommend");
     const row = await db.dailyRecommendation.findUnique({ where: { sellerId_date: { sellerId: await activeSellerId(), date: istDate(now) } }, select: { items: true } }).catch(() => null);
     return ((row?.items ?? []) as { decided?: string }[]).filter((i) => !i.decided).length;
   })();
+  const importedWeek = acc60.filter((a) => a.createdAt.getTime() >= now.getTime() - 7 * DAY).length;
 
   // First-time checklist: shown until every step is done, or dismissed.
   const getStarted = await (async () => {
@@ -196,25 +209,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
       { label: "First email approved", done: approved > 0, href: "/review" },
     ];
     if (steps.every((x) => x.done)) return null;
-    const left = steps.filter((x) => !x.done).length;
-    return <GetStarted steps={steps} left={left} />;
+    return <GetStarted steps={steps} left={steps.filter((x) => !x.done).length} />;
   })();
 
-  const center = await centerP;
-  const queue = center.items.map((d) => ({ id: d.id, kind: d.kind, label: d.label, title: d.title, description: d.description, href: peekTo("d", d.id), ago: ago(d.createdAt) }));
-  const STAGE_WORD: Record<string, string> = { UNAWARE: "Not contacted", AWARE: "Aware", ENGAGED: "Engaged", MQA: "Ready for sales", OPPORTUNITY: "Opportunity", CUSTOMER: "Customer", WATCH: "Watching", DISQUALIFIED: "Ruled out", RECYCLED: "Recycled" };
-  const stageData = byStage.map((b) => ({ label: STAGE_WORD[b.stage] ?? b.stage, value: b._count, href: `/accounts?stage=${b.stage}` }));
-  const ageDays = center.items.map((d) => (now.getTime() - d.createdAt.getTime()) / DAY);
-  const ages = { today: ageDays.filter((d) => d < 1).length, few: ageDays.filter((d) => d >= 1 && d < 3).length, old: ageDays.filter((d) => d >= 3).length };
-  const fv = (k: string) => cc.funnel.find((f) => f.key === k)?.value ?? 0;
-  const [nImported, nQualified, nResearched] = [fv("imported"), fv("qualified"), fv("researched")];
-  const opps = cc.kpis.find((k) => k.key === "opps");
-  const stuck = gap > 0 ? reachedN[gap - 1] - reachedN[gap] : 0;
-  const strip = flow.steps.slice(0, 5);
-  const rows = recent.map((a, i) => ({ a, e: lastEvents[i] })).filter((r) => ev !== "stopped" || r.e?.outcome === "block");
-  const exportRows: [string, number, string][] = flow.steps.map((st, i) => [st.label, reachedN[i], i === 0 ? "Entry point" : reachedN[i - 1] ? `${Math.round((reachedN[i] / reachedN[i - 1]) * 100)}% of ${lower(flow.steps[i - 1].label)}` : "No conversions yet"]);
-  const firstName = userName ? `, ${userName}` : "";
-  // Vega lives on Home (Super Admins for now): a live core that opens the conversation in place.
+  // Vega (Super Admins): the live core in the header.
   const vega = me?.superAdmin
     ? await (async () => {
         const { activeSellerId } = await import("@/lib/scope");
@@ -227,192 +225,170 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
         ]);
         const { recommendedApprovals, agreement } = await import("@/lib/agent/approvals");
         const [recs, agreed] = await Promise.all([recommendedApprovals(10).catch(() => []), agreement(cid).catch(() => ({ decisions: 0, agreedShare: null }))]);
-        // The client's own name: the brain pack falls back to the default client while a new client's brain is incomplete.
         const name = (await db.client.findUnique({ where: { id: cid }, select: { name: true } }).catch(() => null))?.name ?? p.name;
         return { cid, name, on: Boolean(setting?.enabled && !setting.paused), doneToday, agreed, recs: recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, strength: r.strength, recommendation: r.recommendation, reasons: r.reasons, waitingDays: r.waitingDays })), actions: recentActs.map((a) => ({ id: a.id, reason: a.reason, status: a.status, at: a.createdAt.toISOString() })) };
       })().catch(() => null)
     : null;
 
-  return (
-    <div className="hm-main ws">
-        <header className="ws-topbar">
-          <div className="ws-crumb"><span>{p.name}</span><span>/</span><strong>Intelligence overview</strong></div>
-          <div className="hm-tools">
-            {me?.canSuperAdmin && <SuperAdminSwitch on={me.superAdmin} />}
-            <SearchPill />
-            <ThemePill />
-            <JobsIndicator />
-            <NotificationBell />
-            {session?.email && <span className="hm-who" title={me ? `${me.name} · ${session.email}` : session.email}><span className="hm-avatar">{(userName || session.email)[0].toUpperCase()}</span></span>}
-          </div>
-        </header>
+  // "Start here": at most three things worth doing today, each from a recorded number.
+  const next: { tone: "r" | "l" | "j"; text: React.ReactNode; go: string; href: string }[] = [];
+  if (gap > 0 && stuck > 0) next.push({ tone: "r", text: <><b>{stuck} {lower(flow.steps[gap - 1].label)} compan{stuck === 1 ? "y has" : "ies have"}</b> stopped before the next step, {lower(flow.steps[gap].label)}. This is where most companies stop.</>, go: `See the ${stuck} compan${stuck === 1 ? "y" : "ies"}`, href: `/accounts?flow=${flow.steps[gap - 1].key}` });
+  if (ages.old > 0) next.push({ tone: "l", text: <><b>{ages.old} decision{ages.old === 1 ? " has" : "s have"}</b> waited more than 3 days.</>, go: "Review the oldest", href: "/review" });
+  else if (waiting > 0) next.push({ tone: "l", text: <><b>{waiting} thing{waiting === 1 ? " is" : "s are"} waiting for you</b>{waitingSplit ? ` (${waitingSplit})` : ""}.</>, go: "Open approvals", href: "/review" });
+  if (tiles.research.pct && tiles.research.pct > 0) next.push({ tone: "j", text: <><b>Research is up {Math.round(tiles.research.pct)}%.</b> {tiles.research.total} brief{tiles.research.total === 1 ? "" : "s"} finished in the last 14 days.</>, go: "See researched companies", href: "/accounts?flow=researched" });
+  else if (recommended) next.push({ tone: "j", text: <><b>{recommended} compan{recommended === 1 ? "y" : "ies"} recommended today</b> from the morning run.</>, go: "See recommendations", href: "/discover#recommended" });
+  else if (importedWeek) next.push({ tone: "j", text: <><b>{importedWeek} compan{importedWeek === 1 ? "y" : "ies"} imported</b> in the last 7 days.</>, go: "See companies", href: "/accounts" });
 
-        <section className="ws-heading">
+  const rangeHref = (r: string) => { const q = new URLSearchParams(Object.entries({ range: r === "week" ? undefined : r, ev }).filter(([, v]) => v) as [string, string][]); return q.size ? `/?${q}` : "/"; };
+  const evHref = (e?: string) => { const q = new URLSearchParams(Object.entries({ range: keep.range, ev: e }).filter(([, v]) => v) as [string, string][]); return q.size ? `/?${q}` : "/"; };
+  const ways = [
+    { href: "/import/upload", icon: FileSpreadsheet, label: "Upload a CSV", hint: "Map columns, preview, import" },
+    { href: "/import/describe", icon: Radar, label: "Describe companies", hint: "Find companies from a description" },
+    ...(extras ? [{ href: "/import/lookalikes", icon: Sparkles, label: "Find lookalikes", hint: "Companies like one website" }] : []),
+    { href: "/import/apollo", icon: Eye, label: "Website visitors", hint: "Companies visiting your website" },
+  ];
+
+  return (
+    <div className="hm3">
+      <header className="hm3-top">
+        <div className="hm3-crumb"><span>{p.name}</span><span aria-hidden>/</span><b>Home</b></div>
+        <div className="hm3-tools"><JobsIndicator /><ThemePill /><NotificationBell /></div>
+      </header>
+
+      <div className="hm3-page">
+        <section className="hm3-hd">
           <div>
-            <div className="ws-eyebrow">{dateLine} · Client workspace</div>
-            <h1>{greeting(now)}{firstName}</h1>
-            <p className="ws-subtle">A sharper view of account progress, decisions and what needs to happen next.</p>
+            <h1>{greeting(now)}{userName ? `, ${userName}` : ""}</h1>
+            <p><span>{dateLine}. {waiting ? <><b>{waiting} thing{waiting === 1 ? " is" : "s are"}</b> waiting for you.</> : "Nothing is waiting for you."}</span><span className="hm3-live"><i aria-hidden />Live · checked {ago(cc.freshAt)}</span></p>
           </div>
-          <div className="ws-heading-side">
+          <div className="hm3-hd-r">
             {vega && <VegaOrb clientId={vega.cid} clientName={vega.name} doneToday={vega.doneToday} waiting={waiting} actions={vega.actions} on={vega.on} recs={vega.recs} agreement={vega.agreed} />}
             <ExportView rows={exportRows} />
           </div>
         </section>
 
-        <div className="ws-meta">
-          <span><i className="ws-live" />Live data · checked {ago(cc.freshAt)}</span>
-          <span>Client: <strong>{p.name}</strong></span>
-          <span>•</span>
-          <span>{importedWeek} imported this week</span>
-          {recommended ? <><span>•</span><Link href="/discover#recommended">{recommended} recommended today</Link></> : null}
-        </div>
-
-        <section className="ws-hero" aria-label="Today's focus">
-          <div className="ws-hero-copy">
-            <div className="ws-hero-kicker">{dateLine}<span className="ws-hero-sep">/</span>{p.name} workspace</div>
-            <h2>Your account operations, in focus.</h2>
-            <p>
-              {waiting ? `${waiting} waiting for you (${waitingSplit}).` : "Nothing is waiting for you."}{" "}
-              {nQualified} compan{nQualified === 1 ? "y is" : "ies are"} qualified{gap > 0 ? `, while ${stuck} ${lower(flow.steps[gap - 1].label)} ${stuck === 1 ? "account has" : "accounts have"} not progressed to ${lower(flow.steps[gap].label)}.` : "."}
-            </p>
-            <div className="ws-hero-actions">
-              <Link href="/review" className="ws-btn">{waiting ? `Review ${waiting} waiting` : "Open approvals"} <ArrowUpRight size={13} /></Link>
-              <Link href="#journey" className="ws-btn outline">Explore account progression <ArrowRight size={13} /></Link>
-            </div>
-          </div>
-          <div className="ws-focus">
-            <span className="ws-focus-label">Current bottleneck</span>
-            {gap > 0 ? (
-              <>
-                <div className="ws-focus-stat"><strong className="tnum">{stuck}</strong><div><b>{flow.steps[gap - 1].label}, not {lower(flow.steps[gap].label)}</b><span>Next transition is at {Math.round(gapRate * 100)}%</span></div></div>
-                <div className="ws-track" aria-hidden><span style={{ width: `${Math.round(gapRate * 100)}%` }} /></div>
-                <p className="ws-focus-cap">The strongest operational signal in your current workspace.</p>
-              </>
-            ) : <p className="ws-focus-cap">No bottleneck yet. Import companies to see where they stop.</p>}
-          </div>
-        </section>
-
         {getStarted}
 
-        <section className="ws-metrics" aria-label="Key metrics">
-          <Link href="/review" className="ws-metric m0"><div className="ws-metric-top">Waiting for you <span className="ws-micon"><Inbox size={16} /></span></div><div className="ws-metric-v tnum">{waiting}</div><div className="ws-metric-d">{waitingSplit} · <Trend pct={tiles.decisions.pct} total={tiles.decisions.total} unit="opened" /></div><Spark id="dec" points={tiles.decisions.points} /></Link>
-          <Link href="/accounts?flow=qualified" className="ws-metric m1"><div className="ws-metric-top">Qualified accounts <span className="ws-micon"><BadgeCheck size={16} /></span></div><div className="ws-metric-v tnum">{nQualified} <span className="ws-denom">/ {nImported}</span></div><div className="ws-metric-d"><span className="ws-delta">{nImported ? Math.round((nQualified / nImported) * 100) : 0}%</span> qualification rate · <Trend pct={tiles.qualified.pct} total={tiles.qualified.total} unit="passed fit" /></div><Spark id="qual" points={tiles.qualified.points} /></Link>
-          <Link href="/accounts?flow=researched" className="ws-metric m2"><div className="ws-metric-top">Research complete <span className="ws-micon"><FlaskConical size={16} /></span></div><div className="ws-metric-v tnum">{nResearched}</div><div className="ws-metric-d">Of {nQualified} qualified compan{nQualified === 1 ? "y" : "ies"} · <Trend pct={tiles.research.pct} total={tiles.research.total} unit="briefs written" /></div><Spark id="res" points={tiles.research.points} /></Link>
-          <Link href={opps?.href || "/accounts?flow=opportunity"} className="ws-metric m3"><div className="ws-metric-top">Open deals <span className="ws-micon"><Briefcase size={16} /></span></div><div className="ws-metric-v tnum">{opps?.value ?? 0}</div><div className="ws-metric-d">{opps?.value ? opps.note : "No opportunities recorded"} · <Trend pct={tiles.opps.pct} total={tiles.opps.total} unit="created" /></div><Spark id="opp" points={tiles.opps.points} /></Link>
-        </section>
+        <div className="hm3-grid">
+          <section className="hm3-kpis c12" aria-label="Key numbers">
+            <Link href="/review" className="hm3-kpi"><small>Waiting for you</small><span className="hm3-kr"><strong className="tnum">{waiting}</strong><Spark points={tiles.decisions.points} tone="rose" label="Decisions opened" /></span><Change pct={tiles.decisions.pct} upIsGood={false} total={tiles.decisions.total} unit="opened" /></Link>
+            <Link href="/accounts?flow=qualified" className="hm3-kpi"><small>Qualified accounts</small><span className="hm3-kr"><strong className="tnum">{nQualified}</strong><Spark points={tiles.qualified.points} label="Passed fit" /></span><Change pct={tiles.qualified.pct} total={tiles.qualified.total} unit="passed fit" /></Link>
+            <Link href="/accounts?flow=researched" className="hm3-kpi"><small>Research complete</small><span className="hm3-kr"><strong className="tnum">{nResearched}</strong><Spark points={tiles.research.points} label="Briefs written" /></span><Change pct={tiles.research.pct} total={tiles.research.total} unit="briefs written" /></Link>
+            <Link href={opps?.href || "/crm/opportunities"} className="hm3-kpi"><small>Open deals</small><span className="hm3-kr"><strong className="tnum">{opps?.value ?? 0}</strong><Spark points={tiles.opps.points} tone="lilac" label="Deals created" /></span><Change pct={tiles.opps.pct} total={tiles.opps.total} unit="created" /></Link>
+          </section>
 
-        <div className="ws-main">
-          <div className="ws-col">
-            <DecisionPanel items={queue} counts={center.counts} ages={ages} />
-            <JourneyPanel steps={flow.steps} accounts={flow.accounts} start={gap > 0 ? gap - 1 : 0} />
-          </div>
-          <aside className="ws-rail" aria-label="Signals and breakdowns">
-            <section className="ws-panel" aria-labelledby="ws-sig">
-              <div className="ws-panel-head">
-                <div>
-                  <div className="ws-eyebrow sm">02 / Signals</div>
-                  <h3 id="ws-sig">Attention &amp; signals</h3>
-                  <p>What needs a human decision.</p>
-                </div>
-                <Link href="/review" className="ws-btn small">All</Link>
+          <section className="hm3-card c12" aria-labelledby="hm3-next">
+            <div className="hm3-ch"><div><h3 id="hm3-next">Start here</h3><p>{next.length ? `${next.length === 1 ? "One thing" : next.length === 2 ? "Two things" : "Three things"} worth your time today.` : "Nothing needs you right now."}</p></div></div>
+            {next.length ? (
+              <ul className="hm3-next">
+                {next.map((n, i) => <li key={i}><Link href={n.href}><span className={`hm3-bar ${n.tone}`} aria-hidden /><p>{n.text}</p><span className="hm3-go">{n.go}<ArrowRight size={13} aria-hidden /></span></Link></li>)}
+              </ul>
+            ) : <p className="hm3-empty pad">All clear · checked {ago(cc.freshAt)}.</p>}
+          </section>
+
+          <Section title="Pipeline" sub="Where companies are, and where they stop" />
+          <section className="hm3-card c8" aria-labelledby="hm3-flow">
+            <div className="hm3-ch"><div><h3 id="hm3-flow">Company flow</h3><p>Click a step to see the companies that stopped there, and why.</p></div><Link href="/accounts" className="hm3-link">All companies <ArrowRight size={13} aria-hidden /></Link></div>
+            {nImported ? <FlowPanel steps={flowSteps} worst={gap} /> : <p className="hm3-empty pad">No companies yet. <Link href="/import">Import companies</Link> to see where they stop.</p>}
+          </section>
+          <section className="hm3-card c4 hm3-col" aria-labelledby="hm3-wait">
+            <div className="hm3-ch"><div><h3 id="hm3-wait">Waiting for you</h3><p>{waitingSplit || "Approvals and decisions"}</p></div><span className="hm3-chip j tnum">{waiting}</span></div>
+            {center.items.length > 0 && (
+              <div className="hm3-ages">
+                <div className="hm3-agebar" aria-hidden>{ages.today > 0 && <i className="j" style={{ flex: ages.today }} />}{ages.few > 0 && <i className="l" style={{ flex: ages.few }} />}{ages.old > 0 && <i className="r" style={{ flex: ages.old }} />}</div>
+                <div className="hm3-legend"><span><i className="j" />Today {ages.today}</span><span><i className="l" />1–3 days {ages.few}</span><span><i className="r" />Older {ages.old}</span></div>
               </div>
-              {cc.attention.slice(0, 3).map((a, i) => (
-                <Link key={i} href={a.href} className="ws-signal">
-                  <span className={`ws-sicon ${a.tone}`} aria-hidden><AlertTriangle size={15} /></span>
-                  <div className="min-w-0"><b>{a.title}</b> <span className={`ws-tag ${a.tone === "risk" ? "red" : a.tone === "warn" ? "amber" : "purple"}`}>{a.kind}</span><p>{a.detail}</p></div>
-                </Link>
-              ))}
-              {gap > 0 && (
-                <Link href={`/accounts?flow=${flow.steps[gap - 1].key}`} className="ws-signal">
-                  <span className="ws-sicon" aria-hidden><TrendingDown size={15} /></span>
-                  <div className="min-w-0"><b>{flow.steps[gap - 1].label} → {flow.steps[gap].label}</b><p>{Math.round((1 - gapRate) * 100)}% drop-off at this step. See the {stuck} compan{stuck === 1 ? "y" : "ies"}.</p></div>
-                </Link>
-              )}
-              {cc.attention.length === 0 && gap <= 0 && <p className="ws-empty">All clear · checked {ago(cc.freshAt)}.</p>}
-            </section>
-            <section className="ws-panel" aria-labelledby="ws-stage">
-              <div className="ws-panel-head">
-                <div>
-                  <div className="ws-eyebrow sm">03 / Breakdown</div>
-                  <h3 id="ws-stage">Companies by stage</h3>
-                  <p>Click a stage to see its companies.</p>
-                </div>
-                <Link href="/accounts" className="ws-btn small">All companies</Link>
+            )}
+            {queue.length ? (
+              <ul className="hm3-q">
+                {queue.map((d) => {
+                  const days = (now.getTime() - d.createdAt.getTime()) / DAY;
+                  return <li key={d.id}><Link href={peekTo("d", d.id)} scroll={false}><span className={`hm3-qk ${d.kind === "approval" ? "j" : "l"}`}>{d.label}</span><b>{d.title}</b>{d.description && <small>{d.description}</small>}<span className={`hm3-age${days >= 3 ? " old" : ""}`}>{ago(d.createdAt)}</span></Link></li>;
+                })}
+              </ul>
+            ) : <p className="hm3-empty pad">Nothing is waiting for you.</p>}
+            <div className="hm3-cf"><span>Oldest first</span><Link href="/review" className="hm3-link">Open approvals <ArrowRight size={13} aria-hidden /></Link></div>
+          </section>
+
+          <Section title="Activity" sub="What the team and the research did" />
+          <section className="hm3-card c8" aria-labelledby="hm3-act">
+            <div className="hm3-ch"><div><h3 id="hm3-act">Last 30 days</h3><p>Click a number to show or hide it on the chart.</p></div><span className="hm3-leg-dash">Daily average, emails</span></div>
+            <ActivityChart labels={actLabels} added={added30} sent={sent30} totals={actTotals} />
+          </section>
+          <section className="hm3-card c4" aria-labelledby="hm3-stage">
+            <div className="hm3-ch"><div><h3 id="hm3-stage">Companies by stage</h3><p>Where all {companies} compan{companies === 1 ? "y is" : "ies are"} right now.</p></div></div>
+            {stages.length ? (
+              <div className="hm3-cb">
+                <div className="hm3-stk" aria-hidden>{stages.map((x) => <i key={x.key} style={{ flex: x.n, background: x.color }} title={`${x.label}: ${x.n}`} />)}</div>
+                <ul className="hm3-sr">
+                  {stages.map((x) => <li key={x.key}><Link href={`/accounts?stage=${x.key}`}><span className="l"><span><i style={{ background: x.color }} />{x.label}</span><span className="tr"><i style={{ width: `${(x.n / stageMax) * 100}%`, background: x.color }} /></span></span><b className="tnum">{x.n}</b><em className="tnum">{Math.round((x.n / stageTotal) * 100)}%</em></Link></li>)}
+                </ul>
               </div>
-              <div className="ws-donut"><Donut data={stageData} center="companies" size={180} empty="No companies yet." /></div>
-            </section>
-            <section className="ws-panel" aria-labelledby="ws-mom">
-              <div className="ws-panel-head">
-                <div>
-                  <div className="ws-eyebrow sm">04 / Momentum</div>
-                  <h3 id="ws-mom">{long ? "Last 30 days" : "This week"}</h3>
-                  <p>{long ? "Companies added per day." : "Companies added and emails sent per day."}</p>
-                </div>
-                <div className="k-seg sg-seg" role="group" aria-label="Period">
-                  <Link href={peek ? `/?wk=7&peek=${peek}` : "/"} scroll={false} className={long ? undefined : "on"}>7d</Link>
-                  <Link href={peek ? `/?wk=30&peek=${peek}` : "/?wk=30"} scroll={false} className={long ? "on" : undefined}>30d</Link>
-                </div>
+            ) : <p className="hm3-empty pad">No companies yet.</p>}
+          </section>
+
+          <section className="hm3-card c6" aria-labelledby="hm3-att">
+            <div className="hm3-ch"><div><h3 id="hm3-att">Needs attention</h3><p>Things that are stuck, late or need a person.</p></div><Link href="/review" className="hm3-link">All <ArrowRight size={13} aria-hidden /></Link></div>
+            {cc.attention.length ? (
+              <ul className="hm3-att">
+                {cc.attention.slice(0, 5).map((a, i) => <li key={i}><Link href={a.href}><span className={`hm3-bar ${a.tone === "risk" ? "r" : a.tone === "warn" ? "l" : "j"}`} aria-hidden /><span className="t"><span><b>{a.title}</b><span className={`hm3-chip ${a.tone === "risk" ? "r" : a.tone === "warn" ? "l" : "j"}`}>{a.kind}</span></span><small>{a.detail}</small></span><span className="hm3-age">{ago(a.at)}</span></Link></li>)}
+              </ul>
+            ) : <p className="hm3-empty pad">All clear · checked {ago(cc.freshAt)}.</p>}
+          </section>
+          <section className="hm3-card c6" aria-labelledby="hm3-wk">
+            <div className="hm3-ch"><div><h3 id="hm3-wk">Research finished by week</h3><p>Companies with a sourced research brief.</p></div><span className="hm3-leg-dash">6-week average</span></div>
+            <div className="hm3-big"><b className="tnum">{weeks[5].n}</b><span>this week · 6-week average {weekAvg.toFixed(1)} · {sum(weeks.map((w) => w.n))} in total</span></div>
+            <div className="hm3-weeks">
+              <span className="hm3-wavg" style={{ left: `calc(var(--wl) + (100% - var(--wl) - var(--wr)) * ${weekAvg / weekMax})` }} aria-hidden />
+              {weeks.map((w, i) => <div key={i} className={`hm3-wk${i === 5 ? " cur" : ""}`}><span className="l">{w.label}</span><span className="t"><i style={{ width: `${(w.n / weekMax) * 100}%` }} /></span><b className="tnum">{w.n}</b></div>)}
+            </div>
+          </section>
+
+          <Section title="Companies" sub="The latest movement, and ways to add more" />
+          <section className="hm3-card c12" aria-labelledby="hm3-rec">
+            <div className="hm3-ch">
+              <div><h3 id="hm3-rec">Recently updated companies</h3><p>What last happened to each one, and where it stands. Click a row to preview it.</p></div>
+              <div className="hm3-ch-r">
+                <div className="hm3-seg" role="group" aria-label="Period">{[["today", "Today"], ["week", "7 days"], ["all", "All time"]].map(([k, l]) => <Link key={k} href={rangeHref(k)} scroll={false} aria-current={range === k ? "true" : undefined}>{l}</Link>)}</div>
+                <div className="hm3-seg" role="group" aria-label="Show"><Link href={evHref()} scroll={false} aria-current={ev !== "stopped" ? "true" : undefined}>All</Link><Link href={evHref("stopped")} scroll={false} aria-current={ev === "stopped" ? "true" : undefined}>Stopped</Link></div>
               </div>
-              <div className="ws-activity">
-                {long ? <AreaTrend data={added30Data} unit="companies" height={180} empty="No companies added in 30 days." /> : <GroupedBars categories={days} series={[{ name: "Companies added", values: addedDaily }, { name: "Emails sent", values: sentDaily }]} height={180} empty="Nothing happened in the last 7 days." />}
-                {!long && <div className="ws-daylinks" aria-label="Companies added by day">{addedDaily.map((v, i) => v ? <Link key={i} href={`/accounts?added=${dayKey(i, 7)}`}>{days[i]} · {v}</Link> : null)}</div>}
-                <div className="ws-insight">
-                  <span><strong>{long ? sum(added30) : sum(addedDaily)} compan{(long ? sum(added30) : sum(addedDaily)) === 1 ? "y" : "ies"}</strong> added</span>
-                  {!long && <span className="r"><strong>{sum(sentDaily)} email{sum(sentDaily) === 1 ? "" : "s"}</strong> sent</span>}
-                </div>
-              </div>
-            </section>
-          </aside>
+            </div>
+            <div className="hm3-tw">
+              <table className="hm3-tbl">
+                <thead><tr><th>Company</th><th className="hm3-hide">Tier</th><th>Status</th><th className="hm3-hide">Journey</th><th className="hm3-hide">Last event</th><th className="hm3-hide">Owner</th><th className="r">Updated</th></tr></thead>
+                <tbody>
+                  {rows.length === 0 ? <tr><td colSpan={7} className="hm3-empty">{companies ? "No matching companies in this period." : <>No companies yet. <Link href="/import">Import companies</Link> to get started.</>}</td></tr> : rows.map(({ a, e }) => {
+                    const st = statusOf(a);
+                    const r = reachedOf.get(a.id) ?? -1;
+                    return (
+                      <tr key={a.id} data-row-select={peekTo("a", a.id)} data-row-open={`/accounts/${a.id}`} className={peek === `a_${a.id}` ? "is-on" : undefined} data-selected={peek === `a_${a.id}` ? "" : undefined}>
+                        <td><Link href={peekTo("a", a.id)} scroll={false} className="hm3-co"><span className={`hm3-av ${avTone(a.id)}`} aria-hidden>{initials(a.name)}</span><span><b>{a.name}</b>{a.domain && <small>{a.domain}</small>}</span></Link></td>
+                        <td className="hm3-hide">{a.tier ?? "—"}</td>
+                        <td><span className={`hm3-chip ${STATUS_CHIP[st]}`}>{st}</span></td>
+                        <td className="hm3-hide"><span className="hm3-jr" title={r >= 0 ? `Reached: ${flow.steps[r]?.label}` : "Not started"}>{flow.steps.map((_, k) => <i key={k} className={k < r ? "p" : k === r ? "c" : ""} />)}</span></td>
+                        <td className={`hm3-hide${e?.outcome === "block" ? " bad" : ""}`} title={e?.reason ?? undefined}>{eventText(e)}</td>
+                        <td className="hm3-hide">{a.owner?.name ?? "Unassigned"}</td>
+                        <td className="r tnum">{ago(a.updatedAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="hm3-card c12" aria-labelledby="hm3-in">
+            <div className="hm3-ch"><div><h3 id="hm3-in">Get companies in</h3></div><Link href="/import" className="hm3-link">All ways in <ArrowRight size={13} aria-hidden /></Link></div>
+            <div className="hm3-ways">
+              {ways.map((w) => <Link key={w.href} href={w.href}><span className="ic"><w.icon size={17} aria-hidden /></span><span className="t"><b>{w.label}</b><small>{w.hint}</small></span><ArrowRight size={14} className="go" aria-hidden /></Link>)}
+            </div>
+          </section>
         </div>
 
-        <section className="ws-panel ws-wide-panel" aria-labelledby="ws-act">
-          <div className="ws-panel-head">
-            <div>
-              <div className="ws-eyebrow sm">05 / Account operations</div>
-              <h3 id="ws-act">Account activity</h3>
-              <p>Recent events across your companies. Click a row to preview it.</p>
-            </div>
-            <Link href={ev === "stopped" ? (wk ? `/?wk=${wk}` : "/") : `/?ev=stopped${wk ? `&wk=${wk}` : ""}`} scroll={false} className="ws-btn small">{ev === "stopped" ? "Stopped only ⌄" : "All events ⌄"}</Link>
-          </div>
-          <div className="ws-table-wrap">
-            <table className="ws-table">
-              <thead><tr><th>Company</th><th>Last event</th><th>Status</th><th>Owner</th><th>Updated</th></tr></thead>
-              <tbody>
-                {rows.length === 0 ? <tr><td colSpan={5} className="ws-empty">{companies ? "No matching companies this week." : <>No companies yet. <Link href="/import">Import companies</Link> to get started.</>}</td></tr> : rows.map(({ a, e }) => {
-                  const st = statusOf(a);
-                  return (
-                    <tr key={a.id} data-row-select={peekTo("a", a.id)} data-row-open={`/accounts/${a.id}`} className={peek === `a_${a.id}` ? "is-on" : undefined} data-selected={peek === `a_${a.id}` ? "" : undefined}>
-                      <td><Link href={peekTo("a", a.id)} scroll={false} className="ws-co"><span className="ws-av" style={{ background: brandColor(a.id) }} aria-hidden>{initials(a.name)}</span><span className="min-w-0"><strong>{a.name}</strong>{a.domain && <small>{a.domain}</small>}</span></Link></td>
-                      <td title={e?.reason ?? undefined}>{eventText(e)}</td>
-                      <td><span className={`ws-tag ${STATUS_TAG[st]}`}>{st}</span></td>
-                      <td>{a.owner?.name ?? "Unassigned"}</td>
-                      <td className="tnum">{ago(a.updatedAt)} <Link href={`/accounts/${a.id}`} className="ws-link" aria-label={`Open ${a.name}`}>↗</Link></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {companies < 10 && (
-          <section className="ws-panel hm2-onboard" aria-label="Import">
-            <div className="ws-panel-head"><div><h3>Get companies in</h3></div><Link href="/import" className="ws-link">All options</Link></div>
-            <ul className="hm2-imp">
-              {[
-                { href: "/import/upload", icon: FileSpreadsheet, label: "Upload a CSV", hint: "Map columns, preview, import" },
-                { href: "/import/lookalikes", icon: Sparkles, label: "Find lookalikes", hint: "Companies like one website" },
-                { href: "/import/apollo", icon: Radar, label: "Website visitors", hint: "Identified by Apollo" },
-              ].map((r) => (
-                <li key={r.href}><Link href={r.href}><r.icon size={16} strokeWidth={1.75} /><span><b>{r.label}</b><small>{r.hint}</small></span><ArrowRight size={14} /></Link></li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <footer className="ws-footer"><span>{p.name} · ABM account intelligence</span><span>Every number is counted from recorded events.</span></footer>
-        <PeekPanel peek={peek} close={closeHref("/", keep)} />
-        <ListKeys />
+        <footer className="hm3-foot"><span>{p.name} · ABM account intelligence</span><span>Every number is counted from recorded events.</span></footer>
+      </div>
+      <PeekPanel peek={peek} close={closeHref("/", keep)} />
+      <ListKeys />
     </div>
   );
 }
