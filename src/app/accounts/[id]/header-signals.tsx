@@ -17,7 +17,7 @@ const CHIP: Record<string, { label: string; tone: Tone }> = {
 };
 
 /** Can this company receive outreach right now, and if not, why. Code decides; this only explains it. */
-async function eligibility(a: Account, now: Date): Promise<{ label: string; why: string; tone: Tone }> {
+export async function eligibility(a: Account, now: Date): Promise<{ label: string; why: string; tone: Tone }> {
   if (a.doNotContact) return { label: "Do not contact", why: "Marked do-not-contact", tone: "risk" };
   if (a.stage === "DISQUALIFIED") return { label: "Ruled out", why: a.disqualifyReason ?? "Outside the targeting rule", tone: "risk" };
   if (["MQA", "OPPORTUNITY", "CUSTOMER"].includes(a.stage) || a.relationship !== "prospect") return { label: "With sales", why: "Handed off: automated outreach is off", tone: "muted" };
@@ -32,7 +32,7 @@ async function eligibility(a: Account, now: Date): Promise<{ label: string; why:
  * The header's one-line strip: priority, then fit, intent, engagement and evidence kept separate
  * (no single blended AI score), where the company is in the flow, and whether it can be contacted.
  */
-export async function HeaderSignals({ account: a, brief, intent, progress }: { account: Account; brief: StoredBrief | null; intent: { score: number; level: string } | null; progress: { step: number; steps: string[]; stopped: string | null } }) {
+export async function HeaderSignals({ account: a, brief, intent, progress, variant = "strip" }: { account: Account; brief: StoredBrief | null; intent: { score: number; level: string } | null; progress: { step: number; steps: string[]; stopped: string | null }; variant?: "strip" | "rail" }) {
   const now = new Date();
   const [elig, latest, counts] = await Promise.all([
     eligibility(a, now),
@@ -50,6 +50,24 @@ export async function HeaderSignals({ account: a, brief, intent, progress }: { a
     { label: "Engagement", value: `${Math.round(a.engagementScore)}`, unit: `/${mqa}`, note: a.engagementScore >= mqa ? "Hand-off reached" : `${Math.max(0, Math.round(mqa - a.engagementScore))} to hand-off`, href: "?tab=activity", ratio: Math.min(1, a.engagementScore / mqa) },
     { label: "Evidence", value: `${n("verified")}`, unit: "confirmed", note: `${n("probable")} unconfirmed · ${n("conflicting")} disputed${latest ? ` · ${ago(latest.createdAt)}` : ""}`, ratio: total ? n("verified") / total : null },
   ];
+  // The record's right rail: the same scores as a compact list (progress and outreach are in the header).
+  if (variant === "rail") {
+    return (
+      <section className="pf-rail rc-scores" title="Kept separate on purpose: fit says whether they match, intent whether now is the moment, engagement whether they respond, evidence how much we can prove.">
+        <header><h2>Scores</h2>{brief && <span className="muted text-xs">brief v{brief.version}</span>}</header>
+        {cells.map((c) => {
+          const body = (
+            <>
+              <span className="rc-sl">{c.label}{c.ratio != null && <Ring ratio={c.ratio} tone={c.tone} />}</span>
+              <span className={`rc-sv${c.tone ? ` ${c.tone}` : ""}`}><b className="tnum">{c.value}</b>{c.unit && <small>{c.unit}</small>}</span>
+              <span className="rc-sn">{c.note}</span>
+            </>
+          );
+          return c.href ? <a key={c.label} href={c.href} className="rc-s" title={c.title}>{body}</a> : <div key={c.label} className="rc-s" title={c.title}>{body}</div>;
+        })}
+      </section>
+    );
+  }
   return (
     <div className="ch-strip" title={`Kept separate on purpose: fit says whether they match, intent whether now is the moment, engagement whether they respond, evidence how much we can prove.${brief ? ` Research brief v${brief.version}.` : ""}`}>
       {cells.map((c) => {

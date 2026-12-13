@@ -1,7 +1,7 @@
 "use client";
 
 // One-click decisions wait 8 seconds behind Undo before the server action runs.
-// J / K move through the list; the shortcuts are listed in the pane.
+// J / K move through the list and A / R decide; the keys are shown on the buttons.
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -37,5 +37,25 @@ export function KeyNav({ prev, next }: { prev?: string; next?: string }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [prev, next, router]);
+  return null;
+}
+
+/**
+ * A approves and R rejects the open decision (the buttons marked data-key="a" / "r").
+ * Never while typing in a field, and never with a modifier key held.
+ */
+export function DecisionKeys() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || t.closest("input, textarea, select, [contenteditable]")) return;
+      const k = e.key.toLowerCase();
+      if (k !== "a" && k !== "r") return;
+      const b = document.querySelector<HTMLButtonElement>(`[data-key="${k}"] button:not([disabled])`);
+      if (b) { e.preventDefault(); b.click(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return null;
 }

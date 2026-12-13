@@ -67,6 +67,8 @@ describe("1. Understand a company", () => {
     await p.waitForSelector(".peek-drawer");
     await p.locator("[data-peek-open]").click();
     await p.waitForURL(/\/accounts\/[^/?]+$/);
+    // "What we know" lives on the Research tab now.
+    await p.goto(p.url() + "?tab=research", { waitUntil: "networkidle" });
     const card = p.locator("section:has(h2:text('What we know'))");
     await expect(card.count()).resolves.toBe(1);
     expect(await card.locator(".rs-conf").count()).toBeGreaterThan(0);
@@ -93,6 +95,8 @@ describe("3. Long tasks don't hold up the app", () => {
     await p.locator("[data-peek-open]").click();
     await p.waitForURL(/\/accounts\/[^/?]+$/);
     const t = Date.now();
+    // Run pipeline sits in the page's ⋯ menu.
+    await p.locator(".pf-rh .pf-more > summary").first().click();
     await p.getByRole("button", { name: /Run pipeline/ }).click();
     await p.waitForSelector("text=/Started:|Already running|Live research is off/", { timeout: 10_000 });
     expect(Date.now() - t).toBeLessThan(5_000);
@@ -176,10 +180,10 @@ describe("5c. One count for what's waiting", () => {
     const homeCard = num(await home.locator(".hm3-kpi:first-child strong").innerText());
     await home.close();
     const today = await open("/work/today");
-    const todayTab = num(await today.locator(".td3-tabs a").first().innerText());
+    const todayTab = num(await today.locator('.td3-tabs a[href*="q=decisions"]').first().innerText());
     await today.close();
     const review = await open("/review");
-    const all = num(await review.locator(".dz-chip.on").first().innerText());
+    const all = num(await review.locator('nav[aria-label="Status"] a', { hasText: "Waiting" }).first().innerText());
     const tiles: { href: string; n: number }[] = await review.evaluate(() => [...document.querySelectorAll("a")].filter((a) => /^(Right person\?|Rule out a company\?|Emails to approve|Everything else)/.test(a.textContent ?? "")).map((a) => ({ href: a.getAttribute("href")!, n: Number((a.textContent!.match(/\?(\d+)|approve(\d+)|else(\d+)/) ?? []).slice(1).find(Boolean)) })));
     await review.close();
     expect(badge).toBeGreaterThan(0);
@@ -211,7 +215,7 @@ describe("4. Daily work", () => {
     await p.waitForSelector(".peek-drawer");
     expect(await p.locator("[data-peek-open]").innerText()).toMatch(/Open in Approvals/);
     await p.goto(BASE + "/accounts?flow=qualified", { waitUntil: "networkidle" });
-    expect(await p.locator(".dir-chips").innerText()).toMatch(/Reached: Qualified/);
+    expect(await p.locator(".pf-chips").innerText()).toMatch(/Reached: Qualified/);
     await p.close();
   });
 });
@@ -316,7 +320,8 @@ describe("9. One Approvals workspace for every decision", () => {
 
   it("filters by Checks and Sign-offs, with counts that match the shared totals", async () => {
     const p = await open("/review?kind=approval");
-    const seg = await p.locator('nav[aria-label="Show"] a').allInnerTexts();
+    // The Type menu lists All types, Checks, Sign-offs first.
+    const seg = await p.locator('.pf-pick [role="menu"] a').allTextContents();
     const n = (s: string) => Number(s.match(/\d+/)?.[0]);
     expect(n(seg[0])).toBe(n(seg[1]) + n(seg[2]));
     expect(await p.locator(".dz-item").count()).toBe(Math.min(n(seg[2]), 50));
@@ -560,6 +565,8 @@ describe("12. Session security", () => {
     await rep.fill("input[name=email]", "e2e-rep@trilliantdigital.com");
     await rep.click("button[type=submit]");
     await rep.waitForURL(/\/accounts$/);
+    // Reps open on their own companies; "any" shows everyone's, proving the session reads data.
+    await rep.goto(BASE + "/accounts?owner=any", { waitUntil: "networkidle" });
     expect(await rep.locator(".dir-table tbody a.dir-co").count()).toBeGreaterThan(0);
     const repToken = (await repCtx.cookies()).find((c: { name: string; value: string }) => c.name === "abm_session")!.value;
     const viewerCtx = await signedIn(session.roles.viewer);

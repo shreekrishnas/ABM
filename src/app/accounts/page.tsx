@@ -6,13 +6,16 @@ import { SIZES, STAGES, accountWhere, type SP } from "@/lib/accounts/filters";
 import { SavedViews } from "@/components/saved-views";
 import { BUILT_IN, savedViews } from "@/lib/views";
 import { getMe } from "@/lib/me";
-import { ArrowDown, ArrowUp, Download, RotateCcw, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Map as MapIcon, RotateCcw, Table2, Upload } from "lucide-react";
 import { db } from "@/lib/db";
 import { ensureSellerPacks } from "@/lib/seller";
-import { Avatar } from "@/components/ui";
+import { Avatar, StageBadge, TierBadge } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { bulkCompaniesAction } from "@/app/actions";
-import { ActiveChips, ExportTicked, FilterPanel, RefreshButton, SearchBox, SelectAllBox, type FilterDef } from "./filters";
+import { ExportTicked, RefreshButton } from "./filters";
+import { Page, PageHead, Pager, Seg, Toolbar, ViewTabs, EmptyNote } from "@/components/layout/frame";
+import { BulkBar, FilterChips, FilterSidebar, FiltersToggle, QuickSelect, RangeField, SearchField, SelectAllRows, type FilterDef } from "@/components/layout/client";
+import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { PriorityMap } from "./priority-map";
 import { NewCompany } from "./new-company";
 import type { IntentLevel } from "@/components/v2";
@@ -35,8 +38,8 @@ type SortKey = keyof typeof SORTS;
 
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace(/_/g, " ");
 
-/** Every company in one filterable table: the way you'd filter in Apollo, with intent and research status beside it. */
-export default async function CompaniesPage({ searchParams }: { searchParams: Promise<SP> }) {
+/** Every company in one filterable table (docs/design/redesign/02-accounts.md §1). */
+export default async function CompaniesPage({ searchParams }: { searchParams: Promise<SP & { cols?: string }> }) {
   await ensureSellerPacks();
   const sp = await searchParams;
   const sort: SortKey = (sp.sort && sp.sort in SORTS ? sp.sort : "priority") as SortKey;
@@ -59,6 +62,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   for (const r of techRows) for (const t of r.technologies) techCount.set(t, (techCount.get(t) ?? 0) + 1);
   const technologies = [...techCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 150);
 
+  const meId = (await whoAmIHere()).id;
   const filters: FilterDef[] = [
     { key: "industry", label: "Industry", any: "Any industry", options: industries.map((i) => ({ value: i.industry!, label: label(i.industry!), n: i._count })) },
     { key: "tech", label: "Technology", any: "Any technology", options: technologies.map(([t, n]) => ({ value: t, label: t, n })) },
@@ -66,7 +70,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     { key: "size", label: "Employees", any: "Any size", options: SIZES.map((s) => ({ value: s.value, label: s.label })) },
     { key: "country", label: "Location", any: "Anywhere", options: countries.map((c) => ({ value: c.country!, label: c.country!, n: c._count })) },
     { key: "campaign", label: "LinkedIn campaign", any: "Any campaign", options: campaigns.map((c) => ({ value: c.id, label: c.name })) },
-    { key: "owner", label: "Owner", any: "Anyone", options: [{ value: "none", label: "No owner" }, ...owners.map((u) => ({ value: u.id, label: u.name }))] },
+    { key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "No owner" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] },
     { key: "tier", label: "Priority", any: "Any priority", options: ["T1", "T2", "T3"].map((t) => ({ value: t, label: tierLabel(t) })) },
     { key: "stage", label: "Status", any: "Any status", options: STAGES.map((s) => ({ value: s, label: label(s) })) },
     { key: "list", label: "Import list", any: "Any list", options: batches.map((b) => ({ value: b.id, label: b.filename })) },
@@ -74,9 +78,13 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   ];
 
   // ── The filtered list (same filter as the export) ──
+  // Reps start on their own companies ("Mine"); "any" in the address means everyone's.
+  const here = await whoAmIHere();
+  const ownerEff = sp.owner === "any" ? undefined : sp.owner ?? (defaultMine(here) ? here.id ?? undefined : undefined);
+  const eff: SP = { ...sp, owner: ownerEff };
   const q = sp.q?.trim();
   const minIntent = Number(sp.intent) || 0;
-  const where = accountWhere(sp);
+  const where = accountWhere(eff);
   const views = await savedViews("companies", (await getMe())?.email ?? null);
 
   const orderBy = (() => {
@@ -91,9 +99,9 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     db.account.count({ where }),
     db.account.findMany({
       where, orderBy: [orderBy, { name: "asc" }], skip: (page - 1) * PAGE, take: PAGE,
-      select: { id: true, name: true, domain: true, industry: true, employees: true, technologies: true, intentScore: true, priorityScore: true, tier: true, stage: true, pipelineStatus: true, lastError: true, source: true, city: true, country: true, lastImportBatchId: true, updatedAt: true, _count: { select: { contacts: { where: { mergedIntoId: null } } } } },
+      select: { id: true, name: true, domain: true, industry: true, employees: true, technologies: true, intentScore: true, priorityScore: true, tier: true, stage: true, pipelineStatus: true, lastError: true, source: true, city: true, country: true, lastImportBatchId: true, updatedAt: true, owner: { select: { name: true } }, _count: { select: { contacts: { where: { mergedIntoId: null } } } } },
     }),
-    db.account.groupBy({ by: ["stage"], where: accountWhere({ ...sp, stage: undefined }), _count: true }),
+    db.account.groupBy({ by: ["stage"], where: accountWhere({ ...eff, stage: undefined }), _count: true }),
   ]);
   // Stopped companies on this page, with why (each one needs a person's step).
   const { STOPPED_STATUSES, stopReasons } = await import("@/lib/accounts/stop");
@@ -105,13 +113,26 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const batchName = new Map(batches.map((b) => [b.id, b.filename]));
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
-  const chips = filters.flatMap((f) => (sp[f.key] ? [{ key: f.key, label: `${f.label}: ${f.options.find((o) => o.value === sp[f.key])?.label ?? sp[f.key]}` }] : []));
+  const chips = filters.flatMap((f) => (sp[f.key] && sp[f.key] !== "any" ? [{ key: f.key, label: `${f.label}: ${f.options.find((o) => o.value === sp[f.key])?.label ?? sp[f.key]}` }] : []));
   if (minIntent > 0) chips.push({ key: "intent", label: `Intent ≥ ${minIntent}` });
   const FLOW_WORD: Record<string, string> = { imported: "Imported", qualified: "Qualified", researched: "Researched", contactable: "Contactable", contacted: "Contacted", engaged: "Engaged", handoff: "Handed to sales", opportunity: "Opportunity" };
   if (sp.flow && FLOW_WORD[sp.flow]) chips.push({ key: "flow", label: `Reached: ${FLOW_WORD[sp.flow]}` });
   if (sp.added) chips.push({ key: "added", label: `Added on ${sp.added}` });
+  if (q) chips.push({ key: "q", label: `Search: ${q}` });
+  // Owner, priority and status have their own toolbar controls; views set the rest.
+  const QUICK = ["owner", "tier", "stage"];
+  const chipList = chips.filter((c) => !QUICK.includes(c.key));
+  // Views: All, the built-in ones, then saved ones; each with its count. A view is "on" when the address is exactly it.
+  const viewQ = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["page", "peek", "cols", "view", "sort", "dir"].includes(k)) as [string, string][]).toString();
+  const viewList = [...BUILT_IN.companies, ...views.map((v) => ({ name: v.name, query: v.query }))];
+  const viewCounts = await Promise.all(viewList.map((v) => db.account.count({ where: accountWhere({ ...Object.fromEntries(new URLSearchParams(v.query)), owner: ownerEff }) })));
+  const allCount = await db.account.count({ where: accountWhere({ owner: ownerEff }) });
+  const ownerQ = sp.owner ? `owner=${sp.owner}` : "";
+  const withOwner = (qq: string) => `/accounts${[qq, ownerQ].filter(Boolean).length ? `?${[qq, ownerQ].filter(Boolean).join("&")}` : ""}`;
+  const sideN = filters.filter((f) => !QUICK.includes(f.key) && sp[f.key]).length + (minIntent > 0 ? 1 : 0);
+  const allCols = sp.cols === "all";
 
-  const href = (patch: SP) => {
+  const href = (patch: SP & { cols?: string }) => {
     const next = new URLSearchParams(Object.entries({ ...sp, ...patch }).filter(([, v]) => v) as [string, string][]);
     return `/accounts${next.size ? `?${next}` : ""}`;
   };
@@ -128,123 +149,143 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
       </th>
     );
   };
-  const exportHref = `/accounts/export${(() => { const n = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["page", "view", "peek"].includes(k)) as [string, string][]); return n.size ? `?${n}` : ""; })()}`;
+  const exportHref = `/accounts/export${(() => { const n = new URLSearchParams(Object.entries(eff).filter(([k, v]) => v && !["page", "view", "peek", "cols"].includes(k)) as [string, string][]); return n.size ? `?${n}` : ""; })()}`;
 
   return (
-    <div className="dir dir-grid">
-      <h1 className="sr-only">Companies</h1>
-      <FilterPanel filters={filters} />
-      <section className="dir-main">
-        <div className="dir-bar">
-          <SearchBox />
-          <SavedViews page="companies" builtIn={BUILT_IN.companies} views={views} />
-          <span className="dir-count"><b className="tnum">{total.toLocaleString()}</b> {total === 1 ? "company" : "companies"}</span>
-          <Link href="/import/upload" className="btn btn-secondary btn-sm"><Upload size={14} /> Import</Link>
-          <NewCompany />
-          <a href={exportHref} className="btn btn-secondary btn-sm btn-icon" title="Export these companies" aria-label="Export"><Download size={14} /></a>
+    <Page className="co-list">
+      <PageHead
+        eyebrow="Accounts"
+        title="Companies"
+        sub="Every target company, with where it stands, how strong its buying signals are, and who owns it."
+        actions={<><Link href="/import/upload" className="btn btn-secondary"><Upload size={15} /> Import</Link><NewCompany /></>}
+        more={<>
+          <a href={exportHref}><Download size={14} /> Export these companies</a>
+          <Link href={href({ cols: allCols ? undefined : "all" })} scroll={false}>{allCols ? "Show fewer columns" : "Show all columns"}</Link>
+        </>}
+      />
+
+      <Toolbar
+        views={<ViewTabs label="Views" items={[
+          { key: "all", label: "All", n: allCount, href: withOwner(""), on: !viewQ || viewQ === ownerQ },
+          ...viewList.map((v, i) => ({ key: v.name, label: v.name, n: viewCounts[i], href: withOwner(v.query), on: viewQ === [v.query, ownerQ].filter(Boolean).join("&") || viewQ === v.query })),
+        ]} />}
+      >
+        <SavedViews page="companies" builtIn={[]} views={views} />
+      </Toolbar>
+
+      <div className="pf-bar2">
+        <FiltersToggle target="co-layout" active={sideN} />
+        <SearchField placeholder="Search company or domain" />
+        <QuickSelect f={filters.find((f) => f.key === "owner")!} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
+        <QuickSelect f={filters.find((f) => f.key === "tier")!} />
+        <QuickSelect f={{ ...filters.find((f) => f.key === "stage")!, options: STAGES.map((st) => ({ value: st, label: label(st), n: stageN.get(st) ?? 0 })) }} />
+        <span className="pf-bar2-r">
+          <span className="pf-count tnum">{total.toLocaleString()} {total === 1 ? "company" : "companies"}</span>
+          <Seg label="Show as" items={[{ key: "table", label: <><Table2 size={13} /> Table</>, href: href({ view: undefined, peek: undefined }), on: view === "table" }, { key: "map", label: <><MapIcon size={13} /> Map</>, href: href({ view: "map", page: undefined, peek: undefined }), on: view === "map" }]} />
           <RefreshButton />
-        </div>
-        <ActiveChips chips={chips} />
-        <nav className="dir-stages" aria-label="Companies by status">
-          <Link href={href({ stage: undefined, page: undefined, peek: undefined })} className={!sp.stage ? "on" : ""} scroll={false}><span>All</span><b className="tnum">{stageAll}</b></Link>
-          {STAGES.filter((st) => stageN.get(st)).map((st) => (
-            <Link key={st} href={href({ stage: sp.stage === st ? undefined : st, page: undefined, peek: undefined })} className={sp.stage === st ? "on" : ""} scroll={false}>
-              <span>{label(st)}</span><b className="tnum">{stageN.get(st)}</b>
-            </Link>
-          ))}
-        </nav>
+        </span>
+      </div>
+      <FilterChips chips={chipList} />
 
-        {view === "map" ? (
-          <div className="k-table-wrap dir-map"><PriorityMap accounts={mapRows.map((a) => ({ id: a.id, name: a.name, tier: a.tier, fit: a.fitScore, intent: a.intentReading as unknown as { score: number; level: IntentLevel; whyNow: string | null } | null }))} /></div>
-        ) : (
-        <ActionForm action={bulkCompaniesAction} className="dir-table-wrap">
-          <div className="dir-bulk">
-            <span>Ticked companies:</span>
-            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="research"><RotateCcw size={13} /> Re-research</SubmitButton>
-            <span className="dir-bulk-g">
-              <select name="ownerId" className="glass-select" aria-label="Owner for ticked companies" defaultValue=""><option value="" disabled>Owner…</option><option value="none">No owner</option>{owners.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
-              <SubmitButton className="btn btn-secondary btn-sm" name="op" value="owner">Set owner</SubmitButton>
-            </span>
-            <span className="dir-bulk-g">
-              <select name="tier" className="glass-select" aria-label="Priority for ticked companies" defaultValue=""><option value="" disabled>Priority…</option><option value="T1">Top</option><option value="T2">Mid</option><option value="T3">Broad</option><option value="auto">Automatic</option></select>
-              <SubmitButton className="btn btn-secondary btn-sm" name="op" value="priority">Set priority</SubmitButton>
-            </span>
-            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="pause">Pause outreach</SubmitButton>
-            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="resume">Resume outreach</SubmitButton>
-            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="customer">Mark customer</SubmitButton>
-            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="competitor">Mark competitor</SubmitButton>
-            <ExportTicked />
-          </div>
+      <div className="pf-withside" id="co-layout">
+        <FilterSidebar id="co-layout" groups={[
+          { label: "Fit", filters: ["industry", "size", "country", "tech"].map((k) => filters.find((f) => f.key === k)!) },
+          { label: "Program", filters: ["campaign"].map((k) => filters.find((f) => f.key === k)!) },
+          { label: "Source", filters: ["source", "list"].map((k) => filters.find((f) => f.key === k)!) },
+          { label: "Signals", filters: ["progress"].map((k) => filters.find((f) => f.key === k)!), extra: <RangeField key="intent" param="intent" label="Minimum intent" /> },
+        ]} />
+        <div className="pf-withside-main">
+      {view === "map" ? (
+        <div className="pf-table dir-map"><PriorityMap accounts={mapRows.map((a) => ({ id: a.id, name: a.name, tier: a.tier, fit: a.fitScore, intent: a.intentReading as unknown as { score: number; level: IntentLevel; whyNow: string | null } | null }))} /></div>
+      ) : (
+        <ActionForm action={bulkCompaniesAction} className="pf-table">
           {rows.length === 0 ? (
-            <div className="dir-empty">
-              <b>No companies match</b>
-              <span>{chips.length || q ? "Loosen a filter or clear the search." : "Import a list to get started."}</span>
-            </div>
+            <EmptyNote title="No companies match" text={chipList.length || sp.stage ? "Loosen a filter or clear the search." : "Import a list to get started."} action={chipList.length || sp.stage ? <Link href="/accounts" className="btn btn-secondary btn-sm">Clear filters</Link> : <Link href="/import" className="btn btn-primary btn-sm">Import companies</Link>} />
           ) : (
-            <table className="dir-table">
-              <thead>
-                <tr>
-                  <th className="dir-cb"><SelectAllBox /></th>
-                  <Th k="name">Company</Th>
-                  <Th>Industry</Th>
-                  <Th k="employees">Employees</Th>
-                  <Th>Technology</Th>
-                  <Th k="intent">Intent</Th>
-                  <Th className="dir-wide">Source</Th>
-                  <Th k="contacts">Contacts</Th>
-                  <Th k="updated">Last activity</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const intent = Math.round(r.intentScore);
-                  const src = r.lastImportBatchId ? batchName.get(r.lastImportBatchId) ?? r.source : r.source;
-                  return (
-                    <tr key={r.id} data-row-select={peekHref("/accounts", keep, "a", r.id)} data-selected={sp.peek === `a_${r.id}` ? "" : undefined} className={sp.peek === `a_${r.id}` ? "is-on" : undefined}>
-                      <td className="dir-cb"><input type="checkbox" name="ids" value={r.id} aria-label={`Select ${r.name}`} /></td>
-                      <td>
-                        <Link href={peekHref("/accounts", keep, "a", r.id)} scroll={false} className="dir-co">
-                          <Avatar name={r.name} id={r.id} size={30} round />
-                          <span className="min-w-0">
-                            <b>{r.name}</b>
-                            <small className="mono">{r.domain ?? "—"}</small>
-                            {stopped.has(r.id) && <small className="tm-warn dir-stop" title={stopped.get(r.id)}>Stopped: {(stopped.get(r.id) ?? "").slice(0, 60)}{(stopped.get(r.id) ?? "").length > 60 ? "…" : ""}</small>}
-                          </span>
-                        </Link>
-                      </td>
-                      <td className="dir-ind">{r.industry ? r.industry.toLowerCase() : <span className="muted">—</span>}</td>
-                      <td className="tnum">{r.employees ? r.employees : <span className="muted">—</span>}</td>
-                      <td>
-                        {r.technologies.length ? (
-                          <span className="dir-tech" title={r.technologies.join(", ")}>
-                            {r.technologies.slice(0, 2).map((t) => <span key={t}>{t}</span>)}
-                            {r.technologies.length > 2 && <em>+{r.technologies.length - 2}</em>}
-                          </span>
-                        ) : <span className="muted">—</span>}
-                      </td>
-                      <td><span className={`dir-intent ${intent >= 70 ? "hot" : intent >= 40 ? "warm" : intent > 0 ? "cool" : ""}`}>{intent}</span></td>
-                      <td className="dir-src dir-wide" title={src}>{src}</td>
-                      <td className="tnum">{r._count.contacts}</td>
-                      <td className="muted tnum">{r.updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="dir-table">
+                <thead>
+                  <tr>
+                    <th className="dir-cb"><SelectAllRows /></th>
+                    <Th k="name">Company</Th>
+                    <Th k="priority">Priority</Th>
+                    <Th>Status</Th>
+                    <Th k="intent">Intent</Th>
+                    <Th>Owner</Th>
+                    {allCols && <Th k="employees">Employees</Th>}
+                    {allCols && <Th>Technology</Th>}
+                    {allCols && <Th className="dir-wide">Source</Th>}
+                    <Th k="contacts">People</Th>
+                    <Th k="updated">Updated</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const intent = Math.round(r.intentScore);
+                    const src = r.lastImportBatchId ? batchName.get(r.lastImportBatchId) ?? r.source : r.source;
+                    return (
+                      <tr key={r.id} data-row-select={peekHref("/accounts", keep, "a", r.id)} data-selected={sp.peek === `a_${r.id}` ? "" : undefined} className={sp.peek === `a_${r.id}` ? "is-on" : undefined}>
+                        <td className="dir-cb"><input type="checkbox" name="ids" value={r.id} aria-label={`Select ${r.name}`} /></td>
+                        <td>
+                          <Link href={peekHref("/accounts", keep, "a", r.id)} scroll={false} className="dir-co">
+                            <Avatar name={r.name} id={r.id} size={30} />
+                            <span className="min-w-0">
+                              <b>{r.name}</b>
+                              <small>{[r.domain, r.industry?.toLowerCase(), r.employees ? `${r.employees.toLocaleString()} people` : null].filter(Boolean).join(" · ") || "—"}</small>
+                              {stopped.has(r.id) && <small className="tm-warn dir-stop" title={stopped.get(r.id)}>Stopped: {(stopped.get(r.id) ?? "").slice(0, 60)}{(stopped.get(r.id) ?? "").length > 60 ? "…" : ""}</small>}
+                            </span>
+                          </Link>
+                        </td>
+                        <td className="nowrap"><TierBadge tier={r.tier} />{r.priorityScore != null && <span className="dir-pri tnum">{r.priorityScore}</span>}</td>
+                        <td><StageBadge stage={r.stage} /></td>
+                        <td><span className={`dir-intent ${intent >= 70 ? "hot" : intent >= 40 ? "warm" : intent > 0 ? "cool" : ""}`}>{intent}</span></td>
+                        <td className="dir-own">{r.owner?.name ?? <span className="muted">No owner</span>}</td>
+                        {allCols && <td className="tnum">{r.employees ? r.employees.toLocaleString() : <span className="muted">—</span>}</td>}
+                        {allCols && (
+                          <td>
+                            {r.technologies.length ? (
+                              <span className="dir-tech" title={r.technologies.join(", ")}>
+                                {r.technologies.slice(0, 2).map((t) => <span key={t}>{t}</span>)}
+                                {r.technologies.length > 2 && <em>+{r.technologies.length - 2}</em>}
+                              </span>
+                            ) : <span className="muted">—</span>}
+                          </td>
+                        )}
+                        {allCols && <td className="dir-src dir-wide" title={src}>{src}</td>}
+                        <td className="tnum">{r._count.contacts}</td>
+                        <td className="muted tnum" title={r.updatedAt.toLocaleString("en-GB")}>{r.updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
+          <BulkBar noun={["company", "companies"]}>
+            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="research"><RotateCcw size={13} /> Re-research</SubmitButton>
+            <select name="ownerId" className="glass-select" aria-label="Owner for ticked companies" defaultValue=""><option value="" disabled>Owner…</option><option value="none">No owner</option>{owners.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="owner">Set owner</SubmitButton>
+            <select name="tier" className="glass-select" aria-label="Priority for ticked companies" defaultValue=""><option value="" disabled>Priority…</option><option value="T1">Top</option><option value="T2">Mid</option><option value="T3">Broad</option><option value="auto">Automatic</option></select>
+            <SubmitButton className="btn btn-secondary btn-sm" name="op" value="priority">Set priority</SubmitButton>
+            <details className="pf-more">
+              <summary className="btn btn-secondary btn-sm">More</summary>
+              <div className="pf-menu up" role="menu">
+                <SubmitButton className="btn" name="op" value="pause">Pause outreach</SubmitButton>
+                <SubmitButton className="btn" name="op" value="resume">Resume outreach</SubmitButton>
+                <SubmitButton className="btn" name="op" value="customer">Mark customer</SubmitButton>
+                <SubmitButton className="btn" name="op" value="competitor">Mark competitor</SubmitButton>
+                <ExportTicked />
+              </div>
+            </details>
+          </BulkBar>
         </ActionForm>
-        )}
+      )}
 
-        {view === "table" && pages > 1 && (
-          <nav className="dir-pages" aria-label="Pages">
-            <span className="muted">{(page - 1) * PAGE + 1}–{Math.min(page * PAGE, total)} of {total.toLocaleString()}</span>
-            {page > 1 && <Link href={href({ page: String(page - 1) })} className="btn btn-secondary btn-sm">Previous</Link>}
-            {page < pages && <Link href={href({ page: String(page + 1) })} className="btn btn-secondary btn-sm">Next</Link>}
-          </nav>
-        )}
-      </section>
+      {view === "table" && <Pager from={(page - 1) * PAGE + 1} to={Math.min(page * PAGE, total)} total={total} prev={page > 1 ? href({ page: String(page - 1) }) : undefined} next={page < pages ? href({ page: String(page + 1) }) : undefined} />}
+        </div>
+      </div>
       <PeekPanel peek={sp.peek} close={closeHref("/accounts", sp)} />
       <ListKeys />
-    </div>
+    </Page>
   );
 }
