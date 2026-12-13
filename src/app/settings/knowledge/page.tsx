@@ -53,7 +53,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
       />
       {!ready && <p className="read-surface mb-4 rounded-xl px-4 py-3 text-sm" role="status">{sp.name || clientId}&apos;s Account Brain isn&apos;t complete yet, so its built-in documents aren&apos;t added. Documents you add here are kept for this client only.{canEdit && <> <Link href={`/brain?client=${encodeURIComponent(clientId)}`} className="underline">Finish the Account Brain</Link></>}</p>}
 
-      {indexError && <p className="read-surface mb-4 rounded-xl px-4 py-3 text-sm" role="alert" style={{ color: "var(--stop, #DC2626)" }}>Indexing failed: {indexError}. Drafts are still written, without the knowledge base.</p>}
+      {indexError && <p className="read-surface mb-4 rounded-xl px-4 py-3 text-sm" role="alert" style={{ color: "var(--stop, var(--rose-ink))" }}>Indexing failed: {indexError}. Drafts are still written, without the knowledge base.</p>}
 
       <StatStrip items={[
         { label: "Built in", value: count("built_in"), meta: "from research, playbook and seller profile" },
@@ -85,7 +85,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
                     <tr key={d.id}>
                       <td className="max-w-[360px]">
                         <span className="strong">{d.title}</span>
-                        {d.approved && <span className="chip ml-2" style={{ ["--c" as string]: "#059669" }}>may be stated</span>}
+                        {d.approved && <span className="chip ml-2" style={{ ["--c" as string]: "var(--jade-2)" }}>may be stated</span>}
                         {d.url && <a href={d.url} target="_blank" rel="noreferrer" className="muted ml-2 text-xs underline">source</a>}
                       </td>
                       <td className="text-xs">{KIND_LABEL[d.kind] ?? d.kind}</td>

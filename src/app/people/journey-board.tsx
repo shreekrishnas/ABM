@@ -9,8 +9,8 @@ export const LANES: { id: string; title: string; hint: string; stages: JourneySt
   { id: "invited", title: "Invited", hint: "Waiting to accept", stages: ["connection_sent"], color: "var(--chart-6)" },
   { id: "connected", title: "Connected", hint: "Follow up", stages: ["connection_accepted", "follow_up_sent"], color: "var(--accent)" },
   { id: "talking", title: "Talking", hint: "Answer them", stages: ["replied_neutral", "details_requested", "details_shared", "referred"], color: "var(--info)" },
-  { id: "interested", title: "Interested", hint: "Book the call", stages: ["interested"], color: "#DB2777" },
-  { id: "meeting", title: "Meeting", hint: "Run it", stages: ["call_scheduled", "demo_scheduled"], color: "#E11D48" },
+  { id: "interested", title: "Interested", hint: "Book the call", stages: ["interested"], color: "var(--rose)" },
+  { id: "meeting", title: "Meeting", hint: "Run it", stages: ["call_scheduled", "demo_scheduled"], color: "var(--rose)" },
   { id: "won", title: "Opportunity", hint: "With sales", stages: ["opportunity", "closed_won"], color: "var(--success)" },
   { id: "parked", title: "Parked", hint: "Later or closed", stages: ["nurture", "not_interested", "disqualified", "closed_lost"], color: "var(--muted)" },
 ];

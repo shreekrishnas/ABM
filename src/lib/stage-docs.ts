@@ -16,11 +16,11 @@ export const STAGE_DOCS: Record<number, { purpose: string; rule: string; trigger
 };
 
 export const CAT_COLOR: Record<string, string> = {
-  data: "#2F6FDB",
-  research: "#0D7480",
-  people: "#0F8A6A",
-  outreach: "#C0620A",
-  engagement: "#B4235A",
+  data: "var(--lilac-ink)",
+  research: "var(--jade-2)",
+  people: "var(--jade)",
+  outreach: "var(--olive-ink)",
+  engagement: "var(--rose-ink)",
 };
 
 /** Where a company is, in plain words (DESIGN.md §6: no internal stage names on screen). */

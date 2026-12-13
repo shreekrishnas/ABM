@@ -103,7 +103,7 @@ export default async function SettingsPage() {
         {sup && (<>
           <p className="secondary mt-3 text-xs"><b>With Apollo (recommended):</b> in Apollo, save the companies from Website Visitors to an account list (by hand, or with an Apollo workflow). Give it a name with "visitor" in it (it is found automatically),. The app reads it every day: companies you hold get a visit signal; new ones show in Discover.</p>
           <p className="muted mt-3 text-xs font-semibold">Optional: the app&apos;s own script (shows which pages, and who clicked from an email)</p>
-          <Row k={<span>Allowed website<span className="muted block text-xs font-normal">Your website address</span></span>} v={<Badge color={trackOrigins ? "#059669" : "#64748B"}>{trackOrigins ? "set" : "not set"}</Badge>} />
+          <Row k={<span>Allowed website<span className="muted block text-xs font-normal">Your website address</span></span>} v={<Badge color={trackOrigins ? "var(--jade-2)" : "var(--muted)"}>{trackOrigins ? "set" : "not set"}</Badge>} />
           <p className="secondary mt-2 text-xs">1. Paste this before <code>&lt;/body&gt;</code> on every page of your website:</p>
           <pre className="mono mt-1 overflow-x-auto rounded-lg p-2 text-[0.7rem]" style={{ background: "var(--surface-card-header)" }}>{`<script src="${origin}/api/v1/track/script" async></script>`}</pre>
           <p className="secondary mt-2 text-xs">2. Once your website address is the allowed website, links to it in emails then carry a token, so a click identifies the person.</p>

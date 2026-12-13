@@ -65,7 +65,7 @@ export function FlowPanel({ steps, worst }: { steps: FlowStep[]; worst: number }
               )}
               <button type="button" className={`hm3-fr${sel === i ? " on" : ""}`} onClick={pick} disabled={!pick} aria-pressed={pick ? sel === i : undefined}>
                 <span className="hm3-fl">{s.label}</span>
-                <span className="hm3-fb"><i style={{ width: `${w(s.n)}%`, background: isWorst ? "var(--ab-rose)" : `color-mix(in srgb, var(--ab-jade) ${22 + (i / Math.max(1, steps.length - 1)) * 78}%, var(--ab-sage))` }} className={i / Math.max(1, steps.length - 1) > 0.45 || isWorst ? "dk" : ""}><span className="tnum">{s.n}</span></i></span>
+                <span className="hm3-fb"><i style={{ width: `${w(s.n)}%`, background: isWorst ? "var(--rose)" : `color-mix(in srgb, var(--jade) ${22 + (i / Math.max(1, steps.length - 1)) * 78}%, var(--sage))` }} className={i / Math.max(1, steps.length - 1) > 0.45 || isWorst ? "dk" : ""}><span className="tnum">{s.n}</span></i></span>
                 <span className="hm3-fs">
                   {i < steps.length - 1 ? <><b className={i + 1 === worst ? "bad" : ""}>{s.stopped ? <>−{s.stopped}<span className="w"> stopped here</span></> : <>0<span className="w"> stopped</span></>}</b>{steps[i + 1] && s.n ? <small>{Math.round((steps[i + 1].n / s.n) * 100)}% moved on{i + 1 === worst ? " · biggest drop" : ""}</small> : null}</> : <b className="ok">{rate !== null ? `${rate}% of ${steps[i - 1]?.label.toLowerCase()}` : "End of the flow"}</b>}
                 </span>

@@ -20,7 +20,7 @@ function Source({ s }: { s: string | null }) {
     } catch {}
     return <a href={m[1]} target="_blank" rel="noreferrer" className="hover:underline"><Badge color="var(--info)">research</Badge> <span className="mono text-[0.7rem]">{host}</span></a>;
   }
-  return <span className="text-xs"><Badge color="#0D9488">import</Badge> <span className="muted">{s}</span></span>;
+  return <span className="text-xs"><Badge color="var(--jade)">import</Badge> <span className="muted">{s}</span></span>;
 }
 
 /** The import → research stream for one company: what came in, what was missing, what research asked and found. */
@@ -50,7 +50,7 @@ export async function IntakeTab({ account }: { account: Account }) {
     <div className="grid gap-5">
       <div className="glass-card-static card-pad">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge color="#0D9488"><FileInput size={12} className="mr-1 inline" />Import</Badge><ArrowRight size={14} className="muted" />
+          <Badge color="var(--jade)"><FileInput size={12} className="mr-1 inline" />Import</Badge><ArrowRight size={14} className="muted" />
           <Badge color="var(--warning)"><Database size={12} className="mr-1 inline" />Intake map · {gaps.length ? `${gaps.length} gap${gaps.length > 1 ? "s" : ""}` : "complete"}</Badge><ArrowRight size={14} className="muted" />
           <Badge color="var(--info)"><Search size={12} className="mr-1 inline" />Research · {plan?.depth ?? "not planned yet"}</Badge><ArrowRight size={14} className="muted" />
           <Badge color="var(--accent)"><Sparkles size={12} className="mr-1 inline" />AI brief</Badge>
@@ -67,9 +67,9 @@ export async function IntakeTab({ account }: { account: Account }) {
                 {fields.map((f) => (
                   <tr key={f.key}>
                     <td className="strong">{f.label}</td>
-                    <td className="max-w-[220px] truncate text-xs" title={f.value ?? ""}>{f.value ?? <span style={{ color: f.gap ? "#B45309" : undefined }}>{f.gap ? "missing — researched" : "—"}</span>}</td>
+                    <td className="max-w-[220px] truncate text-xs" title={f.value ?? ""}>{f.value ?? <span style={{ color: f.gap ? "var(--olive-ink)" : undefined }}>{f.gap ? "missing — researched" : "—"}</span>}</td>
                     <td className="max-w-[200px] truncate"><Source s={f.value ? f.source : null} /></td>
-                    <td>{f.status === "missing" ? <Badge color={f.gap ? "#B45309" : "#94A3B8"}>missing</Badge> : f.status === "unknown" ? <Badge color="var(--muted)">not checked</Badge> : <FieldBadge status={f.status as FieldStatus} />}</td>
+                    <td>{f.status === "missing" ? <Badge color={f.gap ? "var(--olive-ink)" : "var(--faint)"}>missing</Badge> : f.status === "unknown" ? <Badge color="var(--muted)">not checked</Badge> : <FieldBadge status={f.status as FieldStatus} />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -81,7 +81,7 @@ export async function IntakeTab({ account }: { account: Account }) {
           {gapEvents.length === 0 ? <Empty title="No gaps to fill" sub="The import gave website, industry, size and country." /> : (
             <ul className="timeline">
               {gapEvents.map((e) => (
-                <li key={e.id} className="tl-item" style={{ ["--tl" as string]: e.outcome === "pass" ? "#10B981" : e.outcome === "block" ? "#F59E0B" : "#94A3B8" }}>
+                <li key={e.id} className="tl-item" style={{ ["--tl" as string]: e.outcome === "pass" ? "var(--jade)" : e.outcome === "block" ? "var(--olive)" : "var(--faint)" }}>
                   <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="secondary">{e.reason}</span><span className="mono muted text-xs">{ago(e.createdAt)}</span></div>
                 </li>
               ))}
@@ -103,7 +103,7 @@ export async function IntakeTab({ account }: { account: Account }) {
                     <tr key={q.key}>
                       <td className="strong whitespace-nowrap">{label(q.key)}</td>
                       <td className="max-w-[280px] text-xs secondary">{q.why}</td>
-                      <td className="max-w-[260px] text-xs">{s ? <><Badge color={s.cached ? "#0D9488" : "#0D7480"}>{s.cached ? "cache" : s.engine}</Badge><div className="mono muted mt-1 truncate" title={s.query}>{s.query}</div></> : <span className="muted">—</span>}</td>
+                      <td className="max-w-[260px] text-xs">{s ? <><Badge color={s.cached ? "var(--jade)" : "var(--jade-2)"}>{s.cached ? "cache" : s.engine}</Badge><div className="mono muted mt-1 truncate" title={s.query}>{s.query}</div></> : <span className="muted">—</span>}</td>
                       <td className="whitespace-nowrap text-xs">{n ? <Badge color="var(--success)">{n} fact{n > 1 ? "s" : ""}</Badge> : q.key === "negative" ? <Badge color="var(--success)">none found (good)</Badge> : <Badge color="var(--muted)">nothing found</Badge>}</td>
                     </tr>
                   );
@@ -151,7 +151,7 @@ export async function IntakeTab({ account }: { account: Account }) {
           {importEvents.length === 0 ? <Empty title="Not imported (added by hand or API)" /> : (
             <ul className="timeline">
               {importEvents.map((e) => (
-                <li key={e.id} className="tl-item" style={{ ["--tl" as string]: "#0D9488" }}>
+                <li key={e.id} className="tl-item" style={{ ["--tl" as string]: "var(--jade)" }}>
                   <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="secondary">{e.reason}</span><span className="mono muted text-xs">{date(e.createdAt)}</span></div>
                 </li>
               ))}

@@ -163,7 +163,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
                   <div className="rounded-xl p-3" style={{ background: "var(--surface-card-header)" }}><div className="micro">Stage</div><div className="mt-1"><Badge color={STAGE_INFO[j.stage].color}>{stageLabel(j.stage, j.followUpCount)}</Badge></div></div>
                   <div className="rounded-xl p-3" style={{ background: "var(--surface-card-header)" }}><div className="micro">Follow-ups</div><div className="display-num mt-1 text-xl tnum">{j.followUpCount}</div></div>
                   <div className="rounded-xl p-3" style={{ background: "var(--surface-card-header)" }}><div className="micro">Replies</div><div className="display-num mt-1 text-xl tnum">{j.replyCount}</div></div>
-                  <div className="rounded-xl p-3" style={{ background: "var(--surface-card-header)" }}><div className="micro">Eligible to call</div><div className="mt-1 text-sm font-semibold" style={{ color: call.ok ? "#059669" : "var(--text-secondary)" }} title={call.reason}>{call.ok ? "Yes" : "No"}</div><div className="muted text-[0.68rem]">{call.reason}</div></div>
+                  <div className="rounded-xl p-3" style={{ background: "var(--surface-card-header)" }}><div className="micro">Eligible to call</div><div className="mt-1 text-sm font-semibold" style={{ color: call.ok ? "var(--jade-2)" : "var(--text-secondary)" }} title={call.reason}>{call.ok ? "Yes" : "No"}</div><div className="muted text-[0.68rem]">{call.reason}</div></div>
                 </div>
                 <div className="grid gap-1 text-sm">
                   <div><span className="secondary">Last engagement:</span> <b style={{ color: "var(--text-primary)" }}>{j.lastEngagement ?? "—"}</b> {j.lastEngagementAt && <span className="muted">· {ago(j.lastEngagementAt)}</span>}</div>
@@ -218,7 +218,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
               {j.events.length === 0 ? <Empty title="No activity yet" /> : (
                 <ul className="timeline">
                   {j.events.map((e) => (
-                    <li key={e.id} className="tl-item" style={{ ["--tl" as string]: e.toStage ? STAGE_INFO[e.toStage].color : "#94A3B8" }}>
+                    <li key={e.id} className="tl-item" style={{ ["--tl" as string]: e.toStage ? STAGE_INFO[e.toStage].color : "var(--faint)" }}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="text-sm">
                           <b style={{ color: "var(--text-primary)" }}>{EVENT_LABEL[e.type] ?? e.type}</b>

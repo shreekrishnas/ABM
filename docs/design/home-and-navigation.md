@@ -1,14 +1,17 @@
-# Home and navigation redesign
+# App design system: every page, the left menu and Home
 
-Status: built, December 2026. This file is the single reference for how the app's frame (the left menu) and the Home page look and behave, and for maintenance mode.
+Status: built, December 2026. This file is the single reference for how the whole app looks and behaves: one set of design tokens and building blocks used by every page, the left menu, the Home page, the sign-in page, and maintenance mode. The previous design (teal and blue accents, glass panels, the dark sign-in page, the icon rail, tinted number tiles) has been removed, not layered over. Section 2 lists what went.
 
 | Piece | Where it lives |
 | --- | --- |
-| Left menu (every page) | `src/components/shell/Shell.tsx` |
-| Home page | `src/app/page.tsx` |
-| Home charts (sparkline, company flow, 30-day activity) | `src/components/home/hm3.tsx` |
-| Styles for both | `src/app/ab.css` (classes `ab-*` and `hm3-*`) |
-| Colour and size tokens | `src/app/design.css`, block "Redesign 2026-12" (`--ab-*`) |
+| Design tokens (colour, type, radius, shadow): the only place raw values are allowed | `src/app/design.css`, the first block, above `/* ── Type ── */` |
+| Building blocks used by every page (page header, cards, number tiles, buttons, fields, badges, chips, segmented controls, tables): one definition each | `src/app/design.css`, section "Building blocks" |
+| Page-specific layouts (they compose the building blocks and only use tokens) | `src/app/globals.css`, rest of `src/app/design.css` |
+| Left menu, Home, sign-in page | `src/app/ab.css` (classes `ab-*`, `hm3-*`, `lg-*`) |
+| Left menu component | `src/components/shell/Shell.tsx` |
+| Home page and its charts | `src/app/page.tsx`, `src/components/home/hm3.tsx` |
+| Sign-in page | `src/app/login/page.tsx`, `src/app/login/form.tsx` |
+| Logo and app icon | `src/components/brand/Logo.tsx`, `src/app/icon.svg`, `src/app/apple-icon.png` |
 | Maintenance mode | `src/lib/maintenance.ts`, `src/proxy.ts`, `src/app/layout.tsx`, `src/app/maintenance/page.tsx` |
 
 ---
@@ -26,33 +29,66 @@ Status: built, December 2026. This file is the single reference for how the app'
 
 | Token | Light | Use |
 | --- | --- | --- |
-| `--ab-bg` | `#F6F6F2` | Page background |
-| `--ab-surface` | `#FFFFFF` | Cards, menu popovers |
-| `--ab-sb` | `#FBFBF9` | Left menu |
-| `--ab-ink` / `-2` / `-3` | `#1D2420` / `#5B6560` / `#8F978F` | Text: primary, secondary, muted |
-| `--ab-jade` / `-2` / `-soft` | `#129C77` / `#0E8463` / `#E3F4EC` | Primary data colour, links, "good" change |
-| `--ab-mint`, `--ab-sage`, `--ab-sage-2` | `#7FD1B0`, `#CBEBDC`, `#A7DEC6` | Earlier funnel steps and stages |
-| `--ab-lilac` / `-soft` / `-ink` | `#8E7BEF` / `#EFEBFD` / `#5F4BC9` | Second series (emails), decisions, Super Admin |
-| `--ab-rose` / `-soft` / `-ink` | `#E36B93` / `#FCEAF0` / `#B9365F` | Problems: biggest drop, overdue, "bad" change |
+| `--canvas` | `#F6F6F2` | Page background |
+| `--surface` / `--surface-2` | `#FFFFFF` / `#FAFAF7` | Cards, popovers / table headers, row hover |
+| `--sidebar` | `#FBFBF9` | Left menu |
+| `--hover` / `--selected` | `#F1F2ED` / `#EAEBE5` | Hover and selected fills, chips |
+| `--border` / `--border-soft` / `--border-2` | `#E7E8E2` / `#F0F1EC` / `#D6D9D1` | Card edges / row lines / field and button edges |
+| `--text` / `--text-2` / `--muted` / `--faint` | `#1D2420` / `#5B6560` / `#6B746F` / `#8F978F` | Text: primary, body, labels, hints |
+| `--jade` / `--jade-2` / `--jade-3` / `--jade-soft` | `#129C77` / `#0E8463` / `#0B6F53` / `#E3F4EC` | Primary data colour; buttons and links (`--jade-2`); success; "good" change |
+| `--mint`, `--sage`, `--sage-2` | `#7FD1B0`, `#CBEBDC`, `#A7DEC6` | Earlier funnel steps, quiet fills |
+| `--lilac` / `--lilac-soft` / `--lilac-ink` | `#8E7BEF` / `#EFEBFD` / `#5F4BC9` | Information, second chart series, Super Admin |
+| `--rose` / `--rose-soft` / `--rose-ink` | `#E36B93` / `#FCEAF0` / `#B9365F` | Problems: danger, overdue, biggest drop, "bad" change |
+| `--olive` / `--olive-soft` / `--olive-ink` | `#A3A847` / `#F3F4DC` / `#62661A` | Caution (replaces amber and orange) |
 
-Rules: no orange, no blue, no dark fills in the light theme. Dark theme still works when a person switches it on; every `--ab-*` token has a dark value.
+Role names map onto these, so components say what they mean: `--accent` and `--pill` are jade, `--success` jade, `--info` lilac, `--warning` olive, `--danger` rose, `--chart-1..6` jade, lilac, rose, mint, olive, grey. Older names that pages still use (`--text-primary`, `--surface-card`, `--teal`, `--glass`, ...) are kept only as pointers to these values, so nothing can bring back an old colour.
+
+Rules: no orange, no blue, no teal, no dark fills or dark bands in the light theme. The dark theme still works when a person switches it on; every token has a dark value in the `:root[data-theme="dark"]` block.
 
 ### Type
 
-- Greeting: Instrument Serif, 44px (34px on phones).
-- Everything else: Geist. Card titles are 15px semibold, body text 13 to 14.5px, labels 12 to 12.5px.
-- Key numbers: 36px, tabular figures.
-- Font sizes come from `--ab-fs-*` tokens. The token check (`scripts/check-tokens.mjs`) fails the build on raw hex colours or px font sizes outside the token block.
+- Page titles on every page, the Home greeting and the sign-in headline: Instrument Serif, regular weight (page titles 36px, greeting 44px, 34px on phones).
+- Everything else: Geist. Card titles 15px semibold, body 13 to 14.5px, labels 12 to 12.5px. Small eyebrow above a page title: 12.5px jade.
+- Key numbers: 28px semibold in number tiles, 36px on Home, tabular figures.
+- Font sizes come from `--fs-*` tokens. The token check (`scripts/check-tokens.mjs`) fails the build on raw hex colours or px font sizes outside the token block. Its baseline is now 7 raw colours (the logo's fixed brand values), and it can only go down.
 
 ### Shape and spacing
 
-- Cards: 16px radius, 1px `--ab-line` border, very soft shadow. Hovering a clickable card lifts its border and shadow slightly.
-- Page padding 36px (16px on phones); grid gap 20px; 12 columns.
-- Chips: 22px tall, 7px radius, soft background with a darker text of the same hue.
+- Cards and number tiles: 16px radius, 1px `--border`, very soft shadow (`--shadow-card`). Hovering a clickable card darkens the border and lifts the shadow slightly. No tinted card backgrounds.
+- Buttons and fields: 10px radius, 36px tall (30px small). Chips: 22px tall, 7px radius. Badges: 22px, fully rounded.
+- Page padding 36px (16px on phones); grid gap 16 to 20px.
+
+### Building blocks (one definition each)
+
+| Block | Classes | Look |
+| --- | --- | --- |
+| Page header | `page-eyebrow`, `page-title` (`PageHeader` in `components/ui.tsx`), `k-ph*` (`components/kit/page-header.tsx`) | Jade eyebrow, serif title, grey description, actions on the right |
+| Card | `glass-card`, `glass-card-static`, `card-pad`, `card-title`, `card-sub` (`Card` in `components/ui.tsx`) | White, hairline border, 16px radius |
+| Number tile | `kpi` (`Kpi`), `k-stat` (`Stat` in the kit) | White card: label, 28px number, one-line note |
+| Buttons | `btn` + `btn-primary` / `btn-secondary` / `btn-ghost` / `btn-danger` / `btn-icon`, `btn-sm` | Jade, white bordered, plain, rose, square |
+| Fields | `field-label`, `glass-input`, `glass-select`, `glass-textarea` | White, `--border-2` edge, jade focus ring |
+| Badge / chip | `badge`, `chip` | Soft fill, darker text of the same hue |
+| Segmented control | `k-seg` | Grey track, white selected segment |
+| Tables | `table.data`, `dir-table`, `hm-table`, `k-table` | Sticky light header, soft row lines, light row hover; tables stack into cards on phones |
+| Avatars | `Avatar` in `components/ui.tsx` | Soft tint with coloured initials |
+
+## 2. What was removed
+
+Before this redesign the look was built up in passes, each overriding the one before (often with `!important`). That is gone:
+
+- **Old token sets:** three earlier `:root` colour blocks in `globals.css` and the old block in `design.css` (teal `#0D7480`, blue `#1D5FB8`, amber, navy). One token block remains.
+- **Unused styles:** about 1,100 rules for screens that no longer exist (the icon rail, the earlier Home dashboards, hero bands, old sidebars), found by checking every selector against the code.
+- **Overridden duplicates:** 320 declarations that were always overridden by a later copy of the same selector. Only the copy the browser actually used is kept.
+- **Competing building-block rules:** about 230 rules that restyled buttons, cards, titles, tables, inputs, badges and number tiles (for example `.page-title` had 10 competing rules). Each now has one definition.
+- **Glass and atmosphere:** all `backdrop-filter` blur, gradient buttons, the tinted page background, and the animated dark sign-in page.
+- **Dark-only overrides with fixed colours:** 49 rules; the dark theme now comes from the tokens.
+- **Hard-coded colours in components:** journey stages, field status, buying-group coverage, pipeline steps, emails and company pages now use tokens. Raw colours in the code went from 888 to 7.
+
+The left menu replaced the top bar's page tabs, search, Market signals icon and Super Admin switch; the top bar keeps the trail, theme, background jobs and notifications.
 
 ---
 
-## 2. Left menu (every page)
+## 3. Left menu (every page)
 
 The menu is modelled on Attio: a quiet, flat list with small grey section headings, compact 30px rows and counts on the right.
 
@@ -82,18 +118,18 @@ Behaviour:
 
 ---
 
-## 3. Home
+## 4. Home
 
 Order, top to bottom. Every card links to the records behind it.
 
-### 3.1 Top bar and greeting
+### 4.1 Top bar and greeting
 
 - Trail: `Client / Home`; on the right, background jobs, theme and notifications.
 - Greeting in serif ("Good morning, Priya"), then one line: "Monday 14 December. **14 things are** waiting for you." with a live dot and "checked just now".
 - Right side: Vega's core (Super Admins only) and **Export view** (the company flow as CSV).
 - The first-time "Get started" checklist appears under the greeting until it is finished or dismissed.
 
-### 3.2 Today: key numbers
+### 4.2 Today: key numbers
 
 Four separate cards, each with a label, the number, a 14-day trend line (hover shows the day's value) and one change badge against the 14 days before.
 
@@ -106,7 +142,7 @@ Four separate cards, each with a label, the number, a 14-day trend line (hover s
 
 When the 14 days before had nothing, the badge says "New". When there is no change, it says "Same".
 
-### 3.3 Start here
+### 4.3 Start here
 
 At most three rows, each a sentence with a coloured bar and a link:
 
@@ -116,7 +152,7 @@ At most three rows, each a sentence with a coloured bar and a link:
 
 If none apply, the card says "Nothing needs you right now."
 
-### 3.4 Pipeline
+### 4.4 Pipeline
 
 **Company flow** (8 columns wide). One continuous funnel, with soft ribbons between the steps: Imported → Qualified → Researched → Contactable → Contacted → Engaged → Handed to sales → Opportunity.
 
@@ -131,7 +167,7 @@ If none apply, the card says "Nothing needs you right now."
 - The five oldest items: kind, title, description and age (older than 3 days in rose). Each opens in the side panel.
 - Footer: "Oldest first" and "Open approvals".
 
-### 3.5 Activity
+### 4.5 Activity
 
 **Last 30 days** (8 columns).
 
@@ -156,7 +192,7 @@ If none apply, the card says "Nothing needs you right now."
 - Headline: this week's count, the 6-week average and the total.
 - Six horizontal bars, with the current week in jade and a dashed marker at the average.
 
-### 3.6 Companies
+### 4.6 Companies
 
 **Recently updated companies** (full width).
 
@@ -166,7 +202,7 @@ If none apply, the card says "Nothing needs you right now."
 
 **Get companies in.** Four tiles: Upload a CSV, Describe companies, Find lookalikes (only when extras are on) and Website visitors, plus "All ways in".
 
-### 3.7 Responsive
+### 4.7 Responsive
 
 | Width | Layout |
 | --- | --- |
@@ -179,7 +215,7 @@ Motion is limited to hover states, the live dot and the menu sliding in. All of 
 
 ---
 
-## 4. Maintenance mode ("Updates are being done")
+## 5. Maintenance mode ("Updates are being done")
 
 Use it while changes are being deployed, so people know something is going on and don't think the app is broken.
 
@@ -204,7 +240,7 @@ Where it is enforced:
 
 ---
 
-## 5. Checks
+## 6. Checks
 
 - `npx tsc --noEmit`: types.
 - `node scripts/gate.mjs`: the token check plus the rule tests. The build runs this.

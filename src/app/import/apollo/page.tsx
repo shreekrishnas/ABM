@@ -102,7 +102,7 @@ export default async function ApolloImportPage({ searchParams }: { searchParams:
         </form>
         <p className="muted mb-3 text-xs">
           {fresh.lastFetch ? <>Last fetched from Apollo {short(fresh.lastFetch)}, {fresh.lastFetch.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST · </> : <>Not fetched from Apollo yet · </>}
-          {fresh.newestVisit ? <>newest visit we have: <b className={stale ? "text-[var(--warning,#B45309)]" : undefined}>{short(fresh.newestVisit)}</b></> : "no dated visits yet"}
+          {fresh.newestVisit ? <>newest visit we have: <b className={stale ? "text-[var(--warning,var(--olive-ink))]" : undefined}>{short(fresh.newestVisit)}</b></> : "no dated visits yet"}
           {pullError && (!fresh.lastFetch || pullError.createdAt > fresh.lastFetch) && <><br /><b className="text-[var(--danger)]">{sup ? `The automatic pull failed ${short(pullError.createdAt)}:` : `Website visitors could not be updated on ${short(pullError.createdAt)}.`}</b>{sup ? ` ${pullError.reason}` : null}</>}
           {stale && <> · nothing newer has come in for over a week.</>}
         </p>

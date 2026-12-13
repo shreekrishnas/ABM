@@ -36,7 +36,7 @@ export const STAGE_STYLE: Record<BuyingStage, { color: string; label: string }> 
   CUSTOMER: { color: "var(--success)", label: "Customer" },
   WATCH: { color: "var(--warning)", label: "Watch" },
   DISQUALIFIED: { color: "var(--danger)", label: "Disqualified" },
-  RECYCLED: { color: "#0891B2", label: "Back in research" },
+  RECYCLED: { color: "var(--sage-2)", label: "Back in research" },
 };
 
 export function StageBadge({ stage }: { stage: BuyingStage }) {
@@ -56,12 +56,12 @@ export function TierBadge({ tier }: { tier: Tier | null }) {
 }
 
 export const FIELD_STATUS_STYLE: Record<FieldStatus, string> = {
-  verified: "#059669",
-  probable: "#0D9488",
-  conflicting: "#DC2626",
-  stale: "#B45309",
-  invalid: "#991B1B",
-  unknown: "#64748B",
+  verified: "var(--jade-2)",
+  probable: "var(--jade)",
+  conflicting: "var(--rose-ink)",
+  stale: "var(--olive-ink)",
+  invalid: "var(--rose-ink)",
+  unknown: "var(--muted)",
 };
 
 // Plain words (glossary on the company page): two confidence levels people act on, plus the exceptions.
@@ -72,7 +72,7 @@ export function FieldBadge({ status }: { status: FieldStatus | undefined | null 
   return <Badge color={FIELD_STATUS_STYLE[s]} dot title={s}>{FIELD_WORD[s]}</Badge>;
 }
 
-const AVATAR_PALETTE = ["#0D7480", "#0EA5E9", "#10B981", "#F59E0B", "#F472B6", "#3A7DC4", "#06B6D4", "#EF4444"];
+const AVATAR_PALETTE = ["var(--jade-2)", "var(--lilac-ink)", "var(--rose-ink)", "var(--olive-ink)", "var(--jade-3)", "var(--text-2)"];
 
 export function brandColor(id: string) {
   let hash = 0;
@@ -89,10 +89,10 @@ export function Avatar({ name, id, size = 36, round = false }: { name: string; i
   return (
     <span
       aria-hidden
-      className="inline-grid shrink-0 place-items-center font-bold text-white"
+      className="inline-grid shrink-0 place-items-center font-semibold"
       style={{
         width: size, height: size, fontSize: size * 0.36, borderRadius: round ? 9999 : size * 0.3,
-        background: `linear-gradient(135deg, ${c}, ${c}CC)`, boxShadow: `0 6px 16px ${c}44`,
+        color: c, background: `color-mix(in srgb, ${c} 13%, var(--surface))`,
       }}
     >
       {initials(name)}

@@ -9,7 +9,7 @@ import { DEFAULT_RESEARCH_WEIGHTS } from "@/lib/seller/fit";
 
 export const metadata = { title: "Seller profile" };
 
-const ROLE_COLOR = { decision_maker: "#0D7480", champion: "#0D9488", influencer: "#64748B", budget_owner: "#B45309" } as const;
+const ROLE_COLOR = { decision_maker: "var(--jade-2)", champion: "var(--jade)", influencer: "var(--muted)", budget_owner: "var(--olive-ink)" } as const;
 
 export default async function SellerPage() {
   await ensureSellerPacks();
@@ -72,7 +72,7 @@ export default async function SellerPage() {
               {sp.icp.industries.map((i) => (
                 <tr key={i.key}>
                   <td className="strong">{i.label}</td>
-                  <td><Badge color={i.tier === "primary" ? "#059669" : "#0EA5E9"}>{i.tier}</Badge></td>
+                  <td><Badge color={i.tier === "primary" ? "var(--jade-2)" : "var(--lilac)"}>{i.tier}</Badge></td>
                   <td className="text-xs">{i.useCases.map((u) => sp.useCases.find((x) => x.key === u)?.name).join(" · ")}</td>
                   <td className="muted text-xs">{i.match.slice(0, 5).join(", ")}</td>
                 </tr>
