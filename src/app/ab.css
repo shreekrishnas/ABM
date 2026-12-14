@@ -431,8 +431,24 @@
 .lg-trust { margin: 0; font-size: var(--fs-13); color: var(--muted); }
 
 /* Right: the form, on its own */
-.lg-main { display: grid; place-items: center; padding: 48px 40px; background: var(--surface); }
-.lg-card { width: 100%; max-width: 400px; }
+.lg-main { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; padding: 48px 40px;
+  background:
+    radial-gradient(60% 45% at 88% 8%, color-mix(in srgb, var(--mint) 30%, transparent) 0%, transparent 70%),
+    radial-gradient(55% 45% at 10% 96%, color-mix(in srgb, var(--sage) 70%, transparent) 0%, transparent 72%),
+    radial-gradient(40% 30% at 95% 92%, color-mix(in srgb, var(--olive-soft) 90%, transparent) 0%, transparent 70%),
+    var(--canvas); }
+.lg-main::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--jade-3) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--jade-3) 7%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(70% 60% at 50% 50%, var(--white) 0%, transparent 78%); -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, var(--white) 0%, transparent 78%); }
+.lg-main::after { content: ""; position: absolute; z-index: -1; pointer-events: none; width: 760px; height: 760px; right: -300px; top: -300px; border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, transparent 0 67px, color-mix(in srgb, var(--jade) 14%, transparent) 67px 68px);
+  mask-image: radial-gradient(circle at center, var(--white) 30%, transparent 70%); -webkit-mask-image: radial-gradient(circle at center, var(--white) 30%, transparent 70%); }
+.lg-main .lg-form { padding: 36px 34px 30px; border-radius: 22px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-soft); box-shadow: var(--shadow-pop); }
+.lg-card { width: 100%; max-width: 440px; }
 .lg-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 22px; border-radius: 12px; background: var(--jade-soft); color: var(--jade-2); }
 .lg-form h1, .lg-form h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: var(--fs-36); line-height: 1.08; color: var(--text); }
 .lg-sub { margin-top: 10px; font-size: var(--fs-14); line-height: 1.55; color: var(--text-2); }
@@ -455,6 +471,8 @@
   .lg-glimpse, .lg-trust, .lg-lede { display: none; }
   .lg-headline { font-size: 2.1rem; }
   .lg-main { place-items: start center; padding: 28px 20px 40px; }
+  .lg-main .lg-form { padding: 26px 20px 22px; }
+  .lg-main::after { display: none; }
 }
 
 /* ══ Shared design language (spec: docs/design/redesign/README.md §4) ═════════════════════
