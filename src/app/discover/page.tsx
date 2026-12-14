@@ -11,8 +11,9 @@ import { History, RefreshCw } from "lucide-react";
 import { ActionButton, ActionForm, SelectAll, SubmitButton } from "@/components/client";
 import { NeedsStrip } from "@/components/needs-strip";
 import { needs } from "@/lib/admin/needs";
-import { Card, Empty, PageHeader, ago, cx } from "@/components/ui";
-import { FamilyChip, IntentPill, SectionLabel, StatStrip, type IntentLevel } from "@/components/v2";
+import { Card, Empty, ago, cx } from "@/components/ui";
+import { Page, PageHead, Toolbar, ViewTabs } from "@/components/layout/frame";
+import { FamilyChip, IntentPill, SectionLabel, type IntentLevel } from "@/components/v2";
 import { addSuggestionAction, approveSuggestionsAction, dismissSuggestionAction, scanMarketAction } from "@/app/discover/actions";
 import { RecommendedToday } from "./recommended";
 import { JobNote } from "@/components/job-note";
@@ -40,11 +41,13 @@ const READY_WORD: Record<string, string> = { ready: "Ready to buy", emerging: "E
 // "Scan the market now" searches inside the request (time-budgeted to finish within this).
 export const maxDuration = 300;
 
-export default async function DiscoverPage({ searchParams }: { searchParams: Promise<{ status?: string; industry?: string; origin?: string; seed?: string }> }) {
+export default async function DiscoverPage({ searchParams }: { searchParams: Promise<{ status?: string; industry?: string; origin?: string; seed?: string; view?: string }> }) {
   await ensureSellerPacks();
   const sp = await searchParams;
   const need = await needs(["ai", "search"]);
-  const status = (STATUS as readonly string[]).includes(sp.status ?? "") ? sp.status! : "new";
+  // Three views: suggestions to decide on (default), the industry radar, and what was added from here.
+  const view = sp.view === "radar" ? "radar" : sp.view === "added" || sp.status === "added" ? "added" : "suggest";
+  const status = view === "added" ? "added" : (STATUS as readonly string[]).includes(sp.status ?? "") && sp.status !== "added" ? sp.status! : "new";
   const p = await activeSeller();
   const origin = (ORIGINS as readonly string[]).includes(sp.origin ?? "") ? sp.origin! : undefined;
   const scope = { sellerId: p.id, ...(origin ? { origin } : {}), ...(origin === "lookalike" && sp.seed ? { seed: sp.seed } : {}) };
@@ -63,32 +66,29 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const rising = trends.filter((t) => t.momentum === "rising");
   const under = trends.filter((t) => t.underCovered);
   const maxHeat = Math.max(1, ...trends.map((t) => t.heat));
-  const link = (q: Record<string, string | undefined>) => `/discover?${new URLSearchParams(Object.entries({ status, industry: sp.industry, origin, seed: origin === "lookalike" ? sp.seed : undefined, ...q }).filter(([, v]) => v) as [string, string][])}`;
+  const link = (q: Record<string, string | undefined>) => `/discover?${new URLSearchParams(Object.entries({ status: view === "added" ? undefined : status === "new" ? undefined : status, industry: sp.industry, origin, seed: origin === "lookalike" ? sp.seed : undefined, ...q }).filter(([, v]) => v) as [string, string][])}`;
+  const viewHref = (v: string) => `/discover${v === "suggest" ? "" : `?view=${v}`}`;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
+    <Page className="ms2">
+      <PageHead
         eyebrow="Prospecting"
         title="Market signals"
-        sub={<>The AI watches the market for buying events that fit your Account Brain and suggests companies you don&apos;t have yet. {lastScan ? `Last scan ${ago(lastScan.createdAt)}.` : "No scan yet."} Approving starts research only; emails still need your approval.</>}
+        sub={<>{lastScan ? <>Last scan {ago(lastScan.createdAt)}</> : "No scan yet"} · <span className="tnum">{count("new")}</span> suggested · <span className="tnum">{rising.length}</span> rising {rising.length === 1 ? "industry" : "industries"}{under.length ? <> · <span className="tnum">{under.length}</span> under-covered</> : null}. Approving starts research only; emails still need your approval.</>}
         actions={<ActionButton action={scanMarketAction} className="btn btn-primary" disabled={!need.ok} title={need.blocker ?? undefined}><Globe size={16} /> Scan the market now</ActionButton>}
       />
       <NeedsStrip list={need.list} />
       <JobNote sellerId={p.id} kinds={["scan_market", "daily_run"]} />
-      <RecommendedToday p={p} live={p.id === "test" || (await (await import("@/lib/admin/research-clients")).researchAllowed(p.id))} />
-      <details className="lk-more"><summary>How suggestions are chosen</summary>
-        <p className="muted mt-2 text-sm">A company is suggested only if it matches who you target in the Account Brain and has at least {MIN_INDEPENDENT_EVENTS} independent signals; many reports of the same announcement count once. Every weekday morning the daily run scans the news, reads careers job lists and re-checks your top accounts, then ranks the best into Recommended today (set the sources in the Account Brain → Daily prospecting).</p>
-      </details>
+      <Toolbar sticky={false} views={<ViewTabs items={[
+        { key: "suggest", label: "Suggestions", n: count("new"), href: viewHref("suggest"), on: view === "suggest" },
+        { key: "radar", label: "Industry radar", n: rising.length, href: viewHref("radar"), on: view === "radar", title: "Rising industries" },
+        { key: "added", label: "Added from here", n: count("added"), href: viewHref("added"), on: view === "added" },
+      ]} />}>
+        <Link href="/import" className="btn btn-ghost btn-sm">Other ways in ›</Link>
+      </Toolbar>
+      {view === "suggest" && <RecommendedToday p={p} live={p.id === "test" || (await (await import("@/lib/admin/research-clients")).researchAllowed(p.id))} />}
 
-      <StatStrip
-        items={[
-          { label: "Suggested companies", value: count("new"), meta: count("new") ? undefined : lastScan ? "none waiting" : "scan the market to fill this" },
-          { label: "Rising industries", value: rising.length, meta: rising.slice(0, 2).map((t) => t.label.split(/[ ,&/]/)[0]).join(", ") || (lastScan ? "none rising this month" : "appears after a scan") },
-          { label: "Under-covered", value: under.length, meta: under.length ? "rising, few companies held" : "rising industries where you hold few companies" },
-          { label: "Added from here", value: count("added"), meta: count("added") ? undefined : "approved suggestions land here" },
-        ]}
-      />
-
+      {view === "radar" && (
       <Card title={<span className="inline-flex items-center gap-2"><Radar size={18} /> Industry radar</span>} sub="Buying events in the last 30 days against the 60 days before, plus what's happening in your own accounts">
         {trends.every((t) => t.momentum === "quiet" && !t.internalTriggers) ? (
           <Empty icon={<Radar size={22} />} title="No market data yet" sub="Run a scan to see which industries are heating up." />
@@ -129,9 +129,11 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           </div>
         )}
       </Card>
+      )}
 
+      {view !== "radar" && (
       <section>
-        <SectionLabel count={shown.length}>{sp.industry ? `Companies · ${bucketLabel(sp.industry)}` : "Companies to look at"}</SectionLabel>
+        <SectionLabel count={shown.length}>{sp.industry ? `Companies · ${bucketLabel(sp.industry)}` : view === "added" ? "Approved from here" : "Companies to look at"}</SectionLabel>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <Link href={link({ origin: undefined, seed: undefined })} className={cx("chip", !origin && "chip-active")} style={!origin ? { ["--c" as string]: "var(--accent-section)" } : undefined}>All sources</Link>
           {ORIGINS.map((o) => (
@@ -140,16 +142,15 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             </Link>
           ))}
           {origin === "lookalike" && sp.seed && <Link href={link({ seed: undefined })} className="chip"><X size={12} /> like {sp.seed}</Link>}
-          <Link href="/import" className="ml-auto text-xs font-semibold" style={{ color: "var(--accent-indigo)" }}>Find more →</Link>
         </div>
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {STATUS.map((s) => (
+        {view === "suggest" && <div className="mb-4 flex flex-wrap items-center gap-2">
+          {STATUS.filter((s) => s !== "added").map((s) => (
             <Link key={s} href={link({ status: s })} className={cx("chip", s === status && "chip-active")} style={s === status ? { ["--c" as string]: "var(--accent-section)" } : undefined}>
               {STATUS_WORD[s]} <span className="tnum">{count(s)}</span>
             </Link>
           ))}
           {sp.industry && <Link href={link({ industry: undefined })} className="chip"><X size={12} /> {bucketLabel(sp.industry)}</Link>}
-        </div>
+        </div>}
         {visitOnlyHidden > 0 && (
           <p className="muted mb-3 text-xs">{visitOnlyHidden} compan{visitOnlyHidden === 1 ? "y" : "ies"} only visited your website, with no other signal yet, so {visitOnlyHidden === 1 ? "it isn't" : "they aren't"} suggested here. {visitOnlyHidden === 1 ? "It appears" : "They appear"} once a second source agrees. <Link href="/import/apollo" style={{ color: "var(--accent-indigo)" }}>See website visitors</Link></p>
         )}
@@ -237,7 +238,13 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           </div>
           </ActionForm>
         )}
+        {view === "suggest" && (
+          <details className="lk-more mt-4"><summary>How suggestions are chosen</summary>
+            <p className="muted mt-2 text-sm">A company is suggested only if it matches who you target in the Account Brain and has at least {MIN_INDEPENDENT_EVENTS} independent signals; many reports of the same announcement count once. Every weekday morning the daily run scans the news, reads careers job lists and re-checks your top accounts, then ranks the best into Recommended today (set the sources in the Account Brain → Daily prospecting).</p>
+          </details>
+        )}
       </section>
-    </div>
+      )}
+    </Page>
   );
 }

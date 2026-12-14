@@ -5,6 +5,7 @@ import { switchClientAction } from "../login/actions";
 import { EmptyState } from "@/components/kit";
 import { AccountLogo } from "@/components/account-logo";
 import { AccountSearch } from "./search";
+import { ago } from "@/components/ui";
 
 export const metadata = { title: "Clients" };
 
@@ -36,6 +37,22 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       {cards.length === 0 ? (
         <EmptyState icon={<Building2 size={20} />} title="No clients yet" text="No client is assigned to you yet." />
       ) : (
+        cards.length >= 5 ? (
+          // Many clients: a table to scan and compare (cards stop working past a handful).
+          <AccountSearch total={cards.length} rows head={<div className="ac-th" aria-hidden><span>Client</span><span>Companies</span><span>Waiting</span><span>Last activity</span><span /></div>}>
+            {cards.map((c) => (
+              <li key={c.id} className={`ac-row${active === c.id ? " on" : ""}`} data-name={c.name.toLowerCase()}>
+                <span className="ac-rn"><AccountLogo name={c.name} url={c.logoUrl} className="ac-av sm" /><span className="min-w-0"><b>{c.name}</b>{active === c.id && <span className="ac-badge">Open now</span>}</span></span>
+                <span className="tnum" data-l="Companies">{c.companies.toLocaleString()}</span>
+                <span className="tnum" data-l="Waiting">{c.toApprove + c.decisions ? <b className="ac-wait">{(c.toApprove + c.decisions).toLocaleString()}</b> : 0}</span>
+                <span className="muted" data-l="Last activity">{c.lastActivity ? ago(c.lastActivity) : "—"}</span>
+                <form action={switchClientAction.bind(null, c.id, "/")}>
+                  <button type="submit" className="btn btn-secondary btn-sm">{active === c.id ? "Go to dashboard" : "Open client"} <ArrowRight size={14} /></button>
+                </form>
+              </li>
+            ))}
+          </AccountSearch>
+        ) : (
         <AccountSearch total={cards.length}>
           {cards.map((c) => (
             <li key={c.id} className={`ac-card${active === c.id ? " on" : ""}`} data-name={c.name.toLowerCase()}>
@@ -46,15 +63,17 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   {active === c.id && <span className="ac-badge">Open now</span>}
                 </div>
               </div>
+              <p className="ac-stats"><span><b className="tnum">{c.companies.toLocaleString()}</b> companies</span><span><b className="tnum">{(c.toApprove + c.decisions).toLocaleString()}</b> waiting</span>{c.lastActivity && <span>active {ago(c.lastActivity)}</span>}</p>
               <p className="ac-desc">{c.description ?? "No description yet. Add one in the Account Brain."}</p>
               <div className="ac-foot">
-                                <form action={switchClientAction.bind(null, c.id, "/")}>
+                <form action={switchClientAction.bind(null, c.id, "/")}>
                   <button type="submit" className="btn btn-primary btn-sm">{active === c.id ? "Go to dashboard" : "Open client"} <ArrowRight size={14} /></button>
                 </form>
               </div>
             </li>
           ))}
         </AccountSearch>
+        )
       )}
     </div>
   );

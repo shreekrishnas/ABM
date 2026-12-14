@@ -84,7 +84,7 @@ export async function emailReadiness(clientId: string): Promise<EmailReadiness> 
     {
       key: "sequence", label: "An email sequence", blocking: true, ok: sequences > 0,
       detail: sequences ? undefined : "Companies are enrolled in a sequence before any email is drafted",
-      fix: "Add an email sequence", href: "/settings#scoring",
+      fix: "Add an email sequence", href: "/settings?s=scoring",
     },
     {
       key: "approval", label: "Approval rule", blocking: false, ok: true,

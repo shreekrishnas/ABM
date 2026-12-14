@@ -1,4 +1,6 @@
-import { PageHeader, ago } from "@/components/ui";
+import { Fragment } from "react";
+import { ago } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
 import { integrations, type IntegrationState } from "@/lib/admin/integrations";
 import { INTEGRATION_KEYS, integrationKeyStates } from "@/lib/integration-keys";
 import { aiPause } from "@/lib/admin/ai-pause";
@@ -21,6 +23,24 @@ const STATE: Record<IntegrationState, { word: string; cls: string }> = {
 // Which card each key set belongs to (the visitor sync follows Apollo's key and switch).
 const CARD_KEYS: Record<string, string> = { openrouter: "openrouter", search: "search", apollo: "apollo", email: "email" };
 
+// Grouped by what they are for; what stops working when each is off, in plain words.
+const GROUPS: { label: string; keys: string[] }[] = [
+  { label: "Email", keys: ["email"] },
+  { label: "Data & research", keys: ["openrouter", "search", "apollo", "visitors-sync"] },
+  { label: "Website", keys: ["tracking"] },
+  { label: "CRM & alerts", keys: ["hubspot", "slack"] },
+];
+const IF_OFF: Record<string, string> = {
+  email: "Approved emails can't be sent.",
+  openrouter: "No research, scoring or drafts.",
+  search: "Research can't find news or company pages.",
+  apollo: "No contact lookup or website visitors.",
+  "visitors-sync": "Website visitors stop updating.",
+  tracking: "Visits to your site aren't recorded.",
+  hubspot: "Nothing syncs with the CRM.",
+  slack: "No alerts when something stops.",
+};
+
 /** Every connection in one place: a switch to turn it on or off, and its keys typed in place. */
 export default async function IntegrationsPage() {
   const [list, keys, paused, me] = await Promise.all([integrations(), integrationKeyStates(), aiPause(), getMe()]);
@@ -28,22 +48,20 @@ export default async function IntegrationsPage() {
   if (!me?.superAdmin) notFound();
   const canEdit = Boolean(me?.fullSuperAdmin);
   const live = list.filter((i) => i.state === "connected").length;
-  return (
-    <div className="page-enter">
-      <PageHeader eyebrow="Admin" title="Integrations" sub={`${live} of ${list.length} on. ${canEdit ? "Switch each one on or off; when a key is needed, type it in and it is saved encrypted." : "Read only for your access."}`} />
-      <div className="ig-grid">
-        {list.map((i) => {
-          const spec = INTEGRATION_KEYS.find((s) => s.key === CARD_KEYS[i.key]);
-          const k = spec ? keys.get(spec.key) : undefined;
-          // A switch only where there is something to switch: OpenRouter follows the AI pause; the others their own setting.
-          const on = !spec || !k ? null : spec.key === "openrouter" ? k.ready && !paused : k.ready && k.enabled;
-          const state: IntegrationState = k && !k.ready && i.state !== "sample" ? "setup" : spec && k && k.ready && !k.enabled && spec.key !== "openrouter" ? "off" : spec?.key === "search" && on && !keys.get("openrouter")?.ready ? "paused" : i.state;
-          // Web search reads pages with the AI: on, but waiting, until OpenRouter has its key.
-          const waitsForAi = spec?.key === "search" && on && !keys.get("openrouter")?.ready;
-          const technical = /[A-Z]{3,}_[A-Z_]+/.test(i.detail);
-          let detail = spec && k && !k.ready ? "Add the key to switch this on." : technical ? (i.key === "visitors-sync" ? "Follows Apollo: works once Apollo has its key and is on." : "") : i.detail;
-          if (waitsForAi) detail = "Also needs the OpenRouter key: the AI reads the pages search finds.";
-          return (
+  const cards = list.map((i) => {
+    const spec = INTEGRATION_KEYS.find((s) => s.key === CARD_KEYS[i.key]);
+    const k = spec ? keys.get(spec.key) : undefined;
+    // A switch only where there is something to switch: OpenRouter follows the AI pause; the others their own setting.
+    const on = !spec || !k ? null : spec.key === "openrouter" ? k.ready && !paused : k.ready && k.enabled;
+    const state: IntegrationState = k && !k.ready && i.state !== "sample" ? "setup" : spec && k && k.ready && !k.enabled && spec.key !== "openrouter" ? "off" : spec?.key === "search" && on && !keys.get("openrouter")?.ready ? "paused" : i.state;
+    // Web search reads pages with the AI: on, but waiting, until OpenRouter has its key.
+    const waitsForAi = spec?.key === "search" && on && !keys.get("openrouter")?.ready;
+    const technical = /[A-Z]{3,}_[A-Z_]+/.test(i.detail);
+    let detail = spec && k && !k.ready ? "Add the key to switch this on." : technical ? (i.key === "visitors-sync" ? "Follows Apollo: works once Apollo has its key and is on." : "") : i.detail;
+    if (waitsForAi) detail = "Also needs the OpenRouter key: the AI reads the pages search finds.";
+    const bad = state !== "connected" && state !== "sample" && i.state !== "planned";
+    if (bad && IF_OFF[i.key]) detail = `${IF_OFF[i.key]} ${detail}`.trim();
+    return { key: i.key, bad, el: (
             <IntegrationCard
               key={i.key}
               id={spec?.key ?? i.key}
@@ -60,9 +78,25 @@ export default async function IntegrationsPage() {
               anyOf={spec?.anyOf}
               canEdit={canEdit}
             />
-          );
-        })}
+    ) };
+  });
+  const seen = new Set(GROUPS.flatMap((g) => g.keys));
+  const groups = [...GROUPS, { label: "Other", keys: list.map((i) => i.key).filter((k) => !seen.has(k)) }]
+    .map((g) => ({ label: g.label, items: cards.filter((c) => g.keys.includes(c.key)).sort((x, y) => Number(y.bad) - Number(x.bad)) }))
+    .filter((g) => g.items.length)
+    .sort((x, y) => Number(y.items.some((c) => c.bad)) - Number(x.items.some((c) => c.bad)));
+  const attention = cards.filter((c) => c.bad).length;
+  return (
+    <Page className="ig2">
+      <PageHead eyebrow="Admin" title="Integrations" sub={`${live} of ${list.length} on${attention ? ` · ${attention} need${attention === 1 ? "s" : ""} attention` : ""}. ${canEdit ? "Switch each one on or off; when a key is needed, type it in and it is saved encrypted." : "Read only for your access."}`} />
+      <div className="ig2-groups">
+      {groups.map((g) => (
+        <section key={g.label} className={g.items.length > 1 ? "ig2-grp wide" : "ig2-grp"} aria-label={g.label}>
+          <h2 className="ig2-h">{g.label}{g.items.some((c) => c.bad) && <span className="ig2-att">Needs attention</span>}</h2>
+          <div className="ig-grid">{g.items.map((c) => <Fragment key={c.key}>{c.el}</Fragment>)}</div>
+        </section>
+      ))}
       </div>
-    </div>
+    </Page>
   );
 }

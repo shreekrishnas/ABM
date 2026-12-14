@@ -1,68 +1,116 @@
 import Link from "next/link";
-import { Card, ago } from "@/components/ui";
+import { ArrowRight } from "lucide-react";
+import { ago } from "@/components/ui";
 import { db } from "@/lib/db";
 import { ensureSellerPacks } from "@/lib/seller";
 import { activeSellerId } from "@/lib/scope";
 import { IMPORT_PAGES } from "@/lib/nav";
-import { Hub } from "@/components/hub";
+import { EmptyNote, Page, PageHead } from "@/components/layout/frame";
 
 export const metadata = { title: "All ways in" };
 
-const TEXT: Record<string, string> = {
-  "/import/upload": "Your own list of companies and people. See what each column needs, map your columns, preview what will be used, then import.",
-  "/import/describe": "Describe the companies you want in plain words. The AI drafts criteria for you to check, searches the web, researches each company it finds against your criteria, and lists them for approval.",
-  "/import/lookalikes": "Enter a customer's website. The AI finds companies with the same business model and operations, researches each one and scores fit and readiness; you approve which ones to keep.",
-  "/import/apollo": "Companies visiting your website, identified by Apollo. Find the right people at them, download them as Excel or add them to the pipeline.",
+/** When to use each way in: the situation you are in, then what happens. */
+const WHEN: Record<string, { when: string; what: string; go: string }> = {
+  "/import/upload": { when: "You have a list of names or websites", what: "Map your columns, preview, import. Re-uploads update records and never duplicate them.", go: "Upload" },
+  "/import/describe": { when: "You know the profile, not the names", what: "Describe the companies in plain words. Criteria are drafted for you to check, then matches wait for your approval.", go: "Describe" },
+  "/import/lookalikes": { when: "You have a best customer", what: "Enter one website. Companies with the same business model are found and scored, and wait for your approval.", go: "Find" },
+  "/import/apollo": { when: "Companies are already looking at you", what: "Companies visiting your website. Find the right people, then add the ones you want to the pipeline.", go: "Open" },
 };
 
-/** Import data: four ways in, each its own layer. Found companies wait for approval before research. */
+type Stats = Partial<Record<"accountsCreated" | "accountsUpdated" | "accountsUnchanged" | "contactsCreated" | "contactsUpdated" | "contactsUnchanged", number>>;
+
+/** Prospecting hub: choose a way in by situation, see what is waiting, and what each import led to. */
 export default async function ImportHub() {
   await ensureSellerPacks();
   const sid = await activeSellerId();
   const apollo = (await (await import("@/lib/admin/needs")).needs(["apollo"])).ok;
-  const [batches, searched, lookalikes, visitors] = await Promise.all([
-    db.importBatch.count(),
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const [searched, lookalikes, visitors, market, added30, batches] = await Promise.all([
     db.prospectSuggestion.count({ where: { sellerId: sid, origin: "discovery", status: "new" } }),
     db.prospectSuggestion.count({ where: { sellerId: sid, origin: "lookalike", status: "new" } }),
     db.prospectSuggestion.count({ where: { sellerId: sid, origin: "website_visitor", status: "new" } }),
+    db.prospectSuggestion.count({ where: { sellerId: sid, origin: { notIn: ["discovery", "lookalike", "website_visitor"] }, status: "new" } }),
+    db.account.count({ where: { createdAt: { gte: since }, mergedIntoId: null } }),
+    db.importBatch.findMany({ orderBy: { createdAt: "desc" }, take: 25, include: { campaign: { select: { name: true } }, sender: { select: { name: true } } } }),
   ]);
-  const meta: Record<string, [string, boolean]> = {
-    "/import/upload": [batches ? `${batches} file${batches === 1 ? "" : "s"} imported` : "CSV or Excel", false],
-    "/import/describe": [searched ? `${searched} waiting for approval` : "From a description", searched > 0],
-    "/import/lookalikes": [lookalikes ? `${lookalikes} waiting for approval` : "From one website", lookalikes > 0],
-    "/import/apollo": [!apollo ? "Apollo is off" : visitors ? `${visitors} waiting for approval` : "Website visitors", visitors > 0],
-  };
   const extras = await (await import("@/lib/extras")).showExtras();
-  const recentBatches = await db.importBatch.findMany({ orderBy: { createdAt: "desc" }, take: 5, select: { id: true, filename: true, source: true, status: true, accepted: true, rejected: true, createdAt: true } });
-  const market = await db.prospectSuggestion.count({ where: { sellerId: sid, origin: { notIn: ["discovery", "lookalike", "website_visitor"] }, status: "new" } });
-  const waiting = [
-    { label: "From a description", n: searched, href: "/import/describe" },
-    { label: "Lookalikes", n: lookalikes, href: "/import/lookalikes" },
-    { label: "Website visitors", n: visitors, href: "/import/apollo" },
-    { label: "Market signals", n: market, href: "/discover" },
-  ].filter((w) => w.n > 0);
+  const waitingOf: Record<string, number> = { "/import/describe": searched, "/import/lookalikes": lookalikes, "/import/apollo": visitors };
+  const waiting = searched + lookalikes + visitors + market;
+  const firstWaiting = [["/import/describe", searched], ["/import/lookalikes", lookalikes], ["/import/apollo", visitors], ["/discover", market]].find(([, n]) => Number(n) > 0)?.[0] as string | undefined;
+  const ways = IMPORT_PAGES.filter((p) => extras || !p.extra);
+
   return (
-    <Hub
-      eyebrow="Prospecting"
-      title="How do you want to bring companies in?"
-      sub="Every way in ends at the same place: companies you approve are researched, scored and drafted for automatically."
-      // A page added to the Import menu without its own text still renders (from its menu blurb).
-      cards={IMPORT_PAGES.filter((p) => extras || !p.extra).map((p) => ({ href: p.href, icon: p.icon, title: p.label, text: TEXT[p.href] ?? p.blurb, meta: meta[p.href]?.[0] ?? p.blurb, alert: meta[p.href]?.[1] ?? false }))}
-    >
-      <div className="ih-grid">
-        <Card title="Recent imports" sub="The last files and lists brought in" pad={false}>
-          {recentBatches.length === 0 ? <p className="muted so-pad text-sm">Nothing imported yet. Upload a CSV to start.</p> : (
-            <ul className="ih-list">{recentBatches.map((b) => (
-              <li key={b.id}><span className="min-w-0"><b>{b.filename}</b><small>{b.source === "csv" ? "CSV" : b.source} · {ago(b.createdAt)}</small></span><span className="tnum">{b.accepted} added{b.rejected ? ` · ${b.rejected} skipped` : ""}</span><span className={`ih-st ${b.status}`}>{b.status === "done" ? "Done" : b.status === "failed" ? "Failed" : "Working"}</span></li>
-            ))}</ul>
+    <Page className="ih2">
+      <PageHead
+        eyebrow="Prospecting"
+        title="Bring companies in"
+        sub={
+          <>
+            <span className="tnum">{added30.toLocaleString()}</span> {added30 === 1 ? "company" : "companies"} added in the last 30 days
+            {waiting > 0 && firstWaiting && <> · <Link href={firstWaiting} className="vz-link"><span className="tnum">{waiting}</span> waiting for your approval ›</Link></>}
+          </>
+        }
+      />
+
+      <section className="ih2-ways" aria-label="Ways in">
+        {ways.map((p) => {
+          const w = WHEN[p.href] ?? { when: p.label, what: p.blurb, go: "Open" };
+          const n = waitingOf[p.href] ?? 0;
+          const Icon = p.icon;
+          const off = p.href === "/import/apollo" && !apollo;
+          return (
+            <Link key={p.href} href={p.href} className="ih2-way">
+              <span className="ih2-ic" aria-hidden><Icon size={18} /></span>
+              <span className="ih2-name"><b>{p.label}</b><small>{w.when}</small></span>
+              <span className="ih2-what">{w.what}</span>
+              <span className="ih2-st">
+                {off ? <span className="ih2-tag">Not connected</span> : n > 0 ? <span className="ih2-tag on"><span className="tnum">{n}</span> to approve</span> : null}
+              </span>
+              <span className="ih2-go">{w.go} <ArrowRight size={14} aria-hidden /></span>
+            </Link>
+          );
+        })}
+      </section>
+
+      <section aria-labelledby="ih2-recent" id="history">
+        <div className="ih2-sh">
+          <h2 id="ih2-recent" className="ih2-h">Recent imports</h2>
+          <span className="muted text-sm">What each file added and updated</span>
+        </div>
+        <div className="pf-table">
+          {batches.length === 0 ? (
+            <EmptyNote title="Nothing imported yet" text="Upload a file to bring in your first companies." action={<Link href="/import/upload" className="btn btn-primary btn-sm">Upload a file</Link>} />
+          ) : (
+            <div className="table-scroll">
+              <table className="data ih2-t">
+                <thead>
+                  <tr><th>File</th><th>Campaign · sender</th><th className="num">Rows</th><th className="num">Companies new</th><th className="num">Updated</th><th className="num">Unchanged</th><th className="num">People new</th><th className="num">Rejected</th><th>Status</th><th>When</th></tr>
+                </thead>
+                <tbody>
+                  {batches.map((b) => {
+                    const s = b.stats as Stats;
+                    const errs = (b.errors as { row: number; error: string }[] | null) ?? [];
+                    return (
+                      <tr key={b.id}>
+                        <td className="strong"><span className="ih2-file" title={b.filename}>{b.filename}</span>{b.source !== "csv" && <small className="muted"> · {b.source}</small>}</td>
+                        <td className="text-xs">{b.campaign?.name ?? "—"}{b.sender?.name && <div className="muted">{b.sender.name}</div>}</td>
+                        <td className="num tnum">{b.rows}</td>
+                        <td className="num tnum">{s.accountsCreated ?? 0}</td>
+                        <td className="num tnum">{s.accountsUpdated ?? 0}</td>
+                        <td className="num tnum muted">{s.accountsUnchanged ?? 0}</td>
+                        <td className="num tnum">{s.contactsCreated ?? 0}</td>
+                        <td className="num tnum" title={errs.slice(0, 10).map((e) => `Row ${e.row}: ${e.error}`).join("\n") || undefined}>{b.rejected ? <span className="ih2-bad">{b.rejected}</span> : 0}</td>
+                        <td><span className={`ih-st ${b.status}`}>{b.status === "done" ? "Done" : b.status === "failed" ? "Failed" : b.status === "processing" ? `Researching ${b.processed}/${b.toProcess}` : "Uploading"}</span></td>
+                        <td className="muted whitespace-nowrap text-xs">{ago(b.createdAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
-        </Card>
-        <Card title="Waiting for you" sub="Companies found for you that need a yes or no before research starts" pad={false}>
-          {waiting.length === 0 ? <p className="muted so-pad text-sm">Nothing waiting. Found companies appear here for your approval.</p> : (
-            <ul className="ih-list">{waiting.map((w) => <li key={w.href}><Link href={w.href} className="min-w-0"><b>{w.label}</b></Link><span className="tnum">{w.n} to approve</span><Link href={w.href} className="vz-link">Review ›</Link></li>)}</ul>
-          )}
-        </Card>
-      </div>
-    </Hub>
+        </div>
+      </section>
+    </Page>
   );
 }
