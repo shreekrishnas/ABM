@@ -1,52 +1,93 @@
 import Link from "next/link";
-import { Brain, DollarSign, Plug, SlidersHorizontal, Users, Activity } from "lucide-react";
+import { Activity, Brain, ClipboardCheck, DollarSign, Library, Mail, Megaphone, Plug, Send, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
-import { PageHeader } from "@/components/ui";
 import { aiPause } from "@/lib/admin/ai-pause";
 import { integrations } from "@/lib/admin/integrations";
+import { activeSellerState } from "@/lib/scope";
+import { emailReadiness } from "@/lib/email/readiness";
+import { ensureSellerPacks } from "@/lib/seller";
+import { ago } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
+import type { Icon } from "@/lib/nav";
 
 export const metadata = { title: "Admin overview" };
 export const dynamic = "force-dynamic";
 
-/** Admin: every workspace setting in one place. */
+type Row = { key: string; href: string; icon: Icon; title: string; status: string; ok: boolean; sa?: boolean; info?: boolean };
+
+const AUTONOMY: Record<string, string> = { review_all: "A person approves every email", auto_t3: "Broad-priority emails that pass every check go out", auto_all: "Emails that pass every check go out" };
+
+/** Admin: workspace setup as a checklist with live status. Rows that need attention come first. */
 export default async function AdminHome() {
+  await ensureSellerPacks();
   const me = await getMe();
   const sup = Boolean(me?.superAdmin);
   const full = Boolean(me?.fullSuperAdmin);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  const [list, paused, users, clients, spend, queued] = await Promise.all([
+  const brain = await activeSellerState();
+  const [list, paused, users, clients, spend, queued, campaigns, senders, docs, brainEdit, er] = await Promise.all([
     integrations(),
     aiPause(),
     db.user.count({ where: { status: "active" } }),
     db.client.count(),
     db.ledgerEntry.aggregate({ where: { createdAt: { gte: monthStart } }, _sum: { amountMicros: true } }),
     db.account.count({ where: { pipelineStatus: "queued", mergedIntoId: null } }),
+    db.campaign.count({ where: { active: true } }),
+    db.senderProfile.count({ where: { active: true } }),
+    db.knowledgeDoc.count({ where: { sellerId: brain.id } }),
+    db.sellerPackRevision.findFirst({ where: { sellerId: brain.id }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }).catch(() => null),
+    emailReadiness(brain.id),
   ]);
-  const live = list.filter((i) => i.state === "connected").length;
-  const offNames = list.filter((i) => i.state === "setup" || i.state === "off").map((i) => i.name.replace(" (AI)", ""));
-  const { integrationKeyStates } = await import("@/lib/integration-keys");
-  const keysSaved = [...(await integrationKeyStates()).values()].flatMap((k) => k.fields).filter((f) => f.source === "app").length;
+  const used = list.filter((i) => i.state !== "planned");
+  // Sample mode (test copies) runs on stand-in services: on, as far as setup goes.
+  const isOn = (st: string) => st === "connected" || st === "sample";
+  const live = used.filter((i) => isOn(i.state)).length;
+  const off = used.filter((i) => !isOn(i.state)).map((i) => i.name.replace(" (AI)", ""));
   const usd = (spend._sum.amountMicros ?? 0) / 1_000_000;
-  const tiles = [
-    { href: "/admin/integrations", icon: Plug, title: "Integrations", text: `${live} of ${list.length} on${offNames.length ? ` · off: ${offNames.slice(0, 3).join(", ")}${offNames.length > 3 ? "…" : ""}` : ""}${keysSaved ? ` · ${keysSaved} key${keysSaved === 1 ? "" : "s"} saved` : ""}`, show: sup },
-    { href: "/brain", icon: Brain, title: "Account Brain", text: "What the client sells, to whom, and how to talk about it", show: true },
-    { href: "/settings", icon: SlidersHorizontal, title: "Settings", text: "Campaigns, senders, who you target, approval", show: true },
-    { href: "/team", icon: Users, title: "Team & Access", text: `${users} people · ${clients} client${clients === 1 ? "" : "s"}`, show: sup },
-    { href: "/team?tab=system", icon: Activity, title: "System health", text: `${paused ? "AI paused" : "AI on"} · ${queued} compan${queued === 1 ? "y" : "ies"} in the queue`, show: full },
-    { href: "/team?tab=system", icon: DollarSign, title: "Usage & spend", text: `$${usd.toFixed(2)} recorded this month`, show: full },
-  ].filter((t) => t.show);
+
+  const rows: Row[] = [
+    { key: "brain", href: "/brain", icon: Brain, title: "Account Brain", ok: brain.ready, status: brain.ready ? `Complete${brainEdit?.createdAt ? ` · edited ${ago(brainEdit.createdAt)}` : ""}` : "Not finished: research, scoring and drafting wait for it" },
+    { key: "email", href: "/settings?s=email-readiness", icon: Mail, title: "Email readiness", ok: er.ready, status: er.ready ? "Approved emails can go out" : `Held until done: ${er.missing.join(", ")}` },
+    { key: "senders", href: "/settings?s=senders", icon: Send, title: "Senders", ok: senders > 0, status: senders ? `${senders} active` : "None yet: add a sender before importing" },
+    { key: "campaigns", href: "/settings?s=campaigns", icon: Megaphone, title: "Campaigns", ok: campaigns > 0, status: campaigns ? `${campaigns} active` : "None yet" },
+    { key: "approval", href: "/settings?s=approval", icon: ClipboardCheck, title: "Approval rules", ok: true, info: true, status: AUTONOMY[brain.pack.autonomy] ?? "A person approves every email" },
+    { key: "knowledge", href: "/settings/knowledge", icon: Library, title: "Knowledge base", ok: docs > 0, status: docs ? `${docs.toLocaleString()} document${docs === 1 ? "" : "s"}` : "No documents yet" },
+    { key: "integrations", href: "/admin/integrations", icon: Plug, title: "Integrations", sa: true, ok: off.length === 0, status: `${live} of ${used.length} on${off.length ? ` · off: ${off.slice(0, 3).join(", ")}${off.length > 3 ? "…" : ""}` : ""}` },
+    { key: "team", href: "/team", icon: Users, title: "Team & Access", sa: true, ok: true, info: true, status: `${users} people · ${clients} client${clients === 1 ? "" : "s"}` },
+    ...(full ? [
+      { key: "health", href: "/team?tab=system", icon: Activity, title: "System health", sa: true, ok: !paused, status: `${paused ? "AI paused" : "AI on"} · ${queued} compan${queued === 1 ? "y" : "ies"} in the queue` },
+      { key: "spend", href: "/team?tab=system", icon: DollarSign, title: "Usage & spend", sa: true, ok: true, info: true, status: `$${usd.toFixed(2)} recorded this month` },
+    ] : []),
+  ].filter((r) => !r.sa || sup);
+  // Needs attention first; otherwise the order above.
+  const sorted = [...rows.filter((r) => !r.ok), ...rows.filter((r) => r.ok)];
+  const checks = rows.filter((r) => !r.info);
+  const done = checks.filter((r) => r.ok).length;
+  const attention = rows.filter((r) => !r.ok).length;
+
   return (
-    <div className="page-enter">
-      <PageHeader eyebrow="Admin" title="Overview" sub="Connections, the Account Brain, team and system health." />
-      <div className="ig-grid">
-        {tiles.map((t) => (
-          <Link key={t.title} href={t.href} className="glass-card ad-tile">
-            <span className="ad-ic"><t.icon size={18} /></span>
-            <span className="min-w-0"><b>{t.title}</b><small>{t.text}</small></span>
-          </Link>
-        ))}
-      </div>
-    </div>
+    <Page className="ad2">
+      <PageHead
+        eyebrow="Admin"
+        title="Overview"
+        sub={<>Setup is <b className="tnum">{done} of {checks.length}</b> complete{attention ? <> · <span className="ad2-att">{attention} need{attention === 1 ? "s" : ""} attention</span></> : " · nothing needs attention"}.</>}
+      />
+      <ul className="ad2-list" aria-label="Workspace setup">
+        {sorted.map((r) => {
+          const I = r.icon;
+          return (
+            <li key={r.key}>
+              <Link href={r.href} className={r.ok ? "ad2-row" : "ad2-row bad"}>
+                <span className="ad2-ic" aria-hidden><I size={17} /></span>
+                <span className="ad2-t">{r.title}{r.sa && <span className="ad2-sa" title="Super Admin only">Super Admin</span>}</span>
+                <span className="ad2-s">{!r.info && <i className={r.ok ? "ok" : "no"} aria-label={r.ok ? "Done" : "Needs attention"} />}{r.status}</span>
+                <span className="ad2-go">Open ›</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Page>
   );
 }

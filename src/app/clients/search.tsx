@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Filters the account cards by name as you type (no server round trip). */
-export function AccountSearch({ total, children }: { total: number; children: ReactNode }) {
+export function AccountSearch({ total, children, rows = false, head }: { total: number; children: ReactNode; rows?: boolean; head?: ReactNode }) {
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(total);
   const list = useRef<HTMLUListElement>(null);
@@ -27,7 +27,8 @@ export function AccountSearch({ total, children }: { total: number; children: Re
           <span className="tnum">{shown} of {total}</span>
         </label>
       )}
-      <ul ref={list} className="ac-grid">{children}</ul>
+      {head}
+      <ul ref={list} className={rows ? "ac-rows" : "ac-grid"}>{children}</ul>
       {shown === 0 && <p className="ac-none">No client matches “{q}”.</p>}
     </>
   );

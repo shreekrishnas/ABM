@@ -297,6 +297,7 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
 
   return (
     <div className="grid gap-4">
+      <p className="up-stepline" aria-hidden>Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
       <ol className="import-rail" aria-label="Import steps">
         {STEPS.map((s, i) => (
           <li key={s} className={i < step ? "done" : i === step ? "here" : ""} aria-current={i === step ? "step" : undefined}>
@@ -422,6 +423,10 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
             <div className="flex items-center gap-2 text-sm secondary"><Loader2 size={16} className="spin" /> Validating rows and checking matches…</div>
           ) : (
             <>
+              <p className="up-outcome" role="status">
+                <b className="tnum">{phase.data.companiesNew.toLocaleString()}</b> new {phase.data.companiesNew === 1 ? "company" : "companies"} · <b className="tnum">{phase.data.companiesExisting.toLocaleString()}</b> to update · <b className="tnum">{(phase.data.duplicates + phase.data.invalid).toLocaleString()}</b> rows skipped (duplicates or invalid)
+                <span>{phase.data.brainReady === false ? "Research waits until this client's Account Brain is finished." : <>Research will start for <b className="tnum">{phase.data.fit.toLocaleString()}</b> {phase.data.fit === 1 ? "company" : "companies"} after import.</>}</span>
+              </p>
               <div className="micro">What will be used{phase.data.rule ? ` · your rule: ${phase.data.rule}` : ""}</div>
               <div className="grid gap-3 md:grid-cols-3">
                 <div className="sort-box ok"><div className="sort-n tnum">{phase.data.fit.toLocaleString()}</div><div className="sort-t">Will be researched</div><div className="sort-s">{phase.data.brainReady === false ? "Kept until this client's Account Brain is finished; research, scoring and drafting start then." : "Meet your targeting rule. Research, scoring and drafting start after import."}</div></div>

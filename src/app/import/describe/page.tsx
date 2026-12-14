@@ -1,3 +1,4 @@
+import { Page, PageHead, Seg } from "@/components/layout/frame";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { ensureSellerPacks } from "@/lib/seller";
@@ -5,7 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/client";
 import { NeedsStrip } from "@/components/needs-strip";
 import { JobNote } from "@/components/job-note";
 import { needs } from "@/lib/admin/needs";
-import { Card, PageHeader, ago } from "@/components/ui";
+import { Card, ago } from "@/components/ui";
 import type { DiscoveryCriteria } from "@/lib/discover/describe";
 import { LookalikeReview } from "../lookalikes/review";
 import { draftDiscoveryAction, runDiscoveryAction } from "./actions";
@@ -41,11 +42,12 @@ export default async function DescribePage({ searchParams }: { searchParams: Pro
   const run = current?.queries as unknown as { runs?: { query: string; engine: string; pages: number; companies: number; error?: string }[]; skipped?: { name: string; reason: string }[]; found?: number; excluded?: number } | null;
 
   return (
-    <div className="page-enter">
-      <PageHeader
-        eyebrow="Prospecting · Describe companies"
+    <Page className="fd2">
+      <PageHead
+        eyebrow="Prospecting"
         title="Find companies from a description"
         sub="Say what you want in plain words. The AI drafts criteria for you to check, searches the web, and lists the companies it finds for your approval. Nothing is researched until you approve."
+        actions={(await (await import("@/lib/extras")).showExtras()) && <Seg label="How to find companies" items={[{ key: "d", label: "From a description", href: "/import/describe", on: true }, { key: "l", label: "Like a website", href: "/import/lookalikes", on: false }]} />}
       />
 
       <NeedsStrip list={need.list} />
@@ -116,6 +118,6 @@ export default async function DescribePage({ searchParams }: { searchParams: Pro
       )}
 
       {current && current.status !== "draft" && <LookalikeReview origin="discovery" seed={`search:${current.id}`} view={view} base="/import/describe" param="search" />}
-    </div>
+    </Page>
   );
 }

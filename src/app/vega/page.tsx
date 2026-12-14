@@ -16,7 +16,7 @@ export const maxDuration = 120;
 
 type Overview = { found: boolean; account?: { id: string; name: string; domain: string | null; tier: string | null; stage: string; fitScore: number | null; intentScore: number; priorityScore: number | null }; facts?: { id: string; topic: string; claim: string; label: string; url: string }[]; missingRoles?: string[]; buyingGroup?: { role: string; status: string; people: string[] }[] };
 
-export default async function VegaPage({ searchParams }: { searchParams: Promise<{ c?: string; a?: string; conv?: string }> }) {
+export default async function VegaPage({ searchParams }: { searchParams: Promise<{ c?: string; a?: string; conv?: string; t?: string }> }) {
   const sp = await searchParams;
   const me = await getMe();
   if (!me?.superAdmin) {
@@ -65,6 +65,9 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
   const history = sp.conv ? await loadVegaConversation(client.id, sp.conv) : null;
   const href = (q: Record<string, string | undefined>) => `/vega?${new URLSearchParams(Object.entries({ c: client.id, ...q }).filter(([, v]) => v) as [string, string][])}`;
   const acc = overview?.found ? overview.account! : null;
+  // The right rail: one tab at a time. A company picked for the chat opens its tab.
+  const TABS = [["approvals", "Approvals"], ["company", "Company"], ["autonomy", "Autonomy"], ["activity", "Activity"]] as const;
+  const tab = (TABS.map((t) => t[0]) as string[]).includes(sp.t ?? "") ? sp.t! : sp.a ? "company" : "approvals";
 
   return (
     <div className="page-enter jv">
@@ -87,15 +90,52 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
         <span className="jv-stat"><b className="tnum">${spend.toFixed(2)}</b><span>{budget ? `of $${budget} spent this month` : "spent this month (no cap)"}</span></span>
       </section>
 
-      <div className="jv-grid">
-        <aside className="jv-side" aria-label="Conversations and activity">
+      <div className="jv-grid jv2">
+        <main className="jv-main">
+        <div className="jv-convs">
+          <span className="jv-convs-l">Conversations</span>
+          <Link prefetch={false} href={href({ a: sp.a, t: sp.t })} className={!sp.conv ? "on" : undefined}>New</Link>
+          {convos.slice(0, 6).map((c) => <Link key={c.id} prefetch={false} href={href({ conv: c.id, a: sp.a, t: sp.t })} className={sp.conv === c.id ? "on" : undefined} title={`${c.title} · ${ago(c.updatedAt)}`}>{c.title}</Link>)}
+        </div>
+          <VegaChat key={`${client.id}:${sp.conv ?? "new"}:${sp.a ?? ""}`} clientId={client.id} clientName={client.name} accountId={acc?.id ?? null} accountName={acc?.name ?? null} conversationId={sp.conv ?? null} initial={history ?? []} />
+        </main>
+
+        <aside className="jv-ctx" aria-label="Approvals, company, autonomy and activity">
+          <nav className="pf-views jv2-tabs" aria-label="Side panel">
+            {TABS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} href={href({ a: sp.a, conv: sp.conv, t: k })} className={tab === k ? "on" : undefined} aria-current={tab === k ? "page" : undefined}>{l}{k === "approvals" && recs.length ? <span className="tnum">{recs.length}</span> : null}</Link>)}
+          </nav>
+          {tab === "approvals" && (
+  <RecommendedApprovals clientId={client.id} items={recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, strength: r.strength, recommendation: r.recommendation, reasons: r.reasons, waitingDays: r.waitingDays }))} agreement={agreed} />
+          )}
+          {tab === "company" && (
           <div className="jv-card">
-            <div className="jv-card-h"><h2>Conversations</h2><Link prefetch={false} href={href({ a: sp.a })} className="ws-link">New</Link></div>
-            {convos.length === 0 ? <p className="muted text-xs">None yet. Ask something to start.</p> : (
-              <ul className="jv-list">{convos.map((c) => <li key={c.id}><Link prefetch={false} href={href({ conv: c.id, a: sp.a })} className={sp.conv === c.id ? "on" : undefined}>{c.title}<small>{ago(c.updatedAt)}</small></Link></li>)}</ul>
+            <div className="jv-card-h"><h2>Company in focus</h2>{acc && <Link prefetch={false} href={href({ conv: sp.conv })} className="ws-link">Clear</Link>}</div>
+            {!acc ? (
+              <>
+                <p className="muted text-xs">Pick a company to ask about it. Top priority first:</p>
+                <ul className="jv-list">{companies.map((c) => <li key={c.id}><Link prefetch={false} href={href({ a: c.id, conv: sp.conv, t: "company" })}>{c.name}</Link></li>)}</ul>
+              </>
+            ) : (
+              <div className="jv-acc">
+                <Link href={`/accounts/${acc.id}`} className="jv-acc-name">{acc.name}</Link>
+                <div className="muted text-xs">{acc.domain ?? "no website"} · {humanize(acc.stage)}{acc.tier ? ` · ${acc.tier}` : ""}</div>
+                <div className="jv-scores">
+                  <span><b className="tnum">{acc.priorityScore ?? "—"}</b>Priority</span>
+                  <span><b className="tnum">{acc.fitScore ?? "—"}</b>Fit</span>
+                  <span><b className="tnum">{Math.round(acc.intentScore)}</b>Intent</span>
+                </div>
+                {overview?.missingRoles && overview.missingRoles.length > 0 && <p className="jv-gap">Missing roles: {overview.missingRoles.join(", ")}</p>}
+                <h3>Facts</h3>
+                <ul className="jv-facts">{(overview?.facts ?? []).slice(0, 8).map((f) => <li key={f.id}><span className={`jv-lbl ${f.label}`}>{f.label}</span><a href={f.url} target="_blank" rel="noreferrer">{f.claim}</a></li>)}</ul>
+                {(overview?.facts ?? []).length === 0 && <p className="muted text-xs">No research facts yet.</p>}
+              </div>
             )}
           </div>
-          <AutonomyCard clientId={client.id} setting={{ enabled: setting?.enabled ?? false, paused: setting?.paused ?? false, allowedTools: Array.isArray(setting?.allowedTools) ? (setting.allowedTools as string[]) : [], dailyCapUsd: setting?.dailyCapUsd ?? 3, spentTodayUsd: spentToday._sum.costUsd ?? 0 }} />
+          )}
+          {tab === "autonomy" && (
+  <AutonomyCard clientId={client.id} setting={{ enabled: setting?.enabled ?? false, paused: setting?.paused ?? false, allowedTools: Array.isArray(setting?.allowedTools) ? (setting.allowedTools as string[]) : [], dailyCapUsd: setting?.dailyCapUsd ?? 3, spentTodayUsd: spentToday._sum.costUsd ?? 0 }} />
+          )}
+          {tab === "activity" && (<>
           <div className="jv-card">
             <div className="jv-card-h"><h2>What Vega did</h2></div>
             {acted.length === 0 ? <p className="muted text-xs">Nothing yet. Switch it on above, or press Run now.</p> : (
@@ -119,37 +159,7 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
               </li>
             ))}</ul>
           </div>
-        </aside>
-
-        <main className="jv-main">
-          <VegaChat key={`${client.id}:${sp.conv ?? "new"}:${sp.a ?? ""}`} clientId={client.id} clientName={client.name} accountId={acc?.id ?? null} accountName={acc?.name ?? null} conversationId={sp.conv ?? null} initial={history ?? []} />
-        </main>
-
-        <aside className="jv-ctx" aria-label="Company in focus">
-          <RecommendedApprovals clientId={client.id} items={recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, strength: r.strength, recommendation: r.recommendation, reasons: r.reasons, waitingDays: r.waitingDays }))} agreement={agreed} />
-          <div className="jv-card">
-            <div className="jv-card-h"><h2>Company in focus</h2>{acc && <Link prefetch={false} href={href({ conv: sp.conv })} className="ws-link">Clear</Link>}</div>
-            {!acc ? (
-              <>
-                <p className="muted text-xs">Pick a company to ask about it. Top priority first:</p>
-                <ul className="jv-list">{companies.map((c) => <li key={c.id}><Link prefetch={false} href={href({ a: c.id, conv: sp.conv })}>{c.name}</Link></li>)}</ul>
-              </>
-            ) : (
-              <div className="jv-acc">
-                <Link href={`/accounts/${acc.id}`} className="jv-acc-name">{acc.name}</Link>
-                <div className="muted text-xs">{acc.domain ?? "no website"} · {humanize(acc.stage)}{acc.tier ? ` · ${acc.tier}` : ""}</div>
-                <div className="jv-scores">
-                  <span><b className="tnum">{acc.priorityScore ?? "—"}</b>Priority</span>
-                  <span><b className="tnum">{acc.fitScore ?? "—"}</b>Fit</span>
-                  <span><b className="tnum">{Math.round(acc.intentScore)}</b>Intent</span>
-                </div>
-                {overview?.missingRoles && overview.missingRoles.length > 0 && <p className="jv-gap">Missing roles: {overview.missingRoles.join(", ")}</p>}
-                <h3>Facts</h3>
-                <ul className="jv-facts">{(overview?.facts ?? []).slice(0, 8).map((f) => <li key={f.id}><span className={`jv-lbl ${f.label}`}>{f.label}</span><a href={f.url} target="_blank" rel="noreferrer">{f.claim}</a></li>)}</ul>
-                {(overview?.facts ?? []).length === 0 && <p className="muted text-xs">No research facts yet.</p>}
-              </div>
-            )}
-          </div>
+          </>)}
         </aside>
       </div>
     </div>

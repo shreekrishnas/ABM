@@ -1,10 +1,11 @@
+import { Page, PageHead, Seg } from "@/components/layout/frame";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { NeedsStrip } from "@/components/needs-strip";
 import { JobNote } from "@/components/job-note";
 import { needs } from "@/lib/admin/needs";
-import { Card, PageHeader } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { LookalikeReview } from "./review";
 import { ensureSellerPacks } from "@/lib/seller";
 import { findLookalikesAction } from "@/app/discover/actions";
@@ -22,8 +23,8 @@ export default async function LookalikesPage({ searchParams }: { searchParams: P
     db.account.findMany({ where: { mergedIntoId: null, domain: { not: null }, OR: [{ stage: { in: ["CUSTOMER", "OPPORTUNITY", "MQA"] } }, { tier: "T1" }] }, orderBy: { priorityScore: { sort: "desc", nulls: "last" } }, take: 3, select: { name: true, domain: true } }),
   ]);
   return (
-    <div className="page-enter">
-      <PageHeader eyebrow="Prospecting · Lookalikes" title="Find companies like one website" sub="Enter a customer or a good-fit company. The AI finds companies like it, researches each one and lists them for your approval." />
+    <Page className="fd2">
+      <PageHead eyebrow="Prospecting" title="Find companies like one website" sub="Enter a customer or a good-fit company. The AI finds companies like it, researches each one and lists them for your approval. Nothing is researched until you approve." actions={<Seg label="How to find companies" items={[{ key: "d", label: "From a description", href: "/import/describe", on: false }, { key: "l", label: "Like a website", href: "/import/lookalikes", on: true }]} />} />
       <NeedsStrip list={need.list} />
       <JobNote sellerId={await (await import("@/lib/scope")).activeSellerId()} kinds={["lookalikes"]} />
       <Card className="mb-5">
@@ -50,6 +51,6 @@ export default async function LookalikesPage({ searchParams }: { searchParams: P
         </div>
       )}
       <LookalikeReview seed={seed} view={view} />
-    </div>
+    </Page>
   );
 }

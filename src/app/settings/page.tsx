@@ -7,7 +7,11 @@ import { CONFIG } from "@/lib/config";
 import { ensureSellerPacks } from "@/lib/seller";
 import { activeSellerState } from "@/lib/scope";
 import { db } from "@/lib/db";
-import { Badge, Card, PageHeader } from "@/components/ui";
+import { Badge, Card } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
+import { emailReadiness } from "@/lib/email/readiness";
+import { AlertTriangle, ArrowUpRight } from "lucide-react";
+import { HashToSection } from "./hash-to-section";
 import { EmailReadinessCard } from "@/components/email/readiness-card";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
 import { createCampaignFormAction, createSenderFormAction, seedDemoAction } from "../actions";
@@ -28,7 +32,7 @@ function Row({ k, v }: { k: React.ReactNode; v: React.ReactNode }) {
   );
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   // Connection and setup details are for Super Admins; everyone else sees what is on, not how it is set up.
   const sup = Boolean((await (await import("@/lib/me")).getMe())?.superAdmin);
   await ensureSellerPacks();
@@ -51,14 +55,54 @@ export default async function SettingsPage() {
   const editHref = (await import("@/lib/seller")).builtInPack(spId) ? "/settings/seller/edit" : `/brain?client=${encodeURIComponent(spId)}`;
   const accounts = await db.account.count();
   const seedAllowed = process.env.ABM_TEST_COPY === "true" || (process.env.ALLOW_SEED === "true" && process.env.NODE_ENV !== "production");
+  const er = await emailReadiness(spId);
+  // One section per view, chosen from a grouped list; the address keeps it (/settings?s=senders).
+  type Sec = { id: string; label: string; warn?: boolean };
+  const GROUPS: { label: string; danger?: boolean; items: Sec[] }[] = [
+    { label: "Outreach", items: [
+      { id: "campaigns", label: "Campaigns" },
+      { id: "senders", label: "Senders" },
+      { id: "email-readiness", label: "Email readiness", warn: !er.ready },
+      { id: "approval", label: "Approval" },
+      { id: "scoring", label: "Engagement & sending" },
+    ] },
+    { label: "Data", items: [
+      { id: "seller", label: "Targeting", warn: !brainReady },
+      { id: "freshness", label: "Freshness & readiness" },
+      { id: "visitors", label: "Website visitors" },
+      ...(sup ? [{ id: "access", label: "Connections & access" }] : []),
+    ] },
+    { label: "Governance", items: [{ id: "compliance", label: "Compliance & team" }] },
+    ...(seedAllowed ? [{ label: "Danger zone", danger: true, items: [{ id: "developer", label: "Demo data" }] }] : []),
+  ];
+  const ids = GROUPS.flatMap((g) => g.items.map((i) => i.id));
+  const pick = (await searchParams).s ?? "";
+  const section = ids.includes(pick) ? pick : "campaigns";
+  const on = (id: string) => section === id;
   return (
-    <div className="page-enter">
-      <PageHeader eyebrow="Configuration" title="Settings" sub="Campaigns, senders, who you target and how emails are approved. Edits to the Account Brain keep a version history." />
-      <div className="st-layout">
-      <nav className="st-index" aria-label="Settings sections">
-        {[["campaigns", "Campaigns"], ["senders", "Senders"], ["access", "Connections & access"], ["seller", "Seller"], ["visitors", "Visitors"], ["approval", "Approval"], ["freshness", "Freshness"], ["scoring", "Scoring & sending"], ["compliance", "Compliance & team"], ...(seedAllowed ? [["developer", "Developer"]] : [])].map(([id, l]) => <a key={id} href={`#${id}`}>{l}</a>)}
+    <Page className="st2">
+      <HashToSection ids={ids} />
+      <PageHead eyebrow="Admin" title="Settings" sub="Campaigns, senders, who you target and how emails are approved. Edits to the Account Brain keep a version history." />
+      <div className="st2-shell">
+      <nav className="st2-nav" aria-label="Settings sections">
+        {GROUPS.map((g) => (
+          <div key={g.label} className={g.danger ? "st2-grp danger" : "st2-grp"}>
+            <span className="st2-gl">{g.label}</span>
+            {g.items.map((i) => (
+              <Link key={i.id} href={`/settings?s=${i.id}`} scroll={false} className={on(i.id) ? "on" : undefined} aria-current={on(i.id) ? "page" : undefined}>
+                {i.label}{i.warn && <AlertTriangle size={13} className="st2-warn" aria-label="Needs attention" />}
+              </Link>
+            ))}
+          </div>
+        ))}
+        <div className="st2-grp">
+          <span className="st2-gl">Elsewhere</span>
+          <Link href="/brain">Account Brain <ArrowUpRight size={13} aria-hidden /></Link>
+          <Link href="/settings/knowledge">Knowledge base <ArrowUpRight size={13} aria-hidden /></Link>
+        </div>
       </nav>
-      <div className="st-main">
+      <div className="st2-main">
+        {on("campaigns") && (
         <Card id="campaigns" title="ABM campaigns & segments" sub="Chosen at import; a filter on People">
           {campaigns.length === 0 ? <p className="muted text-xs">None yet.</p> : campaigns.map((c) => <Row key={c.id} k={c.name} v={`${c._count.journeys} journeys`} />)}
           <ActionForm action={createCampaignFormAction} className="mt-3 flex gap-2">
@@ -66,6 +110,8 @@ export default async function SettingsPage() {
             <SubmitButton className="btn btn-primary btn-sm">Add</SubmitButton>
           </ActionForm>
         </Card>
+        )}
+        {on("senders") && (
         <Card id="senders" title="LinkedIn sender profiles" sub="Each sender keeps its own journey per person">
           {senders.length === 0 ? <p className="muted text-xs">None yet.</p> : senders.map((x) => <Row key={x.id} k={x.name} v={`${x._count.journeys} journeys`} />)}
           <ActionForm action={createSenderFormAction} className="mt-3 flex gap-2">
@@ -73,8 +119,9 @@ export default async function SettingsPage() {
             <SubmitButton className="btn btn-primary btn-sm">Add</SubmitButton>
           </ActionForm>
         </Card>
+        )}
 
-        {sup && (
+        {sup && on("access") && (
         <Card id="access" title="Connections & access" sub="What is switched on." action={<Link href="/admin/integrations" className="btn btn-secondary btn-sm">Integrations</Link>}>
           <Row k={<span>Services on<span className="muted block text-xs font-normal">{conns.filter((i) => i.state !== "connected" && i.state !== "planned").map((i) => i.name).join(", ") || "Everything needed is on"}{conns.some((i) => i.state !== "connected" && i.state !== "planned") ? ": off" : ""}</span></span>} v={<Badge color={ok}>{conns.filter((i) => i.state === "connected").length} of {conns.filter((i) => i.state !== "planned").length}</Badge>} />
           <Row k={<span>Sign-in<span className="muted block text-xs font-normal">Work emails ending {allowedDomains().map((d) => `@${d}`).join(", ")}</span></span>} v={<Badge color={sec.signIn ? ok : bad}>{!sec.signIn ? "not set up" : linkSignIn() ? "emailed one-time link" : "email only"}</Badge>} />
@@ -85,7 +132,8 @@ export default async function SettingsPage() {
           <p className="muted mt-3 text-xs">{sec.budgetsEnforced ? "A company's research stops for review when it reaches its limit." : "Every paid call is still recorded per company; nothing is capped per company. "} Sample data always runs on stand-in services, so it never reaches a real email.</p>
         </Card>
         )}
-        <Card id="seller" title={`Seller: ${sp.name || spId}`} sub={brainReady ? "Ideal customer profile used for fit scoring" : "Account Brain incomplete: research, scoring and drafting stay off until it is finished"} action={<span className="flex gap-2"><Link href="/settings/seller" className="btn btn-secondary btn-sm">Full profile</Link>{canEditBrain && <Link href={editHref} className="btn btn-primary btn-sm">Edit</Link>}<Link href="/settings/knowledge" className="btn btn-secondary btn-sm">Knowledge base</Link></span>}>
+        {on("seller") && (
+        <Card id="seller" title={`Targeting: ${sp.name || spId}`} sub={brainReady ? "Ideal customer profile used for fit scoring" : "Account Brain incomplete: research, scoring and drafting stay off until it is finished"} action={<span className="flex gap-2"><Link href="/settings/seller" className="btn btn-secondary btn-sm">Full profile</Link>{canEditBrain && <Link href={editHref} className="btn btn-primary btn-sm">Edit</Link>}<Link href="/settings/knowledge" className="btn btn-secondary btn-sm">Knowledge base</Link></span>}>
           <Row k="Primary verticals" v={<span className="text-xs font-medium">{sp.icp.industries.filter((i) => i.tier === "primary").map((i) => i.label).join(" · ")}</span>} />
           <Row k="Company size" v={`${sp.icp.employees.sweetSpot.toLocaleString()}+ ideal · ${sp.icp.employees.min}+ minimum`} />
           <Row k="Markets" v={`${sp.icp.geos.primary.join(", ")} first · ${sp.icp.geos.secondary.slice(0, 6).join(", ")}…`} />
@@ -97,6 +145,8 @@ export default async function SettingsPage() {
           <Row k="Priority" v={sp.icp.tierBySize ? `By size: Top ${sp.icp.tierBySize.T1.toLocaleString()}+ employees · Mid ${sp.icp.tierBySize.T2.toLocaleString()}+ · hot intent → Top` : `Top: fit ${CONFIG.fit.tiers.T1}+ · Mid: fit ${CONFIG.fit.tiers.T2}+`} />
           <Row k="Lost-deal cooldown" v={`${CONFIG.fit.lostDealCooldownDays} days`} />
         </Card>
+        )}
+        {on("visitors") && (
         <Card id="visitors" title="Website visitors" sub="Visits feed intent, priority and the email angle">
           <Row k={"Apollo"} v={<Badge color={apolloKey ? ok : muted}>{apolloKey ? "syncing daily" : "not available"}</Badge>} />
           <Row k="Visits recorded (30 days)" v={<span className="tnum">{visits30}</span>} />
@@ -110,16 +160,22 @@ export default async function SettingsPage() {
           <p className="secondary mt-2 text-xs">Other visitor tools can post to <code className="break-all">{origin}/api/v1/visitors</code>.</p>
         </>)}
         </Card>
-        <EmailReadinessCard clientId={spId} clientName={sp.name || spId} />
+        )}
+        {on("email-readiness") && <EmailReadinessCard clientId={spId} clientName={sp.name || spId} />}
+        {on("approval") && (
         <Card id="approval" title="Approval">
           <Row k="Approval (autonomy)" v={{ review_all: "A person approves every email", auto_t3: "Broad-priority emails that pass every check go out", auto_all: "Emails that pass every check go out" }[sp.autonomy]} />
           <Row k="Guardrail attempts" v={CONFIG.guardrail.maxAttempts} />
         </Card>
+        )}
+        {on("freshness") && (
         <Card id="freshness" title="Freshness & readiness">
           {Object.entries(CONFIG.freshnessDays).map(([k, v]) => <Row key={k} k={`${k} freshness`} v={`${v} days`} />)}
           <Row k="Trigger window" v={`${CONFIG.readiness.triggerWindowDays} days`} />
           <Row k="Minimum triggers" v={`${CONFIG.readiness.minVerifiedTriggers} verified or ${CONFIG.readiness.minUsableTriggers} usable`} />
         </Card>
+        )}
+        {on("scoring") && (
         <Card id="scoring" title="Engagement & sending">
           {Object.entries(CONFIG.engagement.points).map(([k, v]) => <Row key={k} k={humanize(k)} v={`+${v}`} />)}
           <Row k="Half-life" v={`${CONFIG.engagement.halfLifeDays} days`} />
@@ -127,13 +183,16 @@ export default async function SettingsPage() {
           <Row k="Per-mailbox / global cap" v={`${CONFIG.sending.perMailboxDailyCap} / ${CONFIG.sending.globalDailyCap}`} />
           <Row k="Bounce breaker" v={`> ${CONFIG.sending.bounceBreakerPct}% after ${CONFIG.sending.bounceBreakerMinSends} sends`} />
         </Card>
+        )}
+        {on("compliance") && (
         <Card id="compliance" title="Compliance & team">
           {Object.entries(CONFIG.lawfulBasis).map(([k, v]) => <Row key={k} k={k} v={<span className="text-xs font-medium">{v}</span>} />)}
           <Row k="Suppressions" v={suppressions} />
           <div className="micro mb-1 mt-4">Team</div>
           {users.map((u) => <Row key={u.id} k={u.name} v={<Badge color="var(--pill)">{u.role}</Badge>} />)}
         </Card>
-        {seedAllowed && (
+        )}
+        {seedAllowed && on("developer") && (
         <Card id="developer" title="Demo data" sub={accounts ? `${accounts} accounts in the database` : "The database is empty"}
           action={<ActionButton action={seedDemoAction} className="btn btn-brand" confirm={accounts ? "This wipes ALL data and reloads the sample workspace. Continue?" : undefined}>Load sample data</ActionButton>}>
           <p className="secondary text-sm">Loads 50 sample companies through the real pipeline using stand-in services. Takes up to a minute. Only available on the test copy.</p>
@@ -141,6 +200,6 @@ export default async function SettingsPage() {
       )}
       </div>
       </div>
-    </div>
+    </Page>
   );
 }
