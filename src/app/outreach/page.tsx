@@ -14,17 +14,20 @@ import { QuickSelect } from "@/components/layout/client";
 import { peopleInView } from "@/lib/people";
 import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { recordReplyAction, sendApprovedAction, tickAction } from "../actions";
+import { ApolloEmails } from "./apollo";
+import { activeSellerId } from "@/lib/scope";
 
 export const metadata = { title: "Emails" };
 
 const CH = { email: Mail, linkedin: Linkedin, call: Phone, task: Timer };
 
-type SP = { tab?: string; view?: string; c?: string; peek?: string; f?: string; owner?: string };
+type SP = { tab?: string; view?: string; c?: string; peek?: string; f?: string; owner?: string; s?: string; st?: string; seq?: string; e?: string; pg?: string };
 
 /** Emails (docs/design/redesign/01-engage.md §3): conversations for sellers, sending health for managers. */
 export default async function OutreachPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const health = sp.view === "overview";
+  const apollo = sp.view === "apollo";
   const keep = { view: sp.view, tab: sp.tab };
   const href = (patch: Partial<SP>) => {
     const p = new URLSearchParams(Object.entries({ ...sp, peek: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
@@ -41,6 +44,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
     db.contact.count({ where: threadWhere("all") }),
     breakerState(),
   ]);
+  const apolloCount = await db.apolloEmail.count();
   const sentWk = sent14.filter((m) => m.sentAt! >= wk).length;
   const repWk = replies14.filter((r) => r.receivedAt >= wk).length;
   const rate = sent14.length ? Math.round((replies14.filter((r) => r.class !== "out_of_office").length / sent14.length) * 100) : 0;
@@ -52,10 +56,21 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
 
   const tabs = (
     <ViewTabs label="Emails" items={[
-      { key: "threads", label: "Conversations", n: threads, href: href({ view: undefined, tab: undefined }), on: !health },
+      { key: "threads", label: "Conversations", n: threads, href: href({ view: undefined, tab: undefined }), on: !health && !apollo },
+      { key: "apollo", label: "Sent via Apollo", n: apolloCount, href: "/outreach?view=apollo", on: apollo },
       { key: "health", label: <><i className={`em-dot ${breaker.pass ? "ok" : "bad"}`} aria-hidden />Sending health</>, href: href({ view: "overview", c: undefined, f: undefined, owner: undefined }), on: health, title: breaker.pass ? "Bounce breaker OK" : "Bounce breaker tripped: sending is stopped" },
     ]} />
   );
+
+  if (apollo) {
+    return (
+      <Page className="em-page">
+        <PageHead eyebrow="Engage" title="Emails" />
+        <Toolbar sticky={false} views={tabs} />
+        <ApolloEmails sp={sp} sellerId={await activeSellerId().catch(() => null)} />
+      </Page>
+    );
+  }
 
   if (!health) {
     const here = await whoAmIHere();
