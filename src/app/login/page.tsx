@@ -30,13 +30,25 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p className="lg-lede">Research, buying signals, website visitors and drafted outreach for every target account, in one place.</p>
           </div>
 
-          {/* What the app does, drawn as the screens inside it. Illustrative only: no real records. */}
+          {/* What the app does, as three steps drawn like the screens inside it. Illustrative only: no real records. */}
           <div className="lg-scene" aria-hidden>
+            <svg className="lg-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M46 16 C 62 14, 74 16, 76 24" /><path d="M51 66 C 49 74, 50 82, 48 84" /></svg>
+
+            <div className="lg-s lg-sig">
+              <div className="lg-s-h"><span className="lg-step">01</span><span className="lg-gk olive">Buying signals</span><span className="lg-live"><i />Live</span></div>
+              <ul>
+                <li><i className="jade" /><span>Hiring 40 operations roles</span><small>2h</small></li>
+                <li><i className="olive" /><span>Pricing page, 4 visits</span><small>1d</small></li>
+                <li><i className="rose" /><span>New Head of Operations</span><small>3d</small></li>
+              </ul>
+              <span className="lg-gt"><i className="jade" />Source linked to every claim</span>
+            </div>
+
             <div className="lg-s lg-acc">
+              <div className="lg-s-h"><span className="lg-step">02</span><span className="lg-gk jade">Sales ready</span></div>
               <div className="lg-acc-h">
                 <span className="lg-logo" />
-                <span className="lg-acc-n"><span className="lg-gl w75" /><span className="lg-gl w45" /></span>
-                <span className="lg-gk jade">Sales ready</span>
+                <span className="lg-acc-n"><span className="lg-gl w75" /><small>Logistics · 4,200 employees</small></span>
               </div>
               <div className="lg-acc-b">
                 <div className="lg-ring">
@@ -46,25 +58,16 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 <div className="lg-acc-m">
                   <div className="lg-kv"><span>Fit</span><span className="lg-meter"><i style={{ width: "88%" }} /></span><b>88</b></div>
                   <div className="lg-kv"><span>People</span><span className="lg-meter"><i style={{ width: "64%" }} /></span><b>14</b></div>
-                  <div className="lg-spark">{[18, 26, 22, 34, 30, 42, 38, 52, 48, 66, 74, 92].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
+                  <div className="lg-spark">{[18, 26, 22, 34, 30, 42, 38, 52, 48, 66, 74, 92].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${0.4 + i * 0.05}s` }} />)}</div>
                 </div>
               </div>
               <span className="lg-gt"><i className="jade" />Matched to a target account</span>
             </div>
 
-            <div className="lg-s lg-sig">
-              <span className="lg-gk olive">Buying signals</span>
-              <ul>
-                <li><i className="jade" /><span>Hiring surge</span><small>2h</small></li>
-                <li><i className="olive" /><span>Pricing page ×4</span><small>1d</small></li>
-                <li><i className="rose" /><span>New leadership</span><small>3d</small></li>
-              </ul>
-              <span className="lg-gt"><i className="jade" />Source linked to every claim</span>
-            </div>
-
             <div className="lg-s lg-mail">
-              <span className="lg-gk rose">Drafted email</span>
-              <span className="lg-gl w90" /><span className="lg-gl w75" /><span className="lg-gl w55" />
+              <div className="lg-s-h"><span className="lg-step">03</span><span className="lg-gk rose">Drafted email</span></div>
+              <b className="lg-subj">Onboarding new hub partners</b>
+              <p className="lg-body">Saw you&apos;re opening three new hubs. Partner checks usually become the bottleneck at that pace<span className="lg-caret" /></p>
               <div className="lg-mail-f">
                 <span className="lg-src">2 sources</span>
                 <span className="lg-ghost">Edit</span>
