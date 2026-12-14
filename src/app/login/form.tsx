@@ -23,6 +23,7 @@ export function LoginForm({ next, domains, ready, byLink, notice, error, email, 
   return (
     <div className="lg-form">
       <form method="post" action="/login/submit" onSubmit={() => setPending(true)}>
+        <span className="lg-icon" aria-hidden><Mail size={20} /></span>
         <h2>Sign in</h2>
         <p className="lg-sub">Use your work email. Only <b>{domains.map((d) => `@${d}`).join(" or ")}</b> addresses can sign in.</p>
         <input type="hidden" name="next" value={next} />
