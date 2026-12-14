@@ -6,7 +6,7 @@ import { ActionButton } from "@/components/client";
 import { Avatar, Badge, ago } from "@/components/ui";
 import { EmptyNote, Seg, Tile, Tiles, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { Card, HelpTip } from "@/components/ui";
-import { EVENT_LABEL, REPLY_CLASS_LABEL, STATUS_LABEL, lastSync, type EmailStatus, type EventType } from "@/lib/email/apollo-emails";
+import { EVENT_LABEL, REPLY_CLASS_LABEL, STATUS_LABEL, lastSync, syncRunning, type EmailStatus, type EventType } from "@/lib/email/apollo-emails";
 import { syncApolloEmailsAction } from "./actions";
 
 type SP = { view?: string; s?: string; st?: string; seq?: string; e?: string; pg?: string };
@@ -72,12 +72,13 @@ export async function ApolloEmails({ sp, sellerId }: { sp: SP; sellerId: string 
     db.apolloSequence.findMany({ orderBy: [{ active: "desc" }, { name: "asc" }] }),
     sellerId ? lastSync(sellerId) : null,
   ]);
+  const running = await syncRunning(sellerId);
   const counts: Record<Filter, number> = { all: total, scheduled, delivered: delivered - bounced, opened, replied, bounced, failed };
 
   const syncLine = (
     <span className="ap-sync">
-      {sync ? <>{sync.outcome === "error" ? <b className="ap-bad">Last sync failed</b> : "Synced"} {ago(sync.createdAt)}{sync.outcome === "error" && sync.reason ? <HelpTip text={sync.reason} /> : null}</> : "Not synced yet"}
-      <ActionButton action={syncApolloEmailsAction} className="btn btn-secondary btn-sm"><RefreshCw size={13} /> Sync from Apollo</ActionButton>
+      {running ? <b className="ap-run">Syncing now</b> : sync ? <>{sync.outcome === "error" ? <b className="ap-bad">Last sync failed</b> : "Synced"} {ago(sync.createdAt)}{sync.outcome === "error" && sync.reason ? <HelpTip text={sync.reason} /> : null}</> : "Not synced yet"}
+      <ActionButton action={syncApolloEmailsAction} className="btn btn-secondary btn-sm" disabled={running}><RefreshCw size={13} /> Sync now</ActionButton>
     </span>
   );
 

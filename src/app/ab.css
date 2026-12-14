@@ -1477,6 +1477,7 @@ a.rc-s:hover .rc-sl { color: var(--jade-2); }
 /* ══ Apollo emails (Emails → Sent via Apollo; person record card) ══ */
 .ap-sync { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--muted); }
 .ap-bad { color: var(--rose-ink); font-weight: 600; }
+.ap-run { color: var(--jade-2); font-weight: 600; }
 .ap-scope { margin: 0; font-size: var(--fs-sm); color: var(--text-2); display: flex; gap: 10px; align-items: baseline; }
 .ap-scope a { color: var(--jade-2); }
 .ap-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
