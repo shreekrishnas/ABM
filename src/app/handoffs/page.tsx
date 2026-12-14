@@ -86,13 +86,14 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   };
   const label = (sellerId: string, key: string) => { try { return sellerFor(sellerId).researchQuestions.find((q) => q.key === key)?.label ?? humanize(key); } catch { return humanize(key); } };
   const packets = new Map(await Promise.all(shown.map(async (h) => {
-    const [visits, replies, sent, brief] = await Promise.all([
+    const [visits, replies, sentApp, sentApollo, brief] = await Promise.all([
       visitSummary({ accountId: h.accountId }, now, 30),
       db.reply.findMany({ where: { contact: { accountId: h.accountId } }, orderBy: { receivedAt: "desc" }, take: 2, include: { contact: { select: { fullName: true, title: true } } } }),
       db.message.count({ where: { contact: { accountId: h.accountId }, sentAt: { not: null } } }),
+      db.apolloEmail.count({ where: { accountId: h.accountId, sentAt: { not: null } } }),
       latestBrief(h.accountId),
     ]);
-    return [h.id, { visits, replies, sent, next: brief?.nextBestAction ?? null }] as const;
+    return [h.id, { visits, replies, sent: sentApp + sentApollo, apollo: sentApollo, next: brief?.nextBestAction ?? null }] as const;
   })));
   const meId = here.id;
 
@@ -172,7 +173,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                 <div>
                   <div className="micro mb-1 flex items-center gap-1"><MessageSquareReply size={12} /> Last conversation</div>
                   {pk?.replies.length ? pk.replies.map((r) => <blockquote key={r.id} className="ho-quote">“{r.body.slice(0, 160)}{r.body.length > 160 ? "…" : ""}”<cite>{r.contact.fullName} · {ago(r.receivedAt)}</cite></blockquote>) : <span className="muted text-sm">No replies yet</span>}
-                  {pk && <p className="muted mt-1 text-xs">{pk.sent} email{pk.sent === 1 ? "" : "s"} sent to this account</p>}
+                  {pk && <p className="muted mt-1 text-xs">{pk.sent} email{pk.sent === 1 ? "" : "s"} sent to this account{pk.apollo ? ` (${pk.apollo} through Apollo)` : ""}</p>}
                 </div>
               </div>
 

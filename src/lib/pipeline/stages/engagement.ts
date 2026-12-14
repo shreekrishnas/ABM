@@ -201,7 +201,7 @@ export async function tickSequences(ctx: RunContext = newContext()) {
 
 // ───────────────────────── Signals & scoring ─────────────────────────
 
-export async function recomputeAccount(accountId: string, ctx: RunContext = newContext()) {
+export async function recomputeAccount(accountId: string, ctx: RunContext = newContext(), opts: { noAi?: boolean; whyNow?: string } = {}) {
   const account = await db.account.findUniqueOrThrow({ where: { id: accountId } });
   const since = new Date(ctx.now.getTime() - 120 * 86_400_000);
   const signals = await db.signal.findMany({ where: { accountId, occurredAt: { gte: since } } });
@@ -219,7 +219,10 @@ export async function recomputeAccount(accountId: string, ctx: RunContext = newC
   }
   if (stage === "MQA" && account.stage !== "MQA") {
     const open = await db.handoff.findFirst({ where: { accountId, acknowledgedAt: null } });
-    if (!open) await s13Handoff(updated, "mqa_threshold", ctx);
+    if (!open) {
+      if (opts.noAi) await quickHandoff(updated, "mqa_threshold", opts.whyNow ?? `Engagement reached the sales-ready level (score ${score})`, ctx);
+      else await s13Handoff(updated, "mqa_threshold", ctx);
+    }
   }
   return updated;
 }
@@ -229,9 +232,11 @@ export async function recomputeAccount(accountId: string, ctx: RunContext = newC
  * contacted is kept (it is account-level evidence) but marked unattributed so it
  * cannot trigger a person-level handoff on its own.
  */
-export async function recordSignal(input: { accountId: string; contactId?: string | null; type: SignalType; source: string; detail?: string; occurredAt?: Date }, ctx: RunContext = newContext()) {
+export async function recordSignal(input: { accountId: string; contactId?: string | null; type: SignalType; source: string; detail?: string; occurredAt?: Date }, ctx: RunContext = newContext(), opts: { noAi?: boolean; whyNow?: string } = {}) {
   let attributed = false;
-  if (input.contactId) attributed = (await db.message.count({ where: { contactId: input.contactId, status: "delivered" } })) > 0;
+  // Emails sent from the app or through Apollo both count as "we contacted this person".
+  if (input.contactId) attributed = (await db.message.count({ where: { contactId: input.contactId, status: "delivered" } })) > 0
+    || (await db.apolloEmail.count({ where: { contactId: input.contactId, sentAt: { not: null } } })) > 0;
   const points = CONFIG.engagement.points[input.type];
   await db.signal.create({
     data: {
@@ -243,7 +248,7 @@ export async function recordSignal(input: { accountId: string; contactId?: strin
     accountId: input.accountId, contactId: input.contactId, stage: 12, step: "sequence_send.attribution_check", outcome: "info",
     reason: `${input.type} +${points}${attributed ? "" : input.contactId ? " (uncontacted — account-level only)" : " (anonymous — account-level only)"}`,
   });
-  return recomputeAccount(input.accountId, ctx);
+  return recomputeAccount(input.accountId, ctx, opts);
 }
 
 // ───────────────────────── Replies & bounces ─────────────────────────
@@ -384,6 +389,27 @@ export async function s13Handoff(account: Account, trigger: "positive_reply" | "
   await db.contact.updateMany({ where: { accountId: account.id, state: { in: ["ready", "in_sequence", "replied", "selected"] } }, data: { state: "handed_off" } });
   await db.account.update({ where: { id: account.id }, data: { stage: account.stage === "OPPORTUNITY" ? "OPPORTUNITY" : "MQA", pipelineStage: 13, pipelineStatus: "done" } });
   await logEvent(ctx, { accountId: account.id, stage: S, step: "handoff.pause_sequences", outcome: "pass", reason: "All automated outreach paused" });
+  return handoff;
+}
+
+/**
+ * A hand-off without the AI briefing: used for activity that comes from another tool (Apollo),
+ * where the reason is already plain. Same effect as s13Handoff otherwise: owner alerted in the
+ * app, automation stopped, contacts handed off, account moved to MQA. Costs nothing.
+ */
+export async function quickHandoff(account: Account, trigger: "positive_reply" | "mqa_threshold", whyNow: string, ctx: RunContext = newContext(), engaged: { name: string; title: string | null; signals: string[] }[] = []) {
+  const handoff = await db.handoff.create({
+    data: {
+      accountId: account.id, ownerId: account.ownerId, trigger,
+      briefing: { whyNow, facts: [], unknowns: [], engaged, source: "apollo" } as unknown as Prisma.InputJsonValue,
+      alertedAt: ctx.now,
+      ackDueAt: new Date(ctx.now.getTime() + CONFIG.handoff.ackSlaHours * 3_600_000),
+    },
+  });
+  await logEvent(ctx, { accountId: account.id, stage: 13, step: "handoff.alert_owner", outcome: "pass", reason: `Hand-off opened (${trigger.replace("_", " ")}): ${whyNow}` });
+  await stopAccountAutomation(account.id, "account handed off to sales", ctx.now);
+  await db.contact.updateMany({ where: { accountId: account.id, state: { in: ["ready", "in_sequence", "replied", "selected"] } }, data: { state: "handed_off" } });
+  await db.account.update({ where: { id: account.id }, data: { stage: account.stage === "OPPORTUNITY" ? "OPPORTUNITY" : "MQA" } });
   return handoff;
 }
 

@@ -20,6 +20,9 @@ export const STATUS_LABEL: Record<EmailStatus, string> = {
 export const EVENT_LABEL: Record<EventType, string> = {
   scheduled: "Scheduled", sent: "Sent", opened: "Opened", clicked: "Link clicked", replied: "Replied", bounced: "Bounced", unsubscribed: "Unsubscribed", spam_blocked: "Blocked as spam", failed: "Not sent",
 };
+/** Apollo reply classes that mean "a person should answer now". */
+export const HOT_REPLY = new Set(["willing_to_meet", "follow_up_question"]);
+
 export const REPLY_CLASS_LABEL: Record<string, string> = {
   willing_to_meet: "Willing to meet", follow_up_question: "Follow-up question", person_referral: "Referred someone else", out_of_office: "Out of office",
   already_left_company_or_not_right_person: "Wrong person / left", not_interested: "Not interested", unsubscribe: "Asked to unsubscribe", none_of_the_above: "Other reply",
@@ -188,13 +191,13 @@ async function readApollo(key: string): Promise<Source> {
   return { sequences, emails, flags, replyClass };
 }
 
-export type SyncResult = { emails: number; created: number; updated: number; events: number; sequences: number; matched: number; truncated?: boolean; skipped?: string; error?: string };
+export type SyncResult = { emails: number; created: number; updated: number; events: number; sequences: number; matched: number; truncated?: boolean; skipped?: string; error?: string; signals?: number; tasks?: number; handoffs?: number };
 
 /**
  * Read Apollo and record what happened. `sellerId`: the client the Apollo account belongs to.
  * `source` replaces the Apollo calls (sample mode and tests).
  */
-export async function syncApolloEmails(ctx: RunContext, sellerId: string, opts: { source?: Source; force?: boolean } = {}): Promise<SyncResult> {
+export async function syncApolloEmails(ctx: RunContext, sellerId: string, opts: { source?: Source; force?: boolean; noActions?: boolean } = {}): Promise<SyncResult> {
   const empty = { emails: 0, created: 0, updated: 0, events: 0, sequences: 0, matched: 0 };
   let src = opts.source;
   if (!src) {
@@ -300,14 +303,24 @@ export async function syncApolloEmails(ctx: RunContext, sellerId: string, opts: 
       { type: "spam_blocked", at: spamBlockedAt },
       { type: "failed", at: status === "failed" ? now : null, detail: n.notSentReason },
     ];
+    const fresh = new Set<string>();
     for (const e of ev) {
       if (!e.at) continue;
       const made = await baseDb.apolloEmailEvent.createMany({ data: [{ emailId: row.id, type: e.type, at: e.at, detail: e.detail ?? null }], skipDuplicates: true });
       r.events += made.count;
+      if (made.count) fresh.add(e.type);
+    }
+    // New opens, clicks, replies, bounces and unsubscribes become signals and work for the owner (once each).
+    if (fresh.size && row.accountId && !opts.noActions) {
+      const { actOnApolloEmail } = await import("./apollo-actions");
+      const a = await actOnApolloEmail(ctx, row, fresh);
+      r.signals = (r.signals ?? 0) + a.signals;
+      r.tasks = (r.tasks ?? 0) + a.tasks;
+      r.handoffs = (r.handoffs ?? 0) + a.handoffs;
     }
   }
 
-  await logEvent(ctx, { stage: 0, step: SYNC_STEP, outcome: "pass", reason: `${r.emails} emails (${r.created} new), ${r.events} new events, ${r.sequences} sequences`, data: { sellerId, ...r } });
+  await logEvent(ctx, { stage: 0, step: SYNC_STEP, outcome: "pass", reason: `${r.emails} emails (${r.created} new), ${r.events} new events, ${r.sequences} sequences${r.tasks || r.handoffs ? `; ${r.tasks ?? 0} task(s), ${r.handoffs ?? 0} hand-off(s)` : ""}`, data: { sellerId, ...r } });
   return r;
 }
 
