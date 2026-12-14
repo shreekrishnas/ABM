@@ -11,7 +11,7 @@ const DAY = 86_400_000;
 
 export interface Notice {
   id: string;
-  kind: "reply" | "approval" | "handoff" | "task" | "visitor" | "system" | "spend" | "error" | "security";
+  kind: "reply" | "approval" | "handoff" | "task" | "visitor" | "signal" | "system" | "spend" | "error" | "security";
   tone: "ok" | "warn" | "bad" | "info";
   title: string;
   detail: string;
@@ -48,6 +48,7 @@ export async function notifications(now = new Date()): Promise<Notice[]> {
   for (const h of handoffs) out.push({ id: `h-${h.id}`, kind: "handoff", tone: "info", title: `${h.account.name} is ready for a rep`, detail: "Hand-off waiting", href: "/handoffs", at: h.createdAt.toISOString() });
   if (overdue) out.push({ id: `t-${overdue}`, kind: "task", tone: "warn", title: `${overdue} overdue task${overdue === 1 ? "" : "s"}`, detail: "Tasks", href: "/crm/tasks", at: now.toISOString() });
   if (visitors) out.push({ id: `v-${visitors}`, kind: "visitor", tone: "info", title: `${visitors} website visitor compan${visitors === 1 ? "y" : "ies"} waiting for approval`, detail: "Website visitors", href: "/import/apollo", at: now.toISOString() });
+  for (const n of await apolloNotices(now, since)) out.push(n);
   // Budget stops are shown here (in the bell), not in "Needs attention".
   const budgetStops = await db.reviewItem.findMany({ where: { status: "open", type: "budget_exceeded" }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, reason: true, createdAt: true, accountId: true, account: { select: { name: true } } } });
   for (const b of budgetStops) out.push({ id: `b-${b.id}`, kind: "spend", tone: "warn", title: `${b.account?.name ?? "A company"}: budget reached`, detail: b.reason.slice(0, 160), href: `/review?type=budget_exceeded&pick=${b.id}`, at: b.createdAt.toISOString() });
@@ -68,4 +69,48 @@ export async function notifications(now = new Date()): Promise<Notice[]> {
   const mute = new Set<string>((await prefsFor(me?.email)).mute ?? []);
   const group = (k: Notice["kind"]) => (k === "spend" || k === "error" || k === "security" ? "system" : k);
   return out.filter((n) => !mute.has(group(n.kind))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 25);
+}
+
+/**
+ * Apollo: replies (with Apollo's own reply class), a failed sync, and buying signals (an intent
+ * surge, or several people at one company opening, clicking or replying within three days).
+ */
+async function apolloNotices(now: Date, since: Date): Promise<Notice[]> {
+  const out: Notice[] = [];
+  const { REPLY_CLASS_LABEL, HOT_REPLY, lastSync } = await import("@/lib/email/apollo-emails");
+  const [replies, surges, recent] = await Promise.all([
+    db.apolloEmail.findMany({ where: { repliedAt: { gte: since }, OR: [{ replyClass: null }, { replyClass: { not: "out_of_office" } }] }, orderBy: { repliedAt: "desc" }, take: 8, select: { id: true, repliedAt: true, replyClass: true, toName: true, toEmail: true, sequenceName: true, contact: { select: { fullName: true } }, accountId: true } }),
+    db.signal.findMany({ where: { type: "intent_surge", occurredAt: { gte: since } }, orderBy: { occurredAt: "desc" }, take: 5, select: { id: true, occurredAt: true, detail: true, account: { select: { id: true, name: true } } } }),
+    db.signal.findMany({ where: { source: "email_provider", contactId: { not: null }, type: { in: ["email_open", "email_click", "email_reply"] }, occurredAt: { gte: new Date(now.getTime() - 3 * DAY) } }, select: { accountId: true, contactId: true, occurredAt: true, account: { select: { name: true } } } }),
+  ]);
+  const accIds = [...new Set(replies.map((r) => r.accountId).filter((a): a is string => Boolean(a)))];
+  const names = new Map((accIds.length ? await db.account.findMany({ where: { id: { in: accIds } }, select: { id: true, name: true } }) : []).map((a) => [a.id, a.name]));
+  for (const r of replies) {
+    const who = r.contact?.fullName ?? r.toName ?? r.toEmail;
+    const company = r.accountId ? names.get(r.accountId) : null;
+    const label = r.replyClass ? REPLY_CLASS_LABEL[r.replyClass] ?? r.replyClass : "Replied";
+    out.push({ id: `ar-${r.id}`, kind: "reply", tone: HOT_REPLY.has(r.replyClass ?? "") ? "ok" : r.replyClass === "unsubscribe" ? "bad" : "info", title: `${who}${company ? ` (${company})` : ""} replied in Apollo`, detail: `${label}${r.sequenceName ? ` · ${r.sequenceName}` : ""}`, href: `/outreach?view=apollo&e=${r.id}`, at: r.repliedAt!.toISOString() });
+  }
+  for (const s of surges) out.push({ id: `is-${s.id}`, kind: "signal", tone: "ok", title: `Intent surge at ${s.account.name}`, detail: s.detail ? `Topics: ${s.detail.slice(0, 100)}` : "Third-party intent", href: `/accounts/${s.account.id}`, at: s.occurredAt.toISOString() });
+  // Several people at one company engaging within three days.
+  const byAcc = new Map<string, { name: string; people: Set<string>; at: Date }>();
+  for (const s of recent) {
+    const e = byAcc.get(s.accountId) ?? { name: s.account.name, people: new Set<string>(), at: s.occurredAt };
+    e.people.add(s.contactId!);
+    if (s.occurredAt > e.at) e.at = s.occurredAt;
+    byAcc.set(s.accountId, e);
+  }
+  for (const [id, e] of byAcc) if (e.people.size >= 2) out.push({ id: `ae-${id}-${e.people.size}`, kind: "signal", tone: "ok", title: `${e.people.size} people at ${e.name} are engaging`, detail: "Opened, clicked or replied to Apollo emails in the last 3 days", href: `/accounts/${id}`, at: e.at.toISOString() });
+  // A failed Apollo sync, for the client the Apollo account belongs to, when that client is in view.
+  try {
+    const { apolloOwnerClient } = await import("@/lib/web/apollo-sync");
+    const owner = await apolloOwnerClient();
+    if (owner && (await db.account.count({ where: { sellerId: owner }, take: 1 }))) {
+      const last = await lastSync(owner);
+      if (last && last.outcome === "error" && now.getTime() - last.createdAt.getTime() < 2 * DAY) out.push({ id: `as-${last.createdAt.getTime()}`, kind: "system", tone: "bad", title: "Apollo email sync failed", detail: (last.reason ?? "Apollo did not answer").slice(0, 140), href: "/outreach?view=apollo", at: last.createdAt.toISOString() });
+    }
+  } catch {
+    /* alerts never break the bell */
+  }
+  return out;
 }

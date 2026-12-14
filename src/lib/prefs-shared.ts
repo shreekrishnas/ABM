@@ -11,6 +11,7 @@ export const NOTICE_KINDS = [
   { key: "handoff", label: "Hand-offs" },
   { key: "task", label: "Overdue tasks" },
   { key: "visitor", label: "Website visitors" },
+  { key: "signal", label: "Buying signals (surges, several people engaging)" },
   { key: "system", label: "System, spending and security (Super Admin)" },
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number]["key"];
