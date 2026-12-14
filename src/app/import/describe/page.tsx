@@ -46,7 +46,6 @@ export default async function DescribePage({ searchParams }: { searchParams: Pro
       <PageHead
         eyebrow="Prospecting"
         title="Find companies from a description"
-        sub="Say what you want in plain words. The AI drafts criteria for you to check, searches the web, and lists the companies it finds for your approval. Nothing is researched until you approve."
         actions={(await (await import("@/lib/extras")).showExtras()) && <Seg label="How to find companies" items={[{ key: "d", label: "From a description", href: "/import/describe", on: true }, { key: "l", label: "Like a website", href: "/import/lookalikes", on: false }]} />}
       />
 

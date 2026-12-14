@@ -15,7 +15,7 @@ export async function LinkedInPerformance({ days = 90, words = "last 90 days" }:
     { k: "Drafts blocked", v: pct(m.blocked, m.drafts), sub: m.topBlock ? `most often: ${m.topBlock.toLowerCase()}` : "none" },
   ];
   return (
-    <Card title={`LinkedIn conversations · ${words}`} sub="Measured on conversations started, not volume. What works feeds back to the writer as style advice only; every claim still needs a fact and every message a person." >
+    <Card title={`LinkedIn conversations · ${words}`} help="Measured on conversations started, not volume. What works feeds back to the writer as style advice only; every claim still needs a fact and every message a person." >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <div key={t.k} className="rounded-xl px-3 py-2" style={{ background: "var(--surface-card-header)" }}>

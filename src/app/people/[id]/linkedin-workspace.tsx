@@ -35,7 +35,8 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
   return (
     <Card
       title={<span className="inline-flex items-center gap-2"><MessageSquareText size={16} aria-hidden /> LinkedIn messaging</span>}
-      sub={`${w.j.sender.name} · ${w.j.campaign.name} · ${STAGE_INFO[stage].label}. The AI drafts; you edit, copy and send on LinkedIn, then record it here.`}
+      sub={`${w.j.sender.name} · ${w.j.campaign.name} · ${STAGE_INFO[stage].label}`}
+      help="Edit the draft, copy and send it on LinkedIn, then record it here."
     >
       {/* Recommended next action */}
       <div className="mb-5 rounded-xl px-4 py-3 text-sm" style={{ background: w.block ? "var(--warning-bg)" : "var(--indigo-bg)" }}>
@@ -122,7 +123,7 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
                 </div>
               );
             })}
-            {drafts.length === 0 && <p className="muted text-xs">No draft yet. Pick a type and generate; every draft is checked against the research before you can approve it.</p>}
+            {drafts.length === 0 && <p className="muted text-xs">No draft yet.</p>}
           </div>
         </section>
       </div>
@@ -165,7 +166,6 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
         {/* Conversation timeline */}
         <section>
           <H>Conversation timeline</H>
-          <p className="muted mb-2 text-xs">Email and LinkedIn together, each with its channel, sender and date.</p>
           {timeline.length === 0 ? <p className="muted text-xs">Nothing recorded yet.</p> : (
             <ol className="grid gap-2 text-xs">
               {timeline.map((m, i) => (
@@ -181,7 +181,7 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
         {/* Conversation summary */}
         <section>
           <div className="flex items-center justify-between"><H>Conversation summary</H><ActionButton action={refreshSummaryAction.bind(null, journeyId)} className="btn btn-ghost btn-sm"><RefreshCw size={12} /> Rebuild</ActionButton></div>
-          {!summary ? <p className="muted text-xs">Built from the recorded messages after the first send or reply. The messages above stay the record.</p> : (
+          {!summary ? <p className="muted text-xs">Available after the first send or reply.</p> : (
             <ActionForm action={correctSummaryAction.bind(null, journeyId)} className="grid gap-2 text-xs" resetOnSuccess={false}>
               {w.j.summaryEditedBy && <span className="muted">Corrected by {w.j.summaryEditedBy}</span>}
               <label className="grid gap-0.5">Stage<input name="stage" defaultValue={summary.stage} className="glass-input" /></label>

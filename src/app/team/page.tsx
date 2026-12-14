@@ -8,7 +8,8 @@ import { coversClient, getMe, superAdminClientsOf, superAdminGate, type Me } fro
 import { SuperAdminNeeded } from "@/components/super-admin-needed";
 import { allowedDomains } from "@/lib/auth";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
-import { Card, PageHeader, ago } from "@/components/ui";
+import { Card, ago } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
 import { AccountLogo } from "@/components/account-logo";
 import { SERVICE_MODE_LABEL } from "@/lib/adapters";
 import { spendByAccount, systemHealth } from "@/lib/admin/health";
@@ -68,9 +69,15 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const problems = health && month ? (health.tables?.length ? 1 : 0) + (health.queue.stuck ? 1 : 0) + [...month.values()].filter((m) => m.state !== "ok").length + (health.errors.length ? 1 : 0) : 0;
 
   return (
-    <div className="page-enter space-y-5">
-      <PageHeader eyebrow="Super Admin" title="Team & Access" sub={full ? "Every client at a glance, who can sign in and to what, how the system is doing, and every Super Admin action." : `Super Admin for ${clients.map((c) => c.name).join(", ") || "no client yet"}: who works on them, their roles and their settings.`} />
-      <nav className="k-seg tm-tabs" aria-label="Team & Access sections">
+    <Page className="tm-page">
+      <PageHead
+        eyebrow="Super Admin"
+        title="Team & Access"
+        sub={full
+          ? <>{clients.length} client{clients.length === 1 ? "" : "s"} · {clients.reduce((a, c) => a + c._count.users, 0)} assignments · {problems ? <b className="tk-bad">{problems} system problem{problems === 1 ? "" : "s"}</b> : "system healthy"}</>
+          : `Super Admin for ${clients.map((c) => c.name).join(", ") || "no client yet"}: who works on them, their roles and their settings.`}
+      />
+      <nav className="pf-views tm-tabs" aria-label="Team & Access sections">
         {tabs.map((t) => (
           <Link key={t.key} href={`/team?tab=${t.key}`} className={tab === t.key ? "on" : undefined} aria-current={tab === t.key ? "page" : undefined}>
             <t.icon size={15} aria-hidden /> {t.label}
@@ -85,7 +92,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       {tab === "data" && <DataTab clients={clients} />}
       {tab === "audit" && <AuditTab clients={clients} who={sp.who} what={sp.what} account={sp.account} from={sp.from} to={sp.to} sensitive={sp.sensitive} />}
       {tab === "security" && <SecurityTab me={me.email} result={sp.result} />}
-    </div>
+    </Page>
   );
 }
 
@@ -127,7 +134,7 @@ async function PeopleTab({ me: actor, clients, filter }: { me: Me; clients: Clie
   const FILTERS = [["all", "Everyone", counts.all], ["super", "Super Admins", counts.super], ["unassigned", "No client yet", counts.unassigned], ["never", "Never signed in", counts.never]] as const;
   return (
     <>
-      <Card title="People" sub={`${active.length} active · ${counts.super} Super Admin${counts.super === 1 ? "" : "s"}. Assign each person to the clients they work on and pick their role there.`} pad={false}>
+      <Card title="People" sub={`${active.length} active · ${counts.super} Super Admin${counts.super === 1 ? "" : "s"}`} pad={false}>
         <nav className="pp-filters" aria-label="Filter people">
           {FILTERS.map(([k, l, n]) => <Link key={k} href={`/team?tab=people${k === "all" ? "" : `&pf=${k}`}`} className={f === k ? "on" : undefined} scroll={false}>{l}<b className="tnum">{n}</b></Link>)}
         </nav>
@@ -178,7 +185,7 @@ async function PeopleTab({ me: actor, clients, filter }: { me: Me; clients: Clie
           {ROLES.map((r) => <div key={r}><dt>{ROLE_LABEL[r]}</dt><dd>{ROLE_HELP[r]}</dd></div>)}
         </dl>
       </Card>
-      <Card title={<span className="inline-flex items-center gap-2"><UserPlus size={18} /> Add a person</span>} sub="They sign in with this email. Assign their clients and role in the table above; new assignments start as Rep.">
+      <Card title={<span className="inline-flex items-center gap-2"><UserPlus size={18} /> Add a person</span>} help="They sign in with this email. Assign their clients and role in the table above; new assignments start as Rep.">
         <ActionForm action={addUserAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input name="name" className="glass-input" placeholder="Full name" aria-label="Full name" required />
           <input name="email" type="email" className="glass-input" placeholder={`name@${allowedDomains()[0] ?? "company.com"}`} aria-label="Email" required />
@@ -211,7 +218,7 @@ function SuperAdminControl({ user, covers, clients, full, reach }: { user: { id:
           </div>
           {user.superAdmin && reach && <label className="tm-sa-opt"><input type="radio" name="access" value="none" /> Not a Super Admin</label>}
         </fieldset>
-        <p className="muted text-xs">In Super Admin mode they can open these clients, manage who works on them and change their settings.{full ? " Only Super Admins over every client see the system, security and workspace settings." : ""}</p>
+        {full && <p className="muted text-xs">System, security and workspace settings stay with Super Admins over every client.</p>}
         <SubmitButton className="btn btn-primary btn-sm justify-self-start">Save access</SubmitButton>
       </ActionForm>
     </details>
@@ -228,7 +235,7 @@ async function AccountsTab({ clients, canAdd }: { clients: Clients; canAdd: bool
   const counts = new Map(byClient.map((r) => [r.sellerId, r._count]));
   return (
     <>
-      <Card title="Clients" sub="Each client is its own workspace with its own brain, team and spending cap. Open Settings to set it up, pause or archive it, or export its data." pad={false}>
+      <Card title="Clients" pad={false}>
         <div className="table-wrap">
           <table className="data">
             <thead><tr><th>Client</th><th>Status</th><th>Setup</th><th className="r">Companies</th><th className="r">People</th><th>Spend this month</th><th /></tr></thead>
@@ -251,7 +258,7 @@ async function AccountsTab({ clients, canAdd }: { clients: Clients; canAdd: bool
           </table>
         </div>
       </Card>
-      {canAdd && <Card title={<span className="inline-flex items-center gap-2"><Building2 size={18} /> Add a client</span>} sub="You go straight to its settings page, with a checklist of what to set up next.">
+      {canAdd && <Card title={<span className="inline-flex items-center gap-2"><Building2 size={18} /> Add a client</span>}>
         <ActionForm action={addClientAction} className="grid gap-3">
           <label className="grid gap-1.5"><span className="text-xs font-semibold">Client name</span><input name="name" className="glass-input" placeholder="e.g. Acme Logistics" required /></label>
           <label className="grid gap-1.5"><span className="text-xs font-semibold">Logo <span className="muted font-normal">(optional)</span></span><input name="logo" className="glass-input" placeholder="Logo image link, or the website (e.g. acme.com)" /></label>
@@ -274,7 +281,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
   return (
     <>
       {alerts.length > 0 && (
-        <Card title="Needs attention" sub="Things that stop research, drafting or website visitors from working, and how to fix each.">
+        <Card title="Needs attention">
           <ul className="grid gap-3">
             {alerts.map((a) => (
               <li key={a.key}>
@@ -286,7 +293,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
           </ul>
         </Card>
       )}
-      <Card title="AI spending" sub="Pausing stops all OpenRouter use: no company research runs (they stay queued), scheduled AI jobs are skipped, and AI buttons say it is paused. Searches that need the AI stop with it.">
+      <Card title="AI spending" help="Pausing stops all OpenRouter use: no company research runs (they stay queued), scheduled AI jobs are skipped, and AI buttons say it is paused. Searches that need the AI stop with it.">
         {aiPaused
           ? <p className="tm-warn">Paused by an admin {ago(aiPaused.since)}. {q.queued} companies are waiting.</p>
           : <p className="tm-ok">AI is running.</p>}
@@ -295,12 +302,12 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
         </ActionButton>
       </Card>
       <EmailReadinessAll clients={clients} />
-      <Card title="Database access" sub="Every table must be readable and writable by the app. A table created without access breaks the pages that use it.">
+      <Card title="Database access" help="Every table must be readable and writable by the app. A table created without access breaks the pages that use it.">
         {health.tables == null ? <p className="tm-warn">Couldn&apos;t check table access.</p>
           : health.tables.length ? <p className="tm-warn">The app can&apos;t use: <b>{health.tables.join(", ")}</b>. Grant access to the app&apos;s database role (see the grant_app_role migration).</p>
           : <p className="tm-ok">All tables are accessible.</p>}
       </Card>
-      <Card title="Background queue" sub="Research for imported and approved companies, and lookalike investigations, run here.">
+      <Card title="Background queue">
         <div className="tm-queue">
           <span><b className="tnum">{q.queued}</b> waiting</span>
           <span><b className="tnum">{q.running}</b> running</span>
@@ -311,7 +318,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
         <QueueSetup />
         <ActionButton action={restartQueueAction} className={q.stuck ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}><RotateCcw size={14} /> Restart queue</ActionButton>
       </Card>
-      <Card title="Stopped companies" sub={stoppedTotal ? `${stoppedTotal} companies stopped, grouped by client and why. Retry puts a whole group back in the queue from the step it stopped at. Stops that wait for a person's decision link to Approvals instead.` : "Companies that stopped during research show here, grouped by why."} pad={false}>
+      <Card title="Stopped companies" sub={stoppedTotal ? `${stoppedTotal} stopped · by client and reason` : "None"} help="Retry puts a whole group back in the queue from the step it stopped at. Stops that wait for a person's decision link to Approvals." pad={false}>
         {stopped.length === 0 ? <p className="tm-ok so-pad">No stopped companies.</p> : (
           <div className="table-wrap">
             <table className="data compact">
@@ -328,8 +335,8 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
           </div>
         )}
       </Card>
-      <Card title="Run history" sub="Each background run: when, how long, how many companies it moved on, and whether it finished cleanly. Newest first." pad={false}>
-        {runs.length === 0 ? <p className="muted so-pad text-sm">No runs recorded yet. They appear here from the next background run.</p> : (
+      <Card title="Run history" pad={false}>
+        {runs.length === 0 ? <p className="muted so-pad text-sm">No runs recorded yet.</p> : (
           <div className="table-wrap">
             <table className="data compact">
               <thead><tr><th>When</th><th>Job</th><th className="r">Took</th><th className="r">Companies done</th><th className="r">Still waiting</th><th>Result</th></tr></thead>
@@ -347,7 +354,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
           </div>
         )}
       </Card>
-      <Card title="Recent errors" sub="Server errors from pages, actions, background research and lookalikes, grouped by place and message. Kept here because the host keeps logs for only an hour." action={health.errors.length ? <ActionButton action={clearErrorsAction} className="btn btn-secondary btn-sm" confirm="Clear the error log?">Clear</ActionButton> : undefined} pad={false}>
+      <Card title="Recent errors" help="Server errors from pages, actions, background research and lookalikes, grouped by place and message. Kept here because the host keeps logs for only an hour." action={health.errors.length ? <ActionButton action={clearErrorsAction} className="btn btn-secondary btn-sm" confirm="Clear the error log?">Clear</ActionButton> : undefined} pad={false}>
         {health.errors.length === 0 ? <p className="tm-ok px-5 py-4">No errors recorded.</p> : (
           <ul className="tm-errors">
             {health.errors.map((e) => (
@@ -360,7 +367,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
           </ul>
         )}
       </Card>
-      <Card title="Alerts" sub="Email the Super Admins when the queue stops, a run fails or a client nears its spending cap.">
+      <Card title="Alerts">
         <p className="muted text-sm">{process.env.SMTP_URL?.trim() ? "Coming next: switch alerts on here." : "Available once email sending is switched on in Admin → Integrations."}</p>
       </Card>
       <Card title="Services" pad={false}>
@@ -368,7 +375,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
           <tbody>{health.services.map((s) => <tr key={s.key}><td className="strong">{s.label}</td><td><span className={`tm-svc ${s.mode}`}>{SERVICE_MODE_LABEL[s.mode]}</span></td><td className="muted text-xs">{s.via}</td></tr>)}</tbody>
         </table>
       </Card>
-      <Card title="Spend by client" sub="Search, AI and contact lookups, including lookalike research. Set a monthly cap per client on the Clients tab: research pauses for that client when it is reached." pad={false}>
+      <Card title="Spend by client" help="Search, AI and contact lookups, including lookalike research. Set a monthly cap per client on the Clients tab: research pauses for that client when it is reached." pad={false}>
         <table className="data compact">
           <thead><tr><th>Client</th><th className="text-right">This month</th><th className="text-right">Monthly cap</th><th className="text-right">Last 30 days</th><th className="text-right">All time</th></tr></thead>
           <tbody>{clients.map((c) => {
@@ -396,7 +403,7 @@ function DataTab({ clients }: { clients: Clients }) {
       <Card title={<span className="inline-flex items-center gap-2"><RotateCcw size={18} /> Re-research all companies</span>} sub="Research every company again from scratch under the current rules, in the background. Bad news found earlier is set aside and checked again. People, imports and approved work are kept.">
         <ActionButton action={reResearchAllAction} className="btn btn-secondary" confirm="Re-research every company from scratch? This uses research credits.">Re-research all</ActionButton>
       </Card>
-      <Card title="Accept every email address" sub="People used to be held back when their email wasn't on the company's own domain (gmail.com, another domain). Any address is fine now. This closes the 'Is this the right person?' items that were only about the email; ones where the job title or employer also disagree stay open.">
+      <Card title="Accept every email address" help="People used to be held back when their email wasn't on the company's own domain (gmail.com, another domain). Any address is fine now. This closes the 'Is this the right person?' items that were only about the email; ones where the job title or employer also disagree stay open.">
         <ActionButton action={clearEmailConflictsAction} className="btn btn-secondary">Close email-only identity items</ActionButton>
       </Card>
       <Card title={<span className="inline-flex items-center gap-2"><Trash2 size={18} /> Clear one client</span>} sub="Removes that client's companies and everything attached (research, people, drafts, emails, tasks, deals), its imports and suggestions. Its team, brain and the other clients are untouched. Can't be undone.">
@@ -432,7 +439,7 @@ async function AuditTab({ clients, who, what, account, from, to, sensitive }: { 
   const clientName = new Map(clients.map((c) => [c.id, c.name]));
   const qs = new URLSearchParams({ ...(who ? { who } : {}), ...(what ? { what } : {}), ...(account ? { account } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}), ...(sensitive ? { sensitive } : {}) }).toString();
   return (
-    <Card title="Audit log" sub="Who did what: approvals, sends, hand-offs, deals, research runs and every Super Admin change. Entries can't be edited." pad={false}>
+    <Card title="Audit log" pad={false}>
       <form className="tm-filter" action="/team">
         <input type="hidden" name="tab" value="audit" />
         <select name="who" defaultValue={who ?? ""} className="glass-input" aria-label="Who"><option value="">Anyone</option>{people.map((p) => <option key={p.actorEmail} value={p.actorEmail}>{p.actorEmail}</option>)}</select>
@@ -506,7 +513,7 @@ async function OverviewTab({ health }: { health: Awaited<ReturnType<typeof syste
           <div className="so-pad"><ActionButton action={sendTestEmailAction} className="btn btn-secondary btn-sm">Send me a test email</ActionButton></div>
         </Card>
       )}
-      <Card title="Test client" sub="A separate client filled with 50 made-up companies, people, emails and deals, for trying things safely. It never touches your real clients, spends no credits and sends no email.">
+      <Card title="Test client" sub="50 made-up companies, people, emails and deals. Kept apart from real clients; spends no credits and sends no email.">
         {sample.done ? (
           <div className="flex items-center gap-3 flex-wrap"><span className="tm-ok">Loaded: {sample.companies} sample companies. Pick &quot;Test (sample data)&quot; in the client menu.</span><ActionButton action={removeSampleAction} className="btn btn-secondary btn-sm" confirm="Remove the Test client and all its sample data? Your real clients are not affected.">Remove it</ActionButton></div>
         ) : (
@@ -527,12 +534,12 @@ async function OverviewTab({ health }: { health: Awaited<ReturnType<typeof syste
             <ul className="so-alerts">{alerts.slice(0, 10).map((a, i) => <li key={i}><Link href={a.href} className={a.tone}><i />{a.text}</Link></li>)}</ul>
           ) : <p className="tm-ok so-pad">Nothing needs you right now.</p>}
         </Card>
-        <Card title="This week by client" sub="Companies added, emails sent and replies" className="xl:col-span-2">
+        <Card title="This week by client" className="xl:col-span-2">
           <GroupedBars categories={rows.map((r) => r.name)} series={[{ name: "Companies added", values: rows.map((r) => r.added7) }, { name: "Emails sent", values: rows.map((r) => r.emails7) }, { name: "Replies", values: rows.map((r) => r.replies7) }]} height={200} empty="No activity this week in any client." />
         </Card>
       </div>
 
-      <Card title="Clients" sub="Health, work waiting and spend against each client's monthly cap" pad={false}>
+      <Card title="Clients" pad={false}>
         <div className="table-wrap">
           <table className="data">
             <thead><tr><th>Client</th><th>Health</th><th className="r">Companies</th><th className="r">Queued</th><th className="r">Stopped</th><th className="r">Waiting</th><th className="r">Emails 7d</th><th className="r">Replies 7d</th><th>Spend this month</th><th>Last activity</th><th /></tr></thead>
@@ -587,19 +594,19 @@ async function SecurityTab({ me, result }: { me: string; result?: string }) {
       {!byLink && <p className="tm-warn">Anyone who types an allowed team email can sign in, because nothing checks they own that inbox. Once email sending is switched on in Admin → Integrations, sign-in switches to a one-time emailed link automatically.</p>}
 
       <div className="grid gap-5 xl:grid-cols-2 items-start">
-        <Card title="Failed attempts by email" sub="Last 7 days. Many failures for one address can mean someone guessing." pad={false}>
+        <Card title="Failed attempts by email" sub="Last 7 days" pad={false}>
           {failedByEmail.length === 0 ? <p className="tm-ok so-pad">No failed sign-ins this week.</p> : (
             <table className="data compact"><tbody>{failedByEmail.map((f) => <tr key={f.email}><td>{f.email}</td><td className="r tnum">{f._count}</td></tr>)}</tbody></table>
           )}
         </Card>
-        <Card title="Sensitive changes" sub="Last 30 days: people and roles, data removal, exports, spending caps and client status." pad={false} action={<Link href="/team?tab=audit&sensitive=1" className="btn btn-ghost btn-sm">All</Link>}>
+        <Card title="Sensitive changes" sub="Last 30 days" pad={false} action={<Link href="/team?tab=audit&sensitive=1" className="btn btn-ghost btn-sm">All</Link>}>
           {changes.length === 0 ? <p className="muted so-pad text-sm">None in the last 30 days.</p> : (
             <ul className="sec-list">{changes.map((c) => <li key={c.id}><span><b>{c.actorEmail === me ? "You" : c.actorEmail}</b> {ACTION_WORD[c.action] ?? c.action}{c.target ? `: ${c.target}` : ""}</span><time className="muted">{ago(c.createdAt)}</time></li>)}</ul>
           )}
         </Card>
       </div>
 
-      <Card title="Sign-in history" sub="Every attempt, newest first, with where it came from." pad={false}>
+      <Card title="Sign-in history" pad={false}>
         <div className="so-pad"><nav className="k-seg tm-tabs" aria-label="Filter sign-ins">
           <Link href="/team?tab=security" className={result ? undefined : "on"}>All</Link>
           <Link href="/team?tab=security&result=ok" className={result === "ok" ? "on" : undefined}>Successful</Link>

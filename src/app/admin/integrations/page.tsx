@@ -88,7 +88,7 @@ export default async function IntegrationsPage() {
   const attention = cards.filter((c) => c.bad).length;
   return (
     <Page className="ig2">
-      <PageHead eyebrow="Admin" title="Integrations" sub={`${live} of ${list.length} on${attention ? ` · ${attention} need${attention === 1 ? "s" : ""} attention` : ""}. ${canEdit ? "Switch each one on or off; when a key is needed, type it in and it is saved encrypted." : "Read only for your access."}`} />
+      <PageHead eyebrow="Admin" title="Integrations" sub={`${live} of ${list.length} on${attention ? ` · ${attention} need${attention === 1 ? "s" : ""} attention` : ""}${canEdit ? "" : " · read only"}`} help={canEdit ? "Keys are stored encrypted." : undefined} />
       <div className="ig2-groups">
       {groups.map((g) => (
         <section key={g.label} className={g.items.length > 1 ? "ig2-grp wide" : "ig2-grp"} aria-label={g.label}>

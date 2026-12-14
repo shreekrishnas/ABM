@@ -27,7 +27,7 @@ export async function TopOpportunities({ now, compact }: { now: Date; compact?: 
     })
     .sort((x, y) => (y.priorityScore ?? 0) - (x.priorityScore ?? 0))
     .slice(0, 10);
-  if (!accounts.length) return compact ? <section className="td3-opps"><header><h2>Who to work first</h2></header><EmptyState title="No scored companies yet" text="Companies appear here once research has scored them." /></section> : null;
+  if (!accounts.length) return compact ? <section className="td3-opps"><header><h2>Who to work first</h2></header><EmptyState title="No scored companies yet" /></section> : null;
   const ids = accounts.map((a) => a.id);
   const since = new Date(now.getTime() - 14 * DAY);
   const [handoffs, drafts, contacts, messages, journeys, visits] = await Promise.all([
@@ -105,7 +105,7 @@ export async function TopOpportunities({ now, compact }: { now: Date; compact?: 
         <a href="/accounts/export" className="td2-link"><Download size={12} /> Export</a>
       </header>
       <DataTable columns={columns} rows={rows} rowKey={(x) => x.a.id} caption="Top opportunities" />
-      <p className="td2-note">Priority = intent, fit, company value (size) and timing (freshness of the newest signal), weighted in your Account Brain. I/F/V/T show each part out of 100.</p>
+      <p className="td2-note">I intent · F fit · V value · T timing, each out of 100</p>
     </section>
   );
 }

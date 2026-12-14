@@ -82,7 +82,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   if (a.mergedIntoId) {
     return (
       <Card className="page-enter">
-        <Empty title={`${a.name} was merged`} sub="Duplicates are merged, never deleted." action={<Link className="btn btn-primary btn-sm" href={`/accounts/${a.mergedIntoId}`}>Open the kept record</Link>} />
+        <Empty title={`${a.name} was merged`} action={<Link className="btn btn-primary btn-sm" href={`/accounts/${a.mergedIntoId}`}>Open the kept record</Link>} />
       </Card>
     );
   }
@@ -318,7 +318,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           main={<>
             <ResearchSummary account={a} sp={sp} unknowns={twin?.unknowns ?? []} usedInEmail={new Set(drafts.filter((d) => d.status !== "rejected").flatMap((d) => ((d.claims ?? []) as { factIds?: string[] }[]).flatMap((c) => c.factIds ?? [])))} />
             {flagged.length > 0 && (
-              <Card title="Marked wrong" sub="Never used in drafts; kept so the same source isn't picked up again">
+              <Card title="Marked wrong" help="Never used in drafts; kept so the same source isn't picked up again">
                 <ul className="grid gap-2">
                   {flagged.map((f) => (
                     <li key={f.id} className="flex flex-wrap items-start justify-between gap-2 text-sm">
@@ -330,7 +330,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
               </Card>
             )}
             {twin && twin.inferences.length > 0 && (
-              <Card title="Inferences" sub="Labelled as inference — never stated as fact in a draft">
+              <Card title="Inferences" help="Labelled as inference — never stated as fact in a draft">
                 <ul className="grid gap-2">
                   {twin.inferences.map((i, k) => (
                     <li key={k} className="ev ev-inference flex gap-2.5 text-sm"><Lightbulb size={16} className="mt-0.5 shrink-0" aria-hidden /><span>{i.text} <span className="muted text-xs">· based on {i.basedOn.length} fact{i.basedOn.length > 1 ? "s" : ""}</span></span></li>
@@ -385,7 +385,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         />
       )}
       {tab === "people" && bgView === "table" && (
-        <Card pad={false} title="Buying group" sub="Found by the function that owns the problem, not by seniority. Field statuses come from stage 4 and enrichment." action={<Link href={`/people?q=${encodeURIComponent(a.name)}`} className="btn btn-secondary btn-sm">Journeys in People</Link>}>
+        <Card pad={false} title="Buying group" action={<Link href={`/people?q=${encodeURIComponent(a.name)}`} className="btn btn-secondary btn-sm">Journeys in People</Link>}>
           {q.role && (
             <p className="rc-role-note">Showing <b>{humanize(q.role)}</b> only · <Link href={`/accounts/${a.id}?tab=people&bg=table`} className="td2-link">Show everyone</Link></p>
           )}
@@ -474,7 +474,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       {tab === "activity" && (
         <div className="grid gap-5 xl:grid-cols-2">
           <div className="xl:col-span-2"><WebVisitsCard accountId={a.id} /></div>
-          <Card title="Signals" sub="Account-level: anonymous and uncontacted activity counts at reduced weight">
+          <Card title="Signals" help="Account-level: anonymous and uncontacted activity counts at reduced weight">
             {signals.length === 0 ? <Empty title="No signals yet" /> : (
               <ul className="timeline">
                 {signals.map((s) => (
@@ -528,7 +528,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       )}
 
       {tab === "pipeline" && (
-        <Card title="Audit trail" sub="Every gate decision, newest first. Nothing is dropped silently.">
+        <Card title="Audit trail">
           {events.length === 0 ? <Empty title="No events" /> : (
             <ul className="timeline">
               {events.map((e) => (

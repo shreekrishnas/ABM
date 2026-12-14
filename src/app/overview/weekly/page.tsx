@@ -82,7 +82,6 @@ export default async function WeeklyReportPage() {
       <PageHead
         eyebrow={client?.name ? `Weekly report · ${client.name}` : "Weekly report"}
         title={`This week: ${period}`}
-        sub="The best accounts and why, what research found, who visited the website, and the drafts waiting for a decision."
         actions={<PrintButton />}
       />
 
@@ -98,8 +97,8 @@ export default async function WeeklyReportPage() {
         </dl>
       </section>
 
-      <Card title="Top accounts to work on" sub="Highest priority first: fit, buying signals, company value and timing together. Open a row for the detail." pad={false} className="wr2-sec">
-        {report.top.length === 0 ? <Empty title="No scored companies yet" sub="Companies appear here once research has scored them." /> : (
+      <Card title="Top accounts to work on" help="Highest priority first: fit, buying signals, company value and timing together. Open a row for the detail." pad={false} className="wr2-sec">
+        {report.top.length === 0 ? <Empty title="No scored companies yet" /> : (
           <div className="wr2-top" role="table" aria-label="Top accounts">
             <div className="wr2-th" role="row"><span role="columnheader">#</span><span role="columnheader">Company</span><span role="columnheader">Why now</span><span role="columnheader">Who to contact</span><span role="columnheader">Next step</span></div>
             {report.top.map((a, i) => (
@@ -126,7 +125,7 @@ export default async function WeeklyReportPage() {
       </Card>
 
       <Card title="Research highlights" sub={report.changes.length ? `New facts at ${plural(report.changes.length, "company", "companies")}, up to ${FACTS_SHOWN} each` : undefined} className="wr2-sec">
-        {report.changes.length === 0 ? <Empty title="Nothing new this week" sub="New facts and negative news found by research show here." /> : (
+        {report.changes.length === 0 ? <Empty title="Nothing new this week" /> : (
           <ul className="wr2-res">
             {report.changes.map((c) => (
               <li key={c.id}>

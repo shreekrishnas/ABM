@@ -128,7 +128,7 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
 
       {view === "surging" ? (
         <div className="pf-table">
-          {surging.length === 0 ? <EmptyNote title="No intent surges right now" text={`Companies show here when intent reaches ${CONFIG.intent.surgeThreshold}.`} /> : (
+          {surging.length === 0 ? <EmptyNote title="No intent surges right now" text={`Surge threshold: ${CONFIG.intent.surgeThreshold}`} /> : (
             <div className="table-scroll">
               <table className="dir-table">
                 <thead><tr><th>Company</th><th>Intent</th><th>Status</th><th>Owner</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead>

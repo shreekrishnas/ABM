@@ -360,7 +360,7 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
                 setSenderId(r.id);
                 return null;
               }} />
-              <p className="muted text-xs">Creates or updates this sender&apos;s journey for each person. People already imported for another sender are reused, never duplicated.</p>
+              <p className="muted text-xs">Creates or updates this sender&apos;s journey for each person.</p>
             </div>
           </div>
           <div className="flex justify-end">
@@ -371,7 +371,7 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
 
       {phase.k === "map" && parsed && analysis && (
         <div className="grid gap-4">
-          <p className="secondary text-sm">Map each column once — Company, People and optional LinkedIn activity together. Columns left on <b>Ignore</b> are not stored. This mapping is remembered for files with the same columns.</p>
+          <p className="secondary text-sm">Columns left on <b>Ignore</b> are not stored.</p>
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th>Column in your file</th><th>Example value</th><th>Maps to</th></tr></thead>
@@ -456,7 +456,7 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
                 <Stat label="Existing journeys" value={phase.data.journeysExisting} />
                 <Stat label="Rows with LinkedIn activity" value={phase.data.withActivity} />
               </div>
-              <p className="muted text-xs">Duplicate rows (same LinkedIn URL, email, or name at the same company) are merged into one person. Existing journeys only receive activity that is new. Without activity columns, new journeys start at <b>Not Contacted</b>.</p>
+              <p className="muted text-xs">Duplicate rows are merged into one person. Without activity columns, new journeys start at <b>Not Contacted</b>.</p>
               {Object.keys(phase.data.unknownStages ?? {}).length > 0 && (
                 <div className="rounded-xl px-4 py-3 text-xs" style={{ background: "rgba(13, 116, 128,0.08)" }}>
                   <div className="mb-1 font-semibold" style={{ color: "var(--accent)" }}>Stage words we don&apos;t use, imported anyway</div>
@@ -482,7 +482,7 @@ export function ImportWizard({ campaigns: initialCampaigns, senders: initialSend
         <div className="grid gap-3 rounded-2xl p-5" style={{ background: "var(--surface-card-header)" }}>
           <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--text-primary)" }}><Loader2 size={16} className="spin" /> {phase.label}…</div>
           <Bar value={phase.done} total={phase.total} label="Progress" />
-          <p className="muted text-xs">You can leave this page during step 2 — anything not finished keeps processing in the background.</p>
+          <p className="muted text-xs">You can leave this page; processing continues in the background.</p>
         </div>
       )}
 

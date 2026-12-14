@@ -35,7 +35,7 @@ export async function TimelineCard({ accountId }: { accountId: string }) {
     ...replies.map((r) => ({ lane: "reply", label: `${r.contact.fullName} replied (${humanize(r.class)}): ${r.body.slice(0, 90)}`, at: r.receivedAt.toISOString(), strength: r.class === "positive" ? 1 : 0.6, href: `/people/${r.contactId}` })),
   ];
   return (
-    <Card title="Signal timeline" sub="Every signal at this company on one axis. Bigger dot = stronger signal (fresher, better sourced). Shaded spans: two or more different kinds of signal within 30 days.">
+    <Card title="Signal timeline" help="Every signal at this company on one axis. Bigger dot = stronger signal (fresher, better sourced). Shaded spans: two or more different kinds of signal within 30 days.">
       <SignalTimeline items={items} lanes={LANES} />
     </Card>
   );

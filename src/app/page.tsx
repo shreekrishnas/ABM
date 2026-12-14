@@ -53,8 +53,8 @@ function Change({ pct, upIsGood = true, total, unit }: { pct: number | null; upI
   return <span className="hm3-d"><span className={`hm3-pill ${good ? "up" : "dn"}`}>{pct > 0 ? "↑" : "↓"} {Math.abs(Math.round(pct))}%</span><span>vs the 14 days before</span></span>;
 }
 
-function Section({ title, sub }: { title: string; sub: string }) {
-  return <div className="hm3-sect"><h2>{title}</h2><span>{sub}</span><i aria-hidden /></div>;
+function Section({ title }: { title: string }) {
+  return <div className="hm3-sect"><h2>{title}</h2><i aria-hidden /></div>;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ range?: string; ev?: string; peek?: string }> }) {
@@ -286,7 +286,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
             ) : <p className="hm3-empty pad">All clear · checked {ago(cc.freshAt)}.</p>}
           </section>
 
-          <Section title="Pipeline" sub="Where companies are, and where they stop" />
+          <Section title="Pipeline" />
           <section className="hm3-card c8" aria-labelledby="hm3-flow">
             <div className="hm3-ch"><div><h3 id="hm3-flow">Company flow</h3><p>Click a step to see the companies that stopped there, and why.</p></div><Link href="/accounts" className="hm3-link">All companies <ArrowRight size={13} aria-hidden /></Link></div>
             {nImported ? <FlowPanel steps={flowSteps} worst={gap} /> : <p className="hm3-empty pad">No companies yet. <Link href="/import">Import companies</Link> to see where they stop.</p>}
@@ -310,7 +310,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
             <div className="hm3-cf"><span>Oldest first</span><Link href="/review" className="hm3-link">Open approvals <ArrowRight size={13} aria-hidden /></Link></div>
           </section>
 
-          <Section title="Activity" sub="What the team and the research did" />
+          <Section title="Activity" />
           <section className="hm3-card c8" aria-labelledby="hm3-act">
             <div className="hm3-ch"><div><h3 id="hm3-act">Last 30 days</h3><p>Click a number to show or hide it on the chart.</p></div><span className="hm3-leg-dash">Daily average, emails</span></div>
             <ActivityChart labels={actLabels} added={added30} sent={sent30} totals={actTotals} />
@@ -344,7 +344,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
             </div>
           </section>
 
-          <Section title="Companies" sub="The latest movement, and ways to add more" />
+          <Section title="Companies" />
           <section className="hm3-card c12" aria-labelledby="hm3-rec">
             <div className="hm3-ch">
               <div><h3 id="hm3-rec">Recently updated companies</h3><p>What last happened to each one, and where it stands. Click a row to preview it.</p></div>

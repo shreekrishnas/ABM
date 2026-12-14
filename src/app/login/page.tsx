@@ -24,32 +24,23 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="lg-root">
       <main className="lg-wrap">
         <section className="lg-side" aria-label="About ABM">
-          <div className="lg-brand"><Logo height={30} sub="Account intelligence" /></div>
-          <div className="lg-pitch">
-            <h1 className="lg-headline">Know who&apos;s ready to buy, <em>before they raise their hand.</em></h1>
-            <p className="lg-lede">Research, buying signals, website visitors and drafted outreach for every target account, in one place.</p>
-          </div>
+          <div className="lg-brand"><Logo height={30} /></div>
 
           {/* What the app does, drawn as the cards you'll see inside it. Illustrative, no real records. */}
           <div className="lg-glimpse" aria-hidden>
             <div className="lg-g lg-g1">
               <span className="lg-gk jade">Buying signal</span>
               <span className="lg-gl w80" /><span className="lg-gl w55" />
-              <span className="lg-gt"><i className="jade" />Source linked to every claim</span>
             </div>
             <div className="lg-g lg-g2">
               <span className="lg-gk lilac">Website visitor</span>
               <span className="lg-gl w65" />
-              <span className="lg-gt"><i className="lilac" />Matched to a target account</span>
             </div>
             <div className="lg-g lg-g3">
               <span className="lg-gk rose">Drafted email</span>
               <span className="lg-gl w90" /><span className="lg-gl w75" /><span className="lg-gl w40" />
-              <span className="lg-gt"><i className="rose" />Checked, waiting for your approval</span>
             </div>
           </div>
-
-          <p className="lg-trust">Every fact has a source. Nothing is sent until a person approves it.</p>
         </section>
 
         <section className="lg-main" aria-label="Sign in">

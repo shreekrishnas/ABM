@@ -82,7 +82,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <Page className="st2">
       <HashToSection ids={ids} />
-      <PageHead eyebrow="Admin" title="Settings" sub="Campaigns, senders, who you target and how emails are approved. Edits to the Account Brain keep a version history." />
+      <PageHead eyebrow="Admin" title="Settings" />
       <div className="st2-shell">
       <nav className="st2-nav" aria-label="Settings sections">
         {GROUPS.map((g) => (
@@ -103,7 +103,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </nav>
       <div className="st2-main">
         {on("campaigns") && (
-        <Card id="campaigns" title="ABM campaigns & segments" sub="Chosen at import; a filter on People">
+        <Card id="campaigns" title="ABM campaigns & segments" help="Chosen at import; a filter on People">
           {campaigns.length === 0 ? <p className="muted text-xs">None yet.</p> : campaigns.map((c) => <Row key={c.id} k={c.name} v={`${c._count.journeys} journeys`} />)}
           <ActionForm action={createCampaignFormAction} className="mt-3 flex gap-2">
             <input name="name" className="glass-input" placeholder="e.g. Q4 Distributor Onboarding" required aria-label="Campaign name" />
@@ -112,7 +112,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
         )}
         {on("senders") && (
-        <Card id="senders" title="LinkedIn sender profiles" sub="Each sender keeps its own journey per person">
+        <Card id="senders" title="LinkedIn sender profiles" help="Each sender keeps its own journey per person">
           {senders.length === 0 ? <p className="muted text-xs">None yet.</p> : senders.map((x) => <Row key={x.id} k={x.name} v={`${x._count.journeys} journeys`} />)}
           <ActionForm action={createSenderFormAction} className="mt-3 flex gap-2">
             <input name="name" className="glass-input" placeholder="e.g. Sender 1 — Priya" required aria-label="Sender profile name" />
@@ -122,7 +122,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         )}
 
         {sup && on("access") && (
-        <Card id="access" title="Connections & access" sub="What is switched on." action={<Link href="/admin/integrations" className="btn btn-secondary btn-sm">Integrations</Link>}>
+        <Card id="access" title="Connections & access" action={<Link href="/admin/integrations" className="btn btn-secondary btn-sm">Integrations</Link>}>
           <Row k={<span>Services on<span className="muted block text-xs font-normal">{conns.filter((i) => i.state !== "connected" && i.state !== "planned").map((i) => i.name).join(", ") || "Everything needed is on"}{conns.some((i) => i.state !== "connected" && i.state !== "planned") ? ": off" : ""}</span></span>} v={<Badge color={ok}>{conns.filter((i) => i.state === "connected").length} of {conns.filter((i) => i.state !== "planned").length}</Badge>} />
           <Row k={<span>Sign-in<span className="muted block text-xs font-normal">Work emails ending {allowedDomains().map((d) => `@${d}`).join(", ")}</span></span>} v={<Badge color={sec.signIn ? ok : bad}>{!sec.signIn ? "not set up" : linkSignIn() ? "emailed one-time link" : "email only"}</Badge>} />
           <Row k={<span>API access<span className="muted block text-xs font-normal">For webhooks and other tools that send data in</span></span>} v={<Badge color={sec.apiKey ? ok : sec.production && !sec.apiOpen ? bad : warn}>{sec.apiKey ? "protected" : sec.apiOpen ? "open (test only)" : "not set up"}</Badge>} />
@@ -133,7 +133,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
         )}
         {on("seller") && (
-        <Card id="seller" title={`Targeting: ${sp.name || spId}`} sub={brainReady ? "Ideal customer profile used for fit scoring" : "Account Brain incomplete: research, scoring and drafting stay off until it is finished"} action={<span className="flex gap-2"><Link href="/brain?s=profile" className="btn btn-secondary btn-sm">Full profile</Link>{canEditBrain && <Link href={editHref} className="btn btn-primary btn-sm">Edit</Link>}<Link href="/settings/knowledge" className="btn btn-secondary btn-sm">Knowledge base</Link></span>}>
+        <Card id="seller" title={`Targeting: ${sp.name || spId}`} sub={brainReady ? undefined : "Account Brain incomplete: research, scoring and drafting stay off until it is finished"} action={<span className="flex gap-2"><Link href="/brain?s=profile" className="btn btn-secondary btn-sm">Full profile</Link>{canEditBrain && <Link href={editHref} className="btn btn-primary btn-sm">Edit</Link>}<Link href="/settings/knowledge" className="btn btn-secondary btn-sm">Knowledge base</Link></span>}>
           <Row k="Primary verticals" v={<span className="text-xs font-medium">{sp.icp.industries.filter((i) => i.tier === "primary").map((i) => i.label).join(" · ")}</span>} />
           <Row k="Company size" v={`${sp.icp.employees.sweetSpot.toLocaleString()}+ ideal · ${sp.icp.employees.min}+ minimum`} />
           <Row k="Markets" v={`${sp.icp.geos.primary.join(", ")} first · ${sp.icp.geos.secondary.slice(0, 6).join(", ")}…`} />
@@ -147,7 +147,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
         )}
         {on("visitors") && (
-        <Card id="visitors" title="Website visitors" sub="Visits feed intent, priority and the email angle">
+        <Card id="visitors" title="Website visitors" help="Visits feed intent, priority and the email angle">
           <Row k={"Apollo"} v={<Badge color={apolloKey ? ok : muted}>{apolloKey ? "syncing daily" : "not available"}</Badge>} />
           <Row k="Visits recorded (30 days)" v={<span className="tnum">{visits30}</span>} />
         {sup && (<>

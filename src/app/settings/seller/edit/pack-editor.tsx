@@ -171,7 +171,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
         </div>
 
         {mode === "json" ? (
-          <Card title="Full pack" sub="Everything the brain knows about the seller: personas, research questions, industries, products. Check problems on the right before saving.">
+          <Card title="Full pack">
             <textarea className="glass-textarea mono w-full text-xs" style={{ minHeight: 560 }} spellCheck={false} value={json} onChange={(e) => setJson(e.target.value)} aria-label="Seller pack JSON" />
             <div className="mt-3 flex gap-2">
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyJson()}><Check size={14} /> Check JSON</button>
@@ -179,7 +179,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
           </Card>
         ) : (
           <>
-            <Card title="Who to target" sub="Hard rules run before any money is spent on research">
+            <Card title="Who to target" help="Hard rules run before any money is spent on research">
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Countries" hint="2-letter codes, comma-separated. Leave empty for any country.">
                   <ListInput ariaLabel="Target countries" value={icp.mustHave?.countries ?? []} placeholder="IN, AE" onChange={(v) => set((d) => { d.icp.mustHave = { ...d.icp.mustHave, countries: v.length ? v.map((c) => c.toUpperCase()) : undefined }; if (!d.icp.mustHave.countries && !d.icp.mustHave.minEmployees) d.icp.mustHave = undefined; })} />
@@ -216,7 +216,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
               )}
             </Card>
 
-            <Card title="Approval" sub="Enforced in code: a check that couldn't run always sends the email to a person">
+            <Card title="Approval" help="Enforced in code: a check that couldn't run always sends the email to a person">
               <div className="grid gap-2" role="radiogroup" aria-label="Approval">
                 {AUTONOMY.map((a) => (
                   <label key={a.value} className={cx("flex cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3", pack.autonomy === a.value && "ring-2")} style={{ background: "var(--surface-card-header)", ["--tw-ring-color" as string]: "rgba(13, 116, 128,.35)" }}>
@@ -227,7 +227,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
               </div>
             </Card>
 
-            <Card title="Sender" sub="Shown in every email; the postal address is a legal requirement">
+            <Card title="Sender" sub="The postal address is a legal requirement">
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Company"><input className="glass-input" value={pack.sender.company} onChange={(e) => set((d) => { d.sender.company = e.target.value; })} /></Field>
                 <Field label="Signed by"><input className="glass-input" value={pack.sender.name} onChange={(e) => set((d) => { d.sender.name = e.target.value; })} /></Field>
@@ -237,7 +237,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
               </div>
             </Card>
 
-            <Card title="Messaging" sub="The writer leads with a verified fact about the prospect, then uses one of these">
+            <Card title="Messaging" help="The writer leads with a verified fact about the prospect, then uses one of these">
               <div className="grid gap-4">
                 <Field label="Call to action"><input className="glass-input" value={pack.messaging.cta} onChange={(e) => set((d) => { d.messaging.cta = e.target.value; })} /></Field>
                 <Field label="Default pitch" hint="Used when no use case matches.">
@@ -253,15 +253,15 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
             </Card>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              <Card title="Tone" sub="Passed to the writer and the style check">
+              <Card title="Tone">
                 <LinesEditor items={pack.tone} placeholder="Tone rule" addLabel="Add a rule" onChange={(v) => set((d) => { d.tone = v; })} />
               </Card>
-              <Card title="Never claim" sub="Checked by code before any email is approved">
+              <Card title="Never claim" help="Checked by code before any email is approved">
                 <LinesEditor items={pack.bannedClaims} placeholder="Banned claim" addLabel="Add a claim" onChange={(v) => set((d) => { d.bannedClaims = v; })} />
               </Card>
             </div>
 
-            <Card title="Buying triggers" sub="What research looks for as a reason to reach out now">
+            <Card title="Buying triggers">
               <div className="grid gap-3">
                 {pack.triggers.map((t, i) => (
                   <div key={i} className="grid gap-3 rounded-xl p-3.5 md:grid-cols-2" style={{ background: "var(--surface-card-header)" }}>
@@ -289,7 +289,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
               </div>
             </Card>
 
-            <Card title="Proof points" sub="Approved collateral the writer may cite">
+            <Card title="Proof points">
               <div className="grid gap-3">
                 {pack.proofPoints.map((p, i) => (
                   <div key={i} className="grid gap-2 rounded-xl bg-[var(--surface-card-header)] p-2.5 sm:grid-cols-[1fr_200px_auto] sm:bg-transparent sm:p-0">
@@ -326,7 +326,6 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
             <button type="button" className="btn btn-brand flex-1" disabled={pending || !dirty || (mode === "form" && problems.length > 0)} onClick={save}><Save size={15} /> {pending ? "Saving…" : "Save new version"}</button>
             <button type="button" className="btn btn-secondary" disabled={pending || !dirty} onClick={discard}>Discard</button>
           </div>
-          <p className="muted mt-3 text-xs">Runs already in progress finish on the version they started with. Facts and drafts record the version that made them.</p>
         </Card>
 
         <Card title="History" sub={revisions.length ? `${revisions.length} saved version${revisions.length === 1 ? "" : "s"}` : "No edits yet — using the pack in code"} pad>

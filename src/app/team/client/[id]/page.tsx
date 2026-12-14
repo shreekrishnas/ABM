@@ -5,7 +5,8 @@ import { baseDb } from "@/lib/db-base";
 import { coversClient, getMe, superAdminGate } from "@/lib/me";
 import { SuperAdminNeeded } from "@/components/super-admin-needed";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
-import { Card, PageHeader, ago } from "@/components/ui";
+import { Card, ago } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
 import { AccountLogo } from "@/components/account-logo";
 import { switchClientAction } from "@/app/login/actions";
 import { monthlyStatus } from "@/lib/budget";
@@ -47,21 +48,20 @@ export default async function ClientSettingsPage({ params, searchParams }: { par
   const others = everyone.filter((u) => !assigned.has(u.id));
 
   return (
-    <div className="page-enter space-y-5">
-      <Link href="/team?tab=accounts" className="vz-link"><ArrowLeft size={14} /> All clients</Link>
-      <div className="cs-head">
-        <AccountLogo name={client.name} url={client.logoUrl} className="cs-logo" />
-        <div className="min-w-0">
-          <PageHeader title={client.name} sub={`${companies} compan${companies === 1 ? "y" : "ies"} · ${people.length} ${people.length === 1 ? "person" : "people"} · last activity ${lastActivity ? ago(lastActivity.updatedAt) : "never"}`} />
-        </div>
-        <span className={`cs-status ${status}`}>{CLIENT_STATUS_LABEL[status]}</span>
-        <form action={switchClientAction.bind(null, id)}><button type="submit" className="btn btn-primary btn-sm"><ExternalLink size={14} /> Open this client</button></form>
-      </div>
+    <Page className="cs-page">
+      <Link href="/team?tab=accounts" className="pf-back"><ArrowLeft size={14} /> All clients</Link>
+      <PageHead
+        lead={<AccountLogo name={client.name} url={client.logoUrl} className="cs-logo" />}
+        eyebrow={<span className="cs-eyebrow">Client settings <span className={`cs-status ${status}`}>{CLIENT_STATUS_LABEL[status]}</span></span>}
+        title={client.name}
+        sub={`${companies.toLocaleString()} compan${companies === 1 ? "y" : "ies"} · ${people.length} ${people.length === 1 ? "person" : "people"} · setup ${done} of ${steps.length} · last activity ${lastActivity ? ago(lastActivity.updatedAt) : "never"}`}
+        actions={<form action={switchClientAction.bind(null, id)}><button type="submit" className="btn btn-primary"><ExternalLink size={15} /> Open this client</button></form>}
+      />
 
       {sp.new && <p className="tm-ok">{client.name} is created. Work through the setup below; research starts once the Account Brain is ready.</p>}
 
       {done < steps.length && (
-        <Card title="Setup" sub={`${done} of ${steps.length} done. Research and outreach run best once every step is done.`} pad={false}>
+        <Card title="Setup" sub={`${done} of ${steps.length} done`} pad={false}>
           <ul className="cs-steps">
             {steps.map((s) => (
               <li key={s.key} className={s.done ? "done" : undefined}>
@@ -74,7 +74,7 @@ export default async function ClientSettingsPage({ params, searchParams }: { par
         </Card>
       )}
 
-      <Card title="Basics" sub="Name, logo, spending ceiling and which pages its team sees." className="cs-anchor">
+      <Card title="Basics" className="cs-anchor">
         <span id="basics" />
         <div className="cs-grid">
           <ActionForm action={renameClientAction.bind(null, id)} className="cs-row" resetOnSuccess={false}>
@@ -101,7 +101,7 @@ export default async function ClientSettingsPage({ params, searchParams }: { par
         </div>
       </Card>
 
-      <Card title="People" sub="Who works on this client and what each may do. Super Admins can do everything regardless." pad={false}>
+      <Card title="People" help="Who works on this client and what each may do. Super Admins can do everything regardless." pad={false}>
         <span id="people" />
         {people.length === 0 ? <p className="tm-warn so-pad">Nobody is assigned yet.</p> : (
           <div className="table-wrap">
@@ -141,16 +141,16 @@ export default async function ClientSettingsPage({ params, searchParams }: { par
         </div>
       </Card>
 
-      <Card title="Live research" sub={id === "test" ? "The Test client runs on sample data and stand-in services only. It never searches the web." : "Real web search and AI reading for this client's companies. Off: nothing is searched, and its queued companies wait untouched until it is switched on."}>
+      <Card title="Live research" sub={id === "test" ? "Sample data and stand-in services only; never searches the web." : "Off: nothing is searched; queued companies wait until it is switched on."}>
         <ResearchSwitch clientId={id} on={researchOn} locked={id === "test"} />
         {!researchOn && held > 0 && <p className="muted mt-2 text-xs">{held.toLocaleString()} compan{held === 1 ? "y is" : "ies are"} queued and waiting.</p>}
       </Card>
 
-      <Card title="API key" sub="For integrations that send data for this client: imports, buying signals, email replies and website visitors. Each client has its own key, so data can never land in another client.">
+      <Card title="API key" help="For integrations that send data for this client: imports, buying signals, email replies and website visitors. Each client has its own key, so data can never land in another client.">
         <ApiKeyPanel clientId={id} active={apiKey.active} since={apiKey.updatedAt ? ago(apiKey.updatedAt) : null} />
       </Card>
 
-      <Card title="Export" sub="Everything for this client in one .zip: companies, people, facts with sources, emails, replies, deals, tasks and notes as spreadsheets, plus its Account Brain. Only this client's data.">
+      <Card title="Export" help="Everything for this client in one .zip: companies, people, facts with sources, emails, replies, deals, tasks and notes as spreadsheets, plus its Account Brain. Only this client's data.">
         <a href={`/team/client/${id}/export`} className="btn btn-secondary btn-sm"><Download size={14} /> Download export</a>
       </Card>
 
@@ -160,6 +160,6 @@ export default async function ClientSettingsPage({ params, searchParams }: { par
           <SubmitButton className="btn btn-danger btn-sm">Clear companies</SubmitButton>
         </ActionForm>
       </Card>
-    </div>
+    </Page>
   );
 }

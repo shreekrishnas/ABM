@@ -28,7 +28,7 @@ export async function EmailReadinessCard({ clientId, clientName }: { clientId: s
 export async function EmailReadinessAll({ clients }: { clients: { id: string; name: string; status: string }[] }) {
   const rows = await Promise.all(clients.filter((c) => c.status === "active").map(async (c) => ({ c, r: await emailReadiness(c.id) })));
   return (
-    <Card title="Email readiness" sub="Per client: approved emails go out only when everything is in place. Open a client's Settings for the full list and how to fix each.">
+    <Card title="Email readiness" help="Per client: approved emails go out only when everything is in place. Open a client's Settings for the full list and how to fix each.">
       <ul className="grid gap-2">
         {rows.map(({ c, r }) => (
           <li key={c.id}>

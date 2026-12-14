@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { prefsFor, landingFor } from "@/lib/prefs";
 import { ROLE_LABEL } from "@/lib/roles";
 import { ActionButton } from "@/components/client";
-import { Card, PageHeader, ago } from "@/components/ui";
+import { Card, ago } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
 import { ProfileForm } from "./form";
 import { ThemeChoice } from "./theme";
 import { signOutOtherDevicesAction } from "./actions";
@@ -21,11 +22,15 @@ export default async function MyPage() {
     db.signInEvent.findMany({ where: { email: me.email }, orderBy: { createdAt: "desc" }, take: 8 }).catch(() => []),
   ]);
   return (
-    <div className="page-enter space-y-5 me-page">
-      <PageHeader title="My settings" sub={me.email} />
+    <Page className="me-page">
+      <PageHead eyebrow="Your account" title="My settings" sub={<>{me.email} · {me.canSuperAdmin ? "Super Admin" : `${me.clients.length} client${me.clients.length === 1 ? "" : "s"}`}{signIns[0] ? ` · last sign-in ${ago(signIns[0].createdAt)}` : ""}</>} />
+      <div className="me-grid">
+      <div className="me-col">
       <Card title="Profile and notifications"><ProfileForm name={me.name} home={landingFor(prefs)} mute={prefs.mute ?? []} superAdmin={me.canSuperAdmin} /></Card>
-      <Card title="Theme" sub="Kept in this browser"><ThemeChoice /></Card>
-      <Card title="Your clients" sub="What you can see and do in each." pad={false}>
+      <Card title="Theme" help="Kept in this browser"><ThemeChoice /></Card>
+      </div>
+      <div className="me-col">
+      <Card title="Your clients" pad={false}>
         {me.clients.length === 0 ? <p className="muted so-pad text-sm">{me.canSuperAdmin ? "As a Super Admin you can open every client." : "No client assigned yet."}</p> : (
           <table className="data compact"><tbody>{me.clients.map((c) => <tr key={c.id}><td className="strong">{c.name}</td><td>{ROLE_LABEL[c.role]}</td></tr>)}</tbody></table>
         )}
@@ -36,6 +41,8 @@ export default async function MyPage() {
         )}
         <div className="so-pad"><ActionButton action={signOutOtherDevicesAction} className="btn btn-secondary btn-sm" confirm="Sign out on every other device? This one stays signed in.">Sign out other devices</ActionButton></div>
       </Card>
-    </div>
+      </div>
+      </div>
+    </Page>
   );
 }

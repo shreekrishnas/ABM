@@ -156,7 +156,6 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
       <PageHead
         eyebrow="Accounts"
         title="Companies"
-        sub="Every target company, with where it stands, how strong its buying signals are, and who owns it."
         actions={<><Link href="/import/upload" className="btn btn-secondary"><Upload size={15} /> Import</Link><NewCompany /></>}
         more={<>
           <a href={exportHref}><Download size={14} /> Export these companies</a>

@@ -20,7 +20,6 @@ export async function WebVisitsCard({ accountId, contactId }: { accountId?: stri
               </li>
             ))}
           </ul>
-          {v.interest && <p className="muted mt-3 text-xs">The writer uses these topics to choose the angle. Emails never mention the visit.</p>}
         </>
       )}
     </Card>

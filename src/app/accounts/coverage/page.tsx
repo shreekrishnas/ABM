@@ -81,7 +81,8 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
       <PageHead
         eyebrow="Accounts"
         title="Coverage"
-        sub={<><b className="tnum">{gapCount}</b> of <span className="tnum">{all.length}</span> companies are missing a decision maker or champion. Grey means nobody found yet, not a no.</>}
+        sub={<><b className="tnum">{gapCount}</b> of <span className="tnum">{all.length}</span> companies missing a decision maker or champion</>}
+        help="Grey means nobody found yet, not a no."
       />
       <Toolbar views={<ViewTabs label="Coverage views" items={[
         { key: "gaps", label: "Missing a key role", n: gapCount, href: keep({ view: undefined }), on: view === "gaps", title: "No decision maker or no champion found yet" },

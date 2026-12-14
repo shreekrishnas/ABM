@@ -25,7 +25,7 @@ export async function ImportRequirements() {
   const rule = await ruleText();
   const groups = ["Company", "People", "LinkedIn activity"] as const;
   return (
-    <Card title="What your file needs" sub="Column names don't have to match: you map them in the next step. Only mapped columns are stored." className="mb-5">
+    <Card title="What your file needs" help="Column names don't have to match: you map them in the next step. Only mapped columns are stored." className="mb-5">
       <div className="grid gap-4 md:grid-cols-3">
         {groups.map((g) => (
           <div key={g} className="min-w-0">
@@ -137,7 +137,6 @@ export async function SuggestionReview({ origin, seed, emptyText }: { origin: Or
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-xs font-semibold"><SelectAll name="ids" /> Select all</label>
           <SubmitButton className="btn btn-primary">Approve selected — start research</SubmitButton>
-          <span className="muted text-xs">Nothing is researched or contacted until you approve it.</span>
         </div>
       )}
       {added.length > 0 && <p className="muted mt-3 text-xs">{added.length} already approved — see <Link href="/accounts" className="underline">Companies</Link>.</p>}

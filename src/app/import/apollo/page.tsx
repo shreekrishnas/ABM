@@ -67,7 +67,6 @@ export default async function ApolloImportPage({ searchParams }: { searchParams:
       <PageHead
         eyebrow="Prospecting"
         title="Companies visiting your website"
-        sub="Pick companies, find the right people at them with Apollo, then download them as Excel or add them to the ABM pipeline. Nothing is added until you choose."
         actions={ready ? <>
           <span className="wv2-conn" title="Apollo is switched on for this client"><i aria-hidden /> Apollo connected</span>
           <ActionButton action={fetchApolloVisitorsAction} className="btn btn-primary">Fetch visitors now</ActionButton>
@@ -98,7 +97,7 @@ export default async function ApolloImportPage({ searchParams }: { searchParams:
         )}
       </Toolbar>
       {waitingView ? (
-        <SuggestionReview origin="website_visitor" emptyText={ready ? "No visitor companies waiting for approval." : "Visitor companies appear here once Apollo is on."} />
+        <SuggestionReview origin="website_visitor" emptyText={ready ? "No visitor companies waiting for approval." : "Switch Apollo on to see visitor companies."} />
       ) : (
       <Card>
         <p className="muted mb-3 text-xs">          {fresh.lastFetch ? <>Last fetched from Apollo {short(fresh.lastFetch)}, {fresh.lastFetch.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST · </> : <>Not fetched from Apollo yet · </>}

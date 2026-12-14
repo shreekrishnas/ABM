@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { CONFIG, STAGES } from "@/lib/config";
 import { CAT_COLOR, STAGE_DOCS } from "@/lib/stage-docs";
 import { ActionButton } from "@/components/client";
-import { Badge, Card, Empty, Kpi, PageHeader, ago, cx } from "@/components/ui";
+import { Badge, Card, Empty, HelpTip, Kpi, ago, cx } from "@/components/ui";
+import { Page, PageHead } from "@/components/layout/frame";
 import { runAllAction, tickAction } from "../actions";
 import { QueuePanel } from "@/components/queue-panel";
 import { researchQuality } from "@/lib/brain/quality";
@@ -44,24 +45,19 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   const R = (k: string) => readiness.find((r) => r.readiness === k)?._count ?? 0;
 
   return (
-    <div className="page-enter">
-      <PageHeader
-        eyebrow="Verify before drafting"
+    <Page>
+      <PageHead
+        eyebrow="Insights"
         title="Behind the scenes"
-        sub="The thirteen steps every company goes through, from import to hand-off, with how many passed and how many stopped at each one."
-        actions={
-          <>
-            <ActionButton action={tickAction} className="btn btn-secondary"><Timer size={15} /> Run scheduler</ActionButton>
-            <ActionButton action={runAllAction} className="btn btn-brand"><Play size={15} /> Process new companies</ActionButton>
-          </>
-        }
+        sub={<>{top.toLocaleString()} compan{top === 1 ? "y" : "ies"} in the thirteen steps from import to hand-off · {blocksByStage.reduce((a, b) => a + b._count, 0).toLocaleString()} stops recorded · {watch} on the watchlist</>}
+        actions={<ActionButton action={runAllAction} className="btn btn-brand"><Play size={15} /> Process new companies</ActionButton>}
+        more={<ActionButton action={tickAction} className="btn btn-ghost btn-sm"><Timer size={15} /> Run scheduler</ActionButton>}
       />
 
       <QueuePanel className="mb-5" />
 
       <section className="rq mb-5" aria-labelledby="rq-h">
-        <h2 id="rq-h">Research quality</h2>
-        <p className="rq-sub">Measured from what happened, not from what the AI says about itself. Grey figures rest on too little data to read into. Accuracy targets are judged on the labelled benchmark (npm run bench).</p>
+        <h2 id="rq-h">Research quality<HelpTip text="Measured from outcomes. Grey figures rest on too little data to read into." /></h2>
         <StatRow>
           {(await researchQuality()).map((q) => (
             <Stat key={q.key} id={q.key} value={q.value} sub={q.thin ? `Too little data · ${q.detail}` : q.detail} />
@@ -69,7 +65,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
         </StatRow>
       </section>
 
-      <Card title="The thirteen steps" sub="How many companies got past each step, and the share that moved on from the step before. Pick a step to see its detail below.">
+      <Card title="The thirteen steps">
         <nav className="stg" aria-label="Pipeline stages">
           {STAGES.map((s) => {
             const n = reached(s.n);
@@ -133,7 +129,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
             <Kpi label="Completed" value={reached(sel)} meta="accounts past this stage" accent={CAT_COLOR[stage.cat]} />
             <Kpi label="Stopped here" value={stuck(sel)} meta="currently blocked" accent="var(--warning)" />
           </div>
-          <Card title="Recent blocks" sub="Every stop has a reason and a destination">
+          <Card title="Recent blocks">
             {recentBlocks.length === 0 ? <Empty title="No blocks at this stage" /> : (
               <ul className="grid gap-2">
                 {recentBlocks.map((b) => (
@@ -149,7 +145,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Card title="Readiness outcomes" sub="Stage 10 gives every selected person one outcome; first matching rule wins">
+        <Card title="Readiness outcomes" help="Stage 10 gives every selected person one outcome; first matching rule wins">
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th>#</th><th>Outcome</th><th>When</th><th>People</th></tr></thead>
@@ -167,7 +163,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
             </table>
           </div>
         </Card>
-        <Card title="Field status" sub="Every important field and fact carries one of six statuses">
+        <Card title="Field status">
           <div className="grid gap-2.5 sm:grid-cols-2">
             {[
               ["verified", "var(--success)", "Official source, two independent sources, provider or mailbox check."],
@@ -186,6 +182,6 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
         </Card>
       </div>
       <PeekPanel peek={spp.peek} close={closeHref("/pipeline", spp)} />
-    </div>
+    </Page>
   );
 }

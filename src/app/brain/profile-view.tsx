@@ -26,7 +26,7 @@ export function ProfileView({ sp }: { sp: SellerProfile }) {
             {sp.products.map((p) => <li key={p.name} className="rounded-xl px-3.5 py-3 text-sm" style={{ background: "var(--surface-card-header)" }}><b style={{ color: "var(--text-primary)" }}>{p.name}</b><div className="secondary mt-0.5 text-xs leading-relaxed">{p.what}</div></li>)}
           </ul>
         </Card>
-        <Card title="Proof points" sub="Approved collateral used in drafts">
+        <Card title="Proof points">
           <ul className="grid gap-2 text-sm">
             {sp.proofPoints.map((p) => <li key={p.text} className="secondary">· {p.text} <span className="muted text-[0.7rem]">({p.source})</span></li>)}
           </ul>
@@ -35,7 +35,7 @@ export function ProfileView({ sp }: { sp: SellerProfile }) {
         </Card>
       </div>
 
-      <Card title="How fit is scored" sub={`Firmographics: industry ${w.industry} · size ${w.size} · geography ${w.geography} · tech stack ${w.techStack}. After research: partner network ${w.partnerNetwork ?? 0}${sp.icp.businessModels?.length ? ` · business model ${w.businessModel ?? 0}` : ""} · solution relevance ${w.solutionRelevance ?? DEFAULT_RESEARCH_WEIGHTS.solutionRelevance} · financial capacity ${w.financialCapacity ?? DEFAULT_RESEARCH_WEIGHTS.financialCapacity} · like won customers ${w.customerLikeness ?? DEFAULT_RESEARCH_WEIGHTS.customerLikeness}. Scored on known components only; unknown never counts against a company.`} className="mt-5" pad={false}>
+      <Card title="How fit is scored" sub={`Firmographics: industry ${w.industry} · size ${w.size} · geography ${w.geography} · tech stack ${w.techStack}. After research: partner network ${w.partnerNetwork ?? 0}${sp.icp.businessModels?.length ? ` · business model ${w.businessModel ?? 0}` : ""} · solution relevance ${w.solutionRelevance ?? DEFAULT_RESEARCH_WEIGHTS.solutionRelevance} · financial capacity ${w.financialCapacity ?? DEFAULT_RESEARCH_WEIGHTS.financialCapacity} · like won customers ${w.customerLikeness ?? DEFAULT_RESEARCH_WEIGHTS.customerLikeness}.`} help="Scored on known components only; an unknown never counts against a company." className="mt-5" pad={false}>
         <div className="table-wrap">
           <table className="data">
             <thead><tr><th>Vertical</th><th>Tier</th><th>Lead use cases</th><th>Matches industry text like</th></tr></thead>
@@ -64,7 +64,7 @@ export function ProfileView({ sp }: { sp: SellerProfile }) {
       </Card>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
-        <Card title="Buying group personas" sub="Titles map to roles in stage 8" pad={false}>
+        <Card title="Buying group personas" help="Titles map to roles in stage 8" pad={false}>
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th>Role</th><th>Titles</th><th>Why they matter</th></tr></thead>
@@ -80,7 +80,7 @@ export function ProfileView({ sp }: { sp: SellerProfile }) {
             </table>
           </div>
         </Card>
-        <Card title="Buying triggers" sub="What makes an account worth contacting now" pad={false}>
+        <Card title="Buying triggers" pad={false}>
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th>Trigger</th><th>Why it matters to {sp.name}</th></tr></thead>
@@ -105,7 +105,7 @@ export function ProfileView({ sp }: { sp: SellerProfile }) {
           </ul>
         </Card>
         <div className="grid content-start gap-5">
-          <Card title="Competitors" sub="How we position against them">
+          <Card title="Competitors">
             <ul className="grid gap-2 text-xs">
               {sp.competitors.map((c) => <li key={c.name}><b style={{ color: "var(--text-primary)" }}>{c.name}</b> <span className="muted">({c.category})</span><div className="secondary">{c.angle}</div></li>)}
             </ul>
@@ -113,7 +113,7 @@ export function ProfileView({ sp }: { sp: SellerProfile }) {
           <Card title="Disqualify or deprioritise when">
             <ul className="grid gap-1.5 text-xs secondary">{sp.negativeSignals.map((n) => <li key={n}>· {n}</li>)}</ul>
           </Card>
-          <Card title="Sender details" sub="Required in every email">
+          <Card title="Sender details" help="Required in every email">
             <div className="text-xs secondary">{sp.sender.name} · {sp.sender.company}<br />{sp.sender.address}</div>
             <p className="mt-2 text-xs" style={{ color: "var(--warning)" }}>Replace with the full registered postal address before real sending.</p>
           </Card>

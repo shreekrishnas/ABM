@@ -24,7 +24,7 @@ export default async function LookalikesPage({ searchParams }: { searchParams: P
   ]);
   return (
     <Page className="fd2">
-      <PageHead eyebrow="Prospecting" title="Find companies like one website" sub="Enter a customer or a good-fit company. The AI finds companies like it, researches each one and lists them for your approval. Nothing is researched until you approve." actions={<Seg label="How to find companies" items={[{ key: "d", label: "From a description", href: "/import/describe", on: false }, { key: "l", label: "Like a website", href: "/import/lookalikes", on: true }]} />} />
+      <PageHead eyebrow="Prospecting" title="Find companies like one website" actions={<Seg label="How to find companies" items={[{ key: "d", label: "From a description", href: "/import/describe", on: false }, { key: "l", label: "Like a website", href: "/import/lookalikes", on: true }]} />} />
       <NeedsStrip list={need.list} />
       <JobNote sellerId={await (await import("@/lib/scope")).activeSellerId()} kinds={["lookalikes"]} />
       <Card className="mb-5">

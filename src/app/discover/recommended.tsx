@@ -29,7 +29,7 @@ export async function RecommendedToday({ p, live }: { p: SellerProfile; live: bo
     <Card
       id="recommended"
       title={<span className="inline-flex items-center gap-2"><Sparkles size={18} /> Recommended today</span>}
-      sub={row ? <>{row.date === today ? "Built this morning" : `Last built ${row.date}`} · {open.length} of {items.length} still to decide{summary.stand_ins ? " · sample data, stand-in services" : ""}</> : live ? "Built every weekday at 7:30 AM IST from the news, careers job lists and re-checks of your top accounts." : "Switched off: live research is off for this client."}
+      sub={row ? <>{row.date === today ? "Built this morning" : `Last built ${row.date}`} · {open.length} of {items.length} still to decide{summary.stand_ins ? " · sample data, stand-in services" : ""}</> : live ? "Weekdays at 7:30 AM IST" : "Off: live research is off for this client"}
       action={live ? <ActionButton action={runDailyNowAction} className="btn btn-secondary btn-sm" confirm={`Build today's list again now? Estimated cost up to $${est.usd.toFixed(2)}.`} title="Runs today's sources again and rebuilds the list"><Play size={14} /> Run now</ActionButton> : undefined}
     >
       <div className="rt-meta">
@@ -42,7 +42,7 @@ export async function RecommendedToday({ p, live }: { p: SellerProfile; live: bo
       </div>
 
       {!items.length ? (
-        <Empty icon={<Sparkles size={20} />} title={row ? "Nothing to recommend today" : "No list yet"} sub={row ? "No new company or fresh signal passed the checks. The next run is tomorrow morning." : live ? "The first list appears after tomorrow morning's run, or press Run now." : "Recommendations are not available for this account right now."} />
+        <Empty icon={<Sparkles size={20} />} title={row ? "Nothing to recommend today" : "No list yet"} sub={row ? "Next run tomorrow morning." : live ? "Press Run now, or wait for tomorrow morning's run." : undefined} />
       ) : (
         <ol className="rt-list">
           {items.map((i, n) => (

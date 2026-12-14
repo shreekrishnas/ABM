@@ -89,7 +89,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       {view === "suggest" && <RecommendedToday p={p} live={p.id === "test" || (await (await import("@/lib/admin/research-clients")).researchAllowed(p.id))} />}
 
       {view === "radar" && (
-      <Card title={<span className="inline-flex items-center gap-2"><Radar size={18} /> Industry radar</span>} sub="Buying events in the last 30 days against the 60 days before, plus what's happening in your own accounts">
+      <Card title={<span className="inline-flex items-center gap-2"><Radar size={18} /> Industry radar</span>} help="Buying events in the last 30 days against the 60 days before, plus what's happening in your own accounts">
         {trends.every((t) => t.momentum === "quiet" && !t.internalTriggers) ? (
           <Empty icon={<Radar size={22} />} title="No market data yet" sub="Run a scan to see which industries are heating up." />
         ) : (
@@ -155,7 +155,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           <p className="muted mb-3 text-xs">{visitOnlyHidden} compan{visitOnlyHidden === 1 ? "y" : "ies"} only visited your website, with no other signal yet, so {visitOnlyHidden === 1 ? "it isn't" : "they aren't"} suggested here. {visitOnlyHidden === 1 ? "It appears" : "They appear"} once a second source agrees. <Link href="/import/apollo" style={{ color: "var(--accent-indigo)" }}>See website visitors</Link></p>
         )}
         {shown.length === 0 ? (
-          <Card><Empty icon={<Globe size={22} />} title={status === "new" ? NO_PROSPECTS_MESSAGE : `Nothing here: ${STATUS_WORD[status].toLowerCase()}`} sub={status === "new" ? "New suggestions appear here as they are found." : undefined} /></Card>
+          <Card><Empty icon={<Globe size={22} />} title={status === "new" ? NO_PROSPECTS_MESSAGE : `Nothing here: ${STATUS_WORD[status].toLowerCase()}`} sub={undefined} /></Card>
         ) : (
           <ActionForm action={decideSuggestionsAction}>
           {status === "new" && (
@@ -163,7 +163,6 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
               <label className="flex items-center gap-2 text-xs font-semibold"><SelectAll name="ids" label="Select all" /> Select all</label>
               <SubmitButton className="btn btn-primary btn-sm">Approve selected — start research</SubmitButton>
               <SubmitButton className="btn btn-secondary btn-sm" name="do" value="skip">Skip selected</SubmitButton>
-              <span className="muted text-xs">Nothing is researched or contacted until you approve it.</span>
             </div>
           )}
           <div className="grid gap-4 md:grid-cols-2">

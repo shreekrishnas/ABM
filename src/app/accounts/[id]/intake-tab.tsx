@@ -55,11 +55,10 @@ export async function IntakeTab({ account }: { account: Account }) {
           <Badge color="var(--info)"><Search size={12} className="mr-1 inline" />Research · {plan?.depth ?? "not planned yet"}</Badge><ArrowRight size={14} className="muted" />
           <Badge color="var(--accent)"><Sparkles size={12} className="mr-1 inline" />AI brief</Badge>
         </div>
-        <p className="secondary mt-2 text-sm">Everything the CSV brought in is mapped below. Missing basics are researched before fit and identity run; what the import already answered is not searched again; LinkedIn conversations from the import decide how deep research goes.</p>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card title="1 · What we hold for this company" sub="Value, where it came from, and how sure we are" pad={false}>
+        <Card title="1 · What we hold for this company" pad={false}>
           <div className="table-wrap">
             <table className="data">
               <thead><tr><th>Field</th><th>Value</th><th>Source</th><th>Status</th></tr></thead>
@@ -77,7 +76,7 @@ export async function IntakeTab({ account }: { account: Account }) {
           </div>
         </Card>
 
-        <Card title="2 · Gaps filled by research" sub="Run before fit and identity, so they use the filled values">
+        <Card title="2 · Gaps filled by research" help="Run before fit and identity, so they use the filled values">
           {gapEvents.length === 0 ? <Empty title="No gaps to fill" sub="The import gave website, industry, size and country." /> : (
             <ul className="timeline">
               {gapEvents.map((e) => (
@@ -122,7 +121,7 @@ export async function IntakeTab({ account }: { account: Account }) {
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card title="4 · People and conversations from the import" sub="Replies on LinkedIn earn a deep dive and shape the AI brief">
+        <Card title="4 · People and conversations from the import" help="Replies on LinkedIn earn a deep dive and shape the AI brief">
           {imported.length === 0 ? <Empty icon={<UserRound size={20} />} title="No people imported" /> : (
             <ul className="grid gap-2 text-sm">
               {imported.map((c) => (
@@ -147,7 +146,7 @@ export async function IntakeTab({ account }: { account: Account }) {
           )}
         </Card>
 
-        <Card title="5 · Import history for this company" sub="Every upload that touched it and what changed">
+        <Card title="5 · Import history for this company">
           {importEvents.length === 0 ? <Empty title="Not imported (added by hand or API)" /> : (
             <ul className="timeline">
               {importEvents.map((e) => (
