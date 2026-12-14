@@ -22,7 +22,7 @@ export default async function UploadPage() {
       <PageHead
         eyebrow="Prospecting"
         title="Import companies and people"
-        sub="One file creates linked company and people records and starts each person's journey. Re-upload any time: existing records are updated, never duplicated."
+        help="One file creates linked company and people records and starts each person's journey. Re-upload any time: existing records are updated, never duplicated."
         actions={<>
           {batches > 0 && <Link href="/import#history" className="btn btn-ghost"><History size={15} /> Past imports</Link>}
           <a href="/import/template" className="btn btn-secondary"><Download size={15} /> Download template</a>

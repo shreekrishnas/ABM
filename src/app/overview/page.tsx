@@ -19,13 +19,12 @@ const FUNNEL = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER"]
 const DAY = 86_400_000;
 
 /** Chapter heading: number, name and the question it answers. */
-function Chapter({ n, title, q, children }: { n: number; title: string; q: string; children: React.ReactNode }) {
+function Chapter({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="ov-ch" aria-labelledby={`ov-ch-${n}`}>
       <header className="ov-chh">
         <span className="ov-n" aria-hidden>{n}</span>
         <h2 id={`ov-ch-${n}`}>{title}</h2>
-        <p>{q}</p>
       </header>
       {children}
     </section>
@@ -95,35 +94,34 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
         </>}
       />
 
-      <Chapter n={1} title="Reach" q="Are we in front of enough of the right companies?">
+      <Chapter n={1} title="Reach">
         <Tiles label="Reach">
           <Tile label="Target companies" value={target} note={`${byStage.DISQUALIFIED ?? 0} disqualified · ${byStage.WATCH ?? 0} watching · now`} href="/accounts?owner=any" />
           <Tile label="Contactable" value={contactable} note={`${target ? Math.round((contactable / target) * 100) : 0}% have someone with an email · now`} href="/accounts/coverage?owner=any" />
           <Tile label="Needs a person" value={reviews} tone={reviews ? "olive" : undefined} note="Decisions waiting · now" href="/review" />
         </Tiles>
         <div className="ov-two">
-          <Card title="Buying-stage funnel" sub="Companies at each stage now. Click a bar to see them.">
+          <Card title="Buying-stage funnel">
             <BarList unit="companies" empty="No companies have reached a buying stage yet." items={FUNNEL.map((s) => ({ key: s, label: STAGE_STYLE[s].label, value: byStage[s] ?? 0, href: `/accounts?owner=any&stage=${s}` }))} />
           </Card>
-          <Card title="Active companies by priority" sub="Top: one-to-one. Mid: small groups. Broad: everyone else. Now.">
+          <Card title="Active companies by priority" help="Top: one-to-one. Mid: small groups. Broad: everyone else. Now.">
             <StackBar items={(["T1", "T2", "T3"] as const).map((t, i) => ({ key: t, label: TIER_LABEL[t], value: tierGroups.find((g) => g.tier === t)?._count ?? 0, href: `/accounts?owner=any&tier=${t}`, tone: (["jade", "olive", "grey"] as const)[i] }))} empty="No priorities set yet." />
-            <p className="ov-note">Priority is set by company size and raised to Top when buying intent turns hot. It decides how deeply each company is researched.</p>
           </Card>
         </div>
       </Chapter>
 
-      <Chapter n={2} title="Engagement" q="Are they responding?">
+      <Chapter n={2} title="Engagement">
         <Tiles label="Engagement">
           <Tile label="Reply rate" value={`${replyRate}%`} note={`${replies} replies to ${delivered} emails`} href="/outreach" />
           <Tile label="Positive replies" value={positive} tone={positive ? "jade" : undefined} note={`of ${replies} replies`} href="/outreach?f=replied" />
           <Tile label="Engagement points" value={points.toLocaleString()} note={period.days ? `in ${period.words}` : "last 90 days"} href="/signals?owner=any" />
         </Tiles>
         <div className="ov-two wide">
-          <Card title={`Engagement points, ${period.days ? `last ${chartDays} days` : "last 90 days"}`} sub="Daily total of all signals at target companies, including anonymous visits">
-            <AreaTrend data={days} unit="points" empty="No engagement recorded in this period. It fills once emails are sent or visits arrive." />
+          <Card title={`Engagement points, ${period.days ? `last ${chartDays} days` : "last 90 days"}`} help="Daily total of all signals at target companies, including anonymous visits">
+            <AreaTrend data={days} unit="points" empty="No engagement in this period." />
           </Card>
-          <Card title="Hottest companies" sub="Highest engagement now" pad={false} action={<Link href="/accounts?owner=any&sort=engagement" className="td2-link">All <ArrowRight size={13} /></Link>}>
-            {hot.length === 0 ? <Empty title="No engaged companies yet" sub="This fills once emails are sent and replies or visits arrive." /> : (
+          <Card title="Hottest companies" pad={false} action={<Link href="/accounts?owner=any&sort=engagement" className="td2-link">All <ArrowRight size={13} /></Link>}>
+            {hot.length === 0 ? <Empty title="No engaged companies yet" /> : (
               <ul className="ov-hot">
                 {hot.map((a) => (
                   <li key={a.id}>
@@ -138,12 +136,12 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
         </div>
       </Chapter>
 
-      <Chapter n={3} title="Where it stops" q="Where are companies getting stuck, and why?">
+      <Chapter n={3} title="Where it stops">
         <div className="ov-two">
           <Card title="Where companies stopped" sub={`${stopTotal} stops in ${period.words}. Click a step to see why.`} action={<Link href="/pipeline" className="td2-link">Behind the scenes <ArrowRight size={13} /></Link>}>
             <BarList unit="stops" items={stops} empty={`No stops in ${period.words}. Every stop is logged here with its reason.`} />
           </Card>
-          <Card title="Recent pipeline decisions" sub="Latest readiness, send, reply and hand-off outcomes" action={<Link href="/pipeline" className="td2-link">All decisions <ArrowRight size={13} /></Link>}>
+          <Card title="Recent pipeline decisions" action={<Link href="/pipeline" className="td2-link">All decisions <ArrowRight size={13} /></Link>}>
             {events.length === 0 ? <Empty title="Nothing yet" /> : (
               <ul className="ov-dec">
                 {events.map((e) => (
@@ -159,7 +157,7 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
         </div>
       </Chapter>
 
-      <Chapter n={4} title="Results & cost" q="What is it producing, and at what cost?">
+      <Chapter n={4} title="Results & cost">
         <Tiles label="Results and cost">
           <Tile label="Sales ready" value={byStage.MQA ?? 0} tone={(byStage.MQA ?? 0) ? "jade" : undefined} note={`${byStage.ENGAGED ?? 0} engaged, warming up · now`} href="/accounts?owner=any&stage=MQA" />
           <Tile label="Pipeline influenced" value={money(openOpps._sum.amountUsd ?? 0)} note={`${openOpps._count} open deal${openOpps._count === 1 ? "" : "s"} · now`} href="/crm/opportunities?owner=any" />

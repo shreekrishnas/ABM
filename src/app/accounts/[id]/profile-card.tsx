@@ -114,7 +114,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
     <Card
       id="profile"
       title={<span className="inline-flex items-center gap-2"><Building2 size={16} aria-hidden /> Company profile</span>}
-      sub={account.profileUpdatedAt ? `Researched ${date(account.profileUpdatedAt)} · every figure links to its source; filed records outrank the web` : "Not researched yet: runs with the pipeline, or refresh now"}
+      sub={account.profileUpdatedAt ? `Researched ${date(account.profileUpdatedAt)}` : "Not researched yet"}
       action={
         <span className="flex flex-wrap gap-2">
           <Modal trigger={<><FilePlus2 size={14} /> Add financial record</>} triggerClass="btn btn-secondary btn-sm" title="Add a financial record" eyebrow="Authentic financial data">
@@ -148,7 +148,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="grid min-w-0 content-start gap-4">
           <Panel icon={TrendingUp} title="Revenue and profit" extra={<span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: HEALTH_TONE[health].fg, background: HEALTH_TONE[health].bg }}>{HEALTH_LABEL[health]}</span>} meta={account.financialNote && health !== "unknown" ? account.financialNote : undefined}>
-            {years.length === 0 ? <p className="muted text-xs">No annual figures found yet. Listed companies are found from results and filings; for private companies, add a filed record.</p> : (
+            {years.length === 0 ? <p className="muted text-xs">No annual figures found yet. For a private company, add a filed record.</p> : (
               <div className="table-wrap">
                 <table className="data text-xs">
                   <thead><tr><th>Year</th><th>Revenue</th><th>Net profit</th><th>Margin</th><th>Source</th></tr></thead>
@@ -186,7 +186,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
                 {headline && <span className="text-xs font-semibold" style={{ color: "var(--accent-primary)" }}>{headline}</span>}
               </div>
               {comparison.rows.length < 2 ? (
-                <p className="muted text-xs">Competitors are found and compared when the company profile is researched.</p>
+                <p className="muted text-xs">No competitors found yet.</p>
               ) : (
                 <div className="table-wrap">
                   <table className="data text-xs">
@@ -237,7 +237,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
 
         <div className="grid min-w-0 content-start gap-4">
           <Panel icon={Cpu} title="Technology stack" meta={techs.length + imported.length > 0 ? `${techs.length + imported.length} found` : undefined}>
-            {cats.length === 0 ? <p className="muted text-xs">No technologies found yet. The website is checked for installed tools; job posts and case studies name back-office systems.</p> : (
+            {cats.length === 0 ? <p className="muted text-xs">No technologies found yet.</p> : (
               <dl className="grid gap-2">
                 {cats.map((c) => (
                   <div key={c} className="grid gap-1 sm:grid-cols-[9rem_1fr]">
@@ -278,7 +278,7 @@ export async function ProfileCard({ accountId }: { accountId: string }) {
                 ))}
               </ul>
             )}
-            {board.length > 0 && <p className="muted mt-2 text-xs">Directors and advisers are shown for context and account planning; they are never emailed by a sequence.</p>}
+            {board.length > 0 && <p className="muted mt-2 text-xs">Never emailed by a sequence.</p>}
           </Panel>
         </div>
       </div>

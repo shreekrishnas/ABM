@@ -116,7 +116,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   return (
     <Page className="td4">
       <PageHead eyebrow="Engage" title={<>Today <span className="td3-date">· {day}</span></>}
-        sub={<>{greet}{firstName ? `, ${firstName}` : ""}. {steps.length ? <><b className="tnum">{myCount}</b> thing{myCount === 1 ? "" : "s"} for {mine ? "you" : "the team"}{overdue ? <>, <b className="tnum">{overdue}</b> overdue</> : ""}{w.total ? <> · <span className="tnum">{w.total}</span> decision{w.total === 1 ? "" : "s"} waiting in Approvals</> : ""}.</> : "Nothing needs you right now."}</>}
+        sub={<>{steps.length ? <><b className="tnum">{myCount}</b> thing{myCount === 1 ? "" : "s"} for {mine ? "you" : "the team"}{overdue ? <>, <b className="tnum">{overdue}</b> overdue</> : ""}{w.total ? <> · <span className="tnum">{w.total}</span> decision{w.total === 1 ? "" : "s"} waiting in Approvals</> : ""}.</> : "Nothing waiting"}</>}
         actions={<Seg label="Whose work" items={[{ key: "mine", label: "Mine", href: q({ who: "mine" }), on: mine }, { key: "all", label: "Everyone", href: q({ who: "all" }), on: !mine }]} />}
         more={manager ? (
           <>
@@ -130,9 +130,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <section className="td4-plan" aria-labelledby="td4-plan-h">
             <header>
               <h2 id="td4-plan-h">Do next</h2>
-              <span className="muted">Overdue tasks, replies, hand-offs, emails, follow-ups, tasks, decisions: up to three of each first.</span>
             </header>
-            {plan.length === 0 ? <EmptyState title={mine ? "Nothing for you right now" : "Nothing waiting"} text={mine ? "Switch to Everyone to see the team's work." : "New replies, follow-ups and decisions appear here."} /> : (
+            {plan.length === 0 ? <EmptyState title={mine ? "Nothing for you right now" : "Nothing waiting"} text={mine ? "Switch to Everyone to see the team's work." : undefined} /> : (
               <ol>
                 {plan.map((s) => (
                   <li key={s.key} className={`td4-step ${s.tone}`}>

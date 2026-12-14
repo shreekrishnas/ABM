@@ -19,7 +19,6 @@ export async function NewCompany() {
           <FormField label="Country (2 letters)"><input name="country" className="glass-input" placeholder="IN" maxLength={2} /></FormField>
         </div>
         <FormField label="Owner"><select name="ownerId" className="glass-select"><option value="">Unassigned</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></FormField>
-        <p className="muted text-xs">Every field starts as unknown and keeps its source until the pipeline verifies it.</p>
         <div className="mt-1 flex justify-end"><SubmitButton className="btn btn-primary">Create company</SubmitButton></div>
       </ActionForm>
     </Modal>

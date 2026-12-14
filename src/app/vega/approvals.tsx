@@ -13,7 +13,7 @@ const WORD = { strong: "Strong · approve", fair: "Fair · worth an edit", weak:
 export const reviewHref = (i: Pick<RecItem, "reviewId">) => (i.reviewId ? `/review?type=draft_approval&pick=${i.reviewId}` : "/review?type=draft_approval");
 
 export function RecommendedApprovals({ items, agreement }: { clientId?: string; items: RecItem[]; agreement: { decisions: number; agreedShare: number | null } }) {
-  if (!items.length) return <div className="jv-card"><div className="jv-card-h"><h2>Emails to approve</h2></div><p className="muted text-xs">Nothing waiting. New drafts appear here with Vega&apos;s recommendation.</p></div>;
+  if (!items.length) return <div className="jv-card"><div className="jv-card-h"><h2>Emails to approve</h2></div><p className="muted text-xs">Nothing waiting.</p></div>;
   const first = items.find((i) => i.strength === "strong") ?? items[0];
   return (
     <div className="jv-card jv-rec">

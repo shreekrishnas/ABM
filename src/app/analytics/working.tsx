@@ -63,7 +63,7 @@ export function DraftingTab({ w, words }: { w: Working; words: string }) {
         <Tile label="Typical time to decide" value={hours(w.wait.medianHours)} note={w.wait.oldestPendingDays != null ? `Oldest waiting ${w.wait.oldestPendingDays.toFixed(1)} days` : "None waiting"} />
       </Tiles>
       <div className="ov-two">
-        <Card title="From company to approved email" sub={drop ? `Biggest drop: ${drop.lost} between “${drop.from}” and “${drop.to}”. Start there.` : `Each step, for companies added or worked on in ${words}`}>
+        <Card title="From company to approved email" sub={drop ? `Biggest drop: ${drop.lost} between “${drop.from}” and “${drop.to}”` : `Companies added or worked on in ${words}`}>
           <BarList items={w.funnel.map((f) => ({ key: f.label, label: f.label, value: f.value, title: f.note }))} empty="No companies worked on in this period." />
           {d.replaced > 0 && <p className="ov-note">{d.replaced} replaced by a fresher version before approval.</p>}
           {w.stops.length > 0 && (
@@ -73,7 +73,7 @@ export function DraftingTab({ w, words }: { w: Working; words: string }) {
             </details>
           )}
         </Card>
-        <Card title="Why emails are rejected" sub="The reason given in Approvals. The writer learns from these.">
+        <Card title="Why emails are rejected" help="The reason given in Approvals. The writer learns from these.">
           <Reasons items={w.rejections} empty="No rejections in this period." />
         </Card>
       </div>

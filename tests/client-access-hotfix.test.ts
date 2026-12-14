@@ -214,7 +214,7 @@ describe("S-3: a client whose Account Brain is unfinished", () => {
     const html = renderToStaticMarkup(await SellerPage());
     expect(html).toContain("Client B");
     expect(html).toContain("before research can run");
-    expect(html).toContain("The summary appears once");
+    expect(html).toContain("Available once the Required fields are filled in");
     expect(html).not.toContain("Read only:"); // a Manager may continue the set-up
     expect(html).not.toContain(manch.name);
     expect(await baseDb.sellerPackRevision.count()).toBe(before);

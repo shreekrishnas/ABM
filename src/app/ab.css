@@ -434,7 +434,7 @@
 .lg-main { display: grid; place-items: center; padding: 48px 40px; background: var(--surface); }
 .lg-card { width: 100%; max-width: 400px; }
 .lg-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 22px; border-radius: 12px; background: var(--jade-soft); color: var(--jade-2); }
-.lg-form h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: var(--fs-36); line-height: 1.08; color: var(--text); }
+.lg-form h1, .lg-form h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: var(--fs-36); line-height: 1.08; color: var(--text); }
 .lg-sub { margin-top: 10px; font-size: var(--fs-14); line-height: 1.55; color: var(--text-2); }
 .lg-sub b { color: var(--text); font-weight: var(--fw-semibold); }
 .lg-field { display: block; margin-top: 28px; }
@@ -1368,6 +1368,31 @@ a.rc-s:hover .rc-sl { color: var(--jade-2); }
 .br-sum h2 { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text); }
 .br-sum p { margin-top: var(--sp-1); color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55; max-width: 72ch; }
 @media (max-width: 640px) { .br-sum { flex-direction: column; padding: var(--sp-4); } }
+
+/* ══ Phase 5: remaining pages ══ */
+.pf-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-bottom: -8px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-2); text-decoration: none; }
+.pf-back:hover { color: var(--jade-2); }
+.tk-bad { color: var(--danger); font-weight: var(--fw-semibold); }
+/* Team & Access: section tabs as underline tabs */
+.pf-views.tm-tabs { flex-wrap: wrap; gap: 4px 22px; border-bottom: 1px solid var(--border); padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.pf-views.tm-tabs a, .pf-views.tm-tabs a.on { padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--fs-13-5); }
+.tm-page > .grid, .tm-page > div { min-width: 0; }
+/* Client settings */
+.cs-page .pf-head { align-items: center; }
+.cs-page .cs-logo { width: 56px; height: 56px; }
+.cs-eyebrow { display: inline-flex; align-items: center; gap: var(--sp-2); }
+/* My settings: two columns on wide screens */
+.me-page { max-width: none; }
+.me-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+.me-col { display: grid; gap: var(--sp-5); min-width: 0; }
+@media (min-width: 1100px) { .me-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+
+/* Help tooltip: context that isn't needed at a glance */
+.help-tip { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; vertical-align: middle; border-radius: var(--r-full); color: var(--faint); cursor: help; font-family: var(--font-sans, inherit); }
+.help-tip:hover, .help-tip:focus-visible { color: var(--jade-2); outline: none; }
+.help-tip::after { content: attr(data-tip); position: absolute; z-index: 60; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 300px; padding: 8px 10px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); color: var(--text-2); font-size: var(--fs-xs); font-weight: 400; line-height: 1.45; letter-spacing: 0; text-align: left; white-space: normal; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.help-tip:hover::after, .help-tip:focus-visible::after { opacity: 1; }
+.page-title .help-tip { width: 20px; height: 20px; }
 
 @page { size: auto; margin: 14mm 12mm; }
 @media print {

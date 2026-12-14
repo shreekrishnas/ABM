@@ -17,7 +17,7 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((
 
 export function BuyingNetwork({ people, missing }: { company: string; people: NetPerson[]; missing: string[] }) {
   const [role, setRole] = useState<string>("all");
-  if (!people.length) return <p className="muted text-sm">No people found yet. They appear here once research identifies the owning function and the buying group.</p>;
+  if (!people.length) return <p className="muted text-sm">No people found yet.</p>;
   const roles = [...new Set(people.map((p) => p.role))];
   const fns = [...new Set(people.map((p) => p.fn))].sort((a, b) => (a === "Function unknown" ? 1 : b === "Function unknown" ? -1 : a.localeCompare(b)));
   const maxI = Math.max(1, ...people.map((p) => p.interactions));

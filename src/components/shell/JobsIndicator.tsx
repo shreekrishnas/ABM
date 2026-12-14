@@ -87,7 +87,6 @@ export function JobsIndicator() {
           <div className="nb-scrim" onMouseDown={() => setOpen(false)} />
           <aside className="nb-panel" role="dialog" aria-label="Background jobs">
             <header className="nb-head"><h2>Running in the background</h2><button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => setOpen(false)} aria-label="Close"><X size={16} /></button></header>
-            <p className="nb-empty">Long tasks keep going while you work elsewhere or switch client.</p>
             <div className="nb-list">
               {jobs.map((j) => {
                 const live = j.status === "running" || j.status === "queued";

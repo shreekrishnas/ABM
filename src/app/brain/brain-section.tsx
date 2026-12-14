@@ -3,6 +3,7 @@
 import { useState, useTransition, useId } from "react";
 import { Check, Loader2, Plus, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "@/components/client";
+import { HelpTip } from "@/components/ui";
 import type { BrainField, BrainItem, BrainSection as Spec } from "@/lib/seller/brain";
 import { suggestMatchWordsAction, estimateTargetingAction, saveBrainSectionAction, suggestBrainAction } from "./actions";
 
@@ -96,9 +97,7 @@ export function BrainSection({ clientId, spec, initial, canEdit }: { clientId: s
     <section className="br-card" id={`brain-${spec.key}`}>
       <header className="br-head">
         <div className="min-w-0">
-          <h2>{spec.label}{!spec.single && <span className="br-count tnum">{items.length}</span>}</h2>
-          <p>{spec.help}</p>
-          {USED_FOR[spec.key] && <p className="br-used"><b>Used for</b> {USED_FOR[spec.key]}</p>}
+          <h2>{spec.label}{!spec.single && <span className="br-count tnum">{items.length}</span>}<HelpTip text={`${spec.help}${USED_FOR[spec.key] ? ` Used for: ${USED_FOR[spec.key]}.` : ""}`} /></h2>
         </div>
         {canEdit && (
           <button type="button" className="br-ai" onClick={fill} disabled={thinking} title="Suggest items from the website and uploaded files">
@@ -111,7 +110,7 @@ export function BrainSection({ clientId, spec, initial, canEdit }: { clientId: s
         <div className="br-body"><Fields fields={spec.fields} item={items[0]} onChange={(it) => canEdit && edit([it])} /></div>
       ) : (
         <ul className="br-list">
-          {items.length === 0 && <li className="br-empty">Nothing here yet. Add one, or let the AI suggest from the website and files.</li>}
+          {items.length === 0 && <li className="br-empty">Nothing here yet.</li>}
           {items.map((it, i) => (
             <li key={i} className={`br-item${open === i ? " open" : ""}`}>
               <div className="br-item-row">

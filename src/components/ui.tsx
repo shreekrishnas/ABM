@@ -113,14 +113,19 @@ export function Kpi({ label, value, meta, accent, icon }: { label: string; value
   );
 }
 
-export function Card({ eyebrow, title, sub, action, children, className, pad = true, id }: { eyebrow?: string; title?: ReactNode; sub?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean; id?: string }) {
+/** Context that isn't needed at a glance: a small (i) beside a heading, shown on hover or focus. */
+export function HelpTip({ text }: { text: string }) {
+  return <span className="help-tip" tabIndex={0} role="note" aria-label={text} data-tip={text}><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M8 7.2v3.6M8 5.2v.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg></span>;
+}
+
+export function Card({ eyebrow, title, sub, help, action, children, className, pad = true, id }: { eyebrow?: string; title?: ReactNode; sub?: ReactNode; help?: string; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean; id?: string }) {
   return (
     <section id={id} className={cx("glass-card-static", pad && "card-pad", className)}>
       {(title || action) && (
         <div className={cx("card-head", !pad && "px-5 pt-5")}>
           <div>
             {eyebrow && <span className="card-eyebrow">{eyebrow}</span>}
-            {title && <h2 className="card-title">{title}</h2>}
+            {title && <h2 className="card-title">{title}{help && <HelpTip text={help} />}</h2>}
             {sub && <p className="card-sub">{sub}</p>}
           </div>
           {action}

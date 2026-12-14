@@ -3,7 +3,8 @@ import { peopleInView } from "@/lib/people";
 import { CheckCircle2, Circle, ListTodo, Phone, Plus, Timer, UserPlus as Linkedin } from "lucide-react";
 import { db } from "@/lib/db";
 import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
-import { Badge, Card, Empty, PageHeader, ago, cx, date } from "@/components/ui";
+import { Badge, Card, Empty, ago, cx, date } from "@/components/ui";
+import { Page, PageHead, Pager, Seg, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { completeTasksAction, createTaskAction, setTaskStatusAction } from "../../actions";
 import { getMe } from "@/lib/me";
 import { SelectAllBox } from "@/app/accounts/filters";
@@ -12,7 +13,7 @@ import { ListKeys } from "@/components/peek/list-keys";
 
 export const metadata = { title: "Tasks" };
 
-export default async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; peek?: string; when?: string; who?: string }> }) {
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; peek?: string; when?: string; who?: string; pg?: string }> }) {
   const sp = await searchParams;
   const view = sp.view ?? "open";
   const keep = { view: sp.view, when: sp.when, who: sp.who };
@@ -33,26 +34,35 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const open = { status: { in: ["todo", "in_progress"] as ("todo" | "in_progress")[] } };
   const counts = Object.fromEntries(await Promise.all(Object.entries(WHEN).map(async ([k, w]) => [k, await db.task.count({ where: { ...open, ...whoWhere, ...w } })] as const)));
   const doneCount = await db.task.count({ where: { status: "done", ...whoWhere } });
-  const q = (patch: Record<string, string | undefined>) => { const n = new URLSearchParams(Object.entries({ view: sp.view, when: sp.when, who: sp.who, ...patch }).filter(([, v]) => v) as [string, string][]); return `/crm/tasks${n.size ? `?${n}` : ""}`; };
+  const PER = 50;
+  const pg = Math.max(1, Number(sp.pg) || 1);
+  const listWhere = view === "done" ? { status: "done" as const, ...whoWhere } : { ...open, ...whoWhere, ...(when ? WHEN[when] : {}) };
+  const total = await db.task.count({ where: listWhere });
+  const openCount = Object.values(counts).reduce((a, b) => a + Number(b), 0);
+  const q = (patch: Record<string, string | undefined>) => { const n = new URLSearchParams(Object.entries({ view: sp.view, when: sp.when, who: sp.who, pg: undefined, ...patch }).filter(([, v]) => v) as [string, string][]); return `/crm/tasks${n.size ? `?${n}` : ""}`; };
   const [tasks, accounts, users] = await Promise.all([
     db.task.findMany({
-      where: view === "done" ? { status: "done", ...whoWhere } : { ...open, ...whoWhere, ...(when ? WHEN[when] : {}) },
+      where: listWhere,
       include: { account: true, contact: true, assignee: true },
       orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
-      take: 200,
+      skip: (pg - 1) * PER,
+      take: PER,
     }),
     db.account.findMany({ where: { mergedIntoId: null }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     peopleInView({ activeOnly: false }),
   ]);
 
+  const sub = openCount
+    ? <>{counts.overdue ? <><b className="tk-bad">{counts.overdue} overdue</b> · </> : null}{counts.today} due today · {openCount} open{who === "me" ? " for you" : ""}</>
+    : "Nothing open";
   return (
-    <div className="page-enter">
+    <Page>
       <ListKeys />
       <PeekPanel peek={sp.peek} close={closeHref("/crm/tasks", keep)} />
-      <PageHeader
-        eyebrow="Pipeline"
+      <PageHead
+        eyebrow="Engage"
         title="Tasks"
-        sub="Rep work in one list: LinkedIn and call steps from sequences, referral asks from replies, and anything added by hand."
+        sub={sub}
         actions={
           <Modal trigger={<><Plus size={16} /> New task</>} title="Create a task" eyebrow="Pipeline" triggerClass="btn btn-brand">
               <ActionForm action={createTaskAction} className="grid gap-3">
@@ -68,20 +78,19 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           </Modal>
         }
       />
-      <div className="tk-filters">
-        <nav className="k-seg tm-tabs" aria-label="When">
-          <Link href={q({ view: undefined, when: undefined })} className={cx(view === "open" && !when && "on")}>All open</Link>
-          {([["overdue", "Overdue"], ["today", "Today"], ["week", "This week"], ["later", "Later"]] as const).map(([k, l]) => (
-            <Link key={k} href={q({ view: undefined, when: k })} className={cx(view === "open" && when === k && "on")}>{l} <span className={`tk-n${k === "overdue" && counts[k] ? " bad" : ""}`}>{counts[k]}</span></Link>
-          ))}
-          <Link href={q({ view: "done", when: undefined })} className={cx(view === "done" && "on")}>Done <span className="tk-n">{doneCount}</span></Link>
-        </nav>
-        <nav className="k-seg tm-tabs" aria-label="Whose">
-          <Link href={q({ who: undefined })} className={cx(!who && "on")}>Everyone</Link>
-          <Link href={q({ who: "me" })} className={cx(who === "me" && "on")}>Mine</Link>
-          <Link href={q({ who: "none" })} className={cx(who === "none" && "on")}>Unassigned</Link>
-        </nav>
-      </div>
+      <Toolbar
+        views={<ViewTabs label="When" items={[
+          { key: "open", label: "All open", n: openCount, href: q({ view: undefined, when: undefined }), on: view === "open" && !when },
+          ...([["overdue", "Overdue"], ["today", "Today"], ["week", "This week"], ["later", "Later"]] as const).map(([k, l]) => ({ key: k, label: l, n: Number(counts[k]), href: q({ view: undefined, when: k }), on: view === "open" && when === k })),
+          { key: "done", label: "Done", n: doneCount, href: q({ view: "done", when: undefined }), on: view === "done" },
+        ]} />}
+      >
+        <Seg label="Whose" items={[
+          { key: "all", label: "Everyone", href: q({ who: undefined }), on: !who },
+          { key: "me", label: "Mine", href: q({ who: "me" }), on: who === "me" },
+          { key: "none", label: "Unassigned", href: q({ who: "none" }), on: who === "none" },
+        ]} />
+      </Toolbar>
       <ActionForm action={completeTasksAction}>
       {view !== "done" && tasks.length > 0 && <div className="tk-bulk"><label className="inline-flex items-center gap-2 text-xs"><SelectAllBox /> Select all</label><SubmitButton className="btn btn-secondary btn-sm"><CheckCircle2 size={14} /> Mark ticked done</SubmitButton></div>}
       <Card pad={false}>
@@ -123,6 +132,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         )}
       </Card>
       </ActionForm>
-    </div>
+      <Pager from={total ? (pg - 1) * PER + 1 : 0} to={Math.min(total, pg * PER)} total={total} prev={pg > 1 ? q({ pg: String(pg - 1) }) : undefined} next={pg * PER < total ? q({ pg: String(pg + 1) }) : undefined} />
+    </Page>
   );
 }

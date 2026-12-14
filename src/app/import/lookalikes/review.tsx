@@ -63,7 +63,7 @@ export async function LookalikeReview({ seed, view = "review", origin = "lookali
         {crit.avoid.length ? <> · ruled out: {crit.avoid.join(", ")}</> : null} · <Link href="/brain">change in Account Brain</Link>
       </p>
       {list.length === 0 ? (
-        <p className="lk-empty">{current === "review" && working ? "The AI is still researching these companies. Results appear here as each one finishes." : "Nothing here."}</p>
+        <p className="lk-empty">{current === "review" && working ? "Researching…" : "Nothing here."}</p>
       ) : (
         <ul className="lk-list">{list.map((r) => <LookalikeCard key={r.id} r={r} />)}</ul>
       )}

@@ -53,7 +53,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <PageHead
         eyebrow="Insights"
         title="What's working"
-        sub={<>What the team approves, what gets replies and what it costs, for {period.words}. Scoring weights retune only after {CONFIG.handoff.retuneMinClosedDeals} closed deals ({closed} so far).</>}
+        sub={<>{period.words.charAt(0).toUpperCase() + period.words.slice(1)} · {closed} of {CONFIG.handoff.retuneMinClosedDeals} closed deals needed to retune scoring</>}
         actions={<Seg label="Period" items={PERIODS.map((p) => ({ key: p.key, label: p.label, href: href({ period: p.key }), on: period.key === p.key }))} />}
       />
       <Toolbar sticky={false} views={<ViewTabs label="Sections" items={TABS.map((t) => ({ key: t.key, label: t.label, title: t.title, href: href({ tab: t.key === "drafting" ? undefined : t.key }), on: tab === t.key }))} />} />
@@ -120,11 +120,11 @@ async function OutreachTab({ when, days, words, now }: { when: { gte: Date } | u
         <Card title={`Emails and replies, last ${chartDays} days`} sub="Per day">
           <GroupedBars categories={dayLabels(chartDays, now)} series={[{ name: "Emails sent", values: daily(sentDates, chartDays, now) }, { name: "Replies", values: daily(replies.map((r) => r.receivedAt), chartDays, now) }]} empty="No emails sent in this period." />
         </Card>
-        <Card title="Reply types" sub="How replies were routed">
-          <Donut data={replyClasses} center="of replies" empty="No replies yet. This fills once emails are sent." />
+        <Card title="Reply types">
+          <Donut data={replyClasses} center="of replies" empty="No replies yet." />
         </Card>
       </div>
-      <Card title="Reply rate by angle" sub="Which buying trigger, used as the lead, gets answers" pad={false} action={<Link href="/brain?s=triggers" className="td2-link">Buying triggers in the Brain <ArrowRight size={13} /></Link>}>
+      <Card title="Reply rate by angle" help="Which buying trigger, used as the lead, gets answers" pad={false} action={<Link href="/brain?s=triggers" className="td2-link">Buying triggers in the Brain <ArrowRight size={13} /></Link>}>
         <div className="table-scroll">
           <table className="dir-table wk-table">
             <thead><tr><th>Angle</th><th className="r">Sent</th><th className="r">Replied</th><th className="r">Positive</th><th className="r">Reply rate</th><th aria-label="Adjust" /></tr></thead>
@@ -143,7 +143,7 @@ async function OutreachTab({ when, days, words, now }: { when: { gte: Date } | u
       </Card>
       <LinkedInPerformance days={days ?? 3650} words={words} />
       <div>
-        <Card title="Results by priority" sub="Is one-to-one effort paying off against one-to-many? Pipeline and won are now." pad={false}>
+        <Card title="Results by priority" help="Is one-to-one effort paying off against one-to-many? Pipeline and won are now." pad={false}>
           <div className="table-scroll">
             <table className="dir-table wk-table">
               <thead><tr><th>Priority</th><th className="r">Companies</th><th className="r">Sends</th><th className="r">Reply rate</th><th className="r">Open pipeline</th><th className="r">Won</th><th className="r" title="Research budget per company">Budget</th></tr></thead>
@@ -191,10 +191,10 @@ async function CostTab({ when, words, perApproved, perResearched }: { when: { gt
         <Tile label="Per researched company" value={usd(perResearched)} note="All spend ÷ companies with a trigger found" />
       </Tiles>
       <div className="ov-two">
-        <Card title="Spend by stage" sub="Where the per-company budget goes, every recorded cost. Click a step to see it.">
+        <Card title="Spend by stage" help="Where the per-company budget goes, every recorded cost. Click a step to see it.">
           <BarList unit="US dollars" items={stages.map((s) => ({ key: s.key, label: s.label, value: s.cents, shown: `$${(s.cents / 100).toFixed(2)}`, href: `/pipeline?s=${s.key}`, title: `Open step ${s.key} in Behind the scenes` }))} empty="No spend recorded in this period." />
         </Card>
-        <Card title="Spend by kind" sub="Change: the last 7 days against the 7 before" pad={false}>
+        <Card title="Spend by kind" help="Change: the last 7 days against the 7 before" pad={false}>
           <div className="table-scroll">
             <table className="dir-table wk-table">
               <thead><tr><th>Kind</th><th className="r">Entries</th><th className="r">Spend</th><th className="r">Change</th></tr></thead>

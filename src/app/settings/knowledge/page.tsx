@@ -64,7 +64,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
       <PageHead
         eyebrow="Admin"
         title="Knowledge base"
-        sub={<>What drafts can draw on: research, the writing playbook, personas, objection answers and your own material. <span className="tnum">{count("built_in")}</span> built in · <span className="tnum">{count("upload")}</span> added · <span className="tnum">{count("learned")}</span> learned · <span className="tnum">{stats.chunks.toLocaleString()}</span> chunks{stats.lastUpdated ? `, updated ${ago(stats.lastUpdated)}` : ""} · search {embedder.live ? "by meaning" : "by words"}.</>}
+        sub={<><span className="tnum">{count("built_in")}</span> built in · <span className="tnum">{count("upload")}</span> added · <span className="tnum">{count("learned")}</span> learned · <span className="tnum">{stats.chunks.toLocaleString()}</span> chunks{stats.lastUpdated ? `, updated ${ago(stats.lastUpdated)}` : ""} · search {embedder.live ? "by meaning" : "by words"}.</>}
         actions={<>
           {canEdit && <Link href={href({ add: adding ? undefined : "1" })} scroll={false} className={adding ? "btn btn-secondary" : "btn btn-primary"}>{adding ? <><X size={15} /> Close</> : <><Plus size={15} /> Add document</>}</Link>}
           {canEdit && ready && <ActionButton action={reindexAction} className="btn btn-secondary"><RefreshCw size={15} /> Re-index</ActionButton>}
@@ -114,11 +114,11 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
         </section>
         <aside className="kb2-rail">
           {adding ? (
-            <Card title="Add a document" sub="Case studies, call notes, objection answers, emails that got replies. The more of your own, the better the drafts.">
+            <Card title="Add a document">
               <AddDocumentForm />
             </Card>
           ) : (
-            <Card title="Ask the knowledge base" sub="The same search the writer runs before each message. Type what a message is about.">
+            <Card title="Ask the knowledge base" help="The same search the writer runs before each message. Type what a message is about.">
               <KnowledgeSearch />
             </Card>
           )}

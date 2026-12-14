@@ -60,7 +60,7 @@ export async function ResearchSummary({ account, sp, unknowns, usedInEmail }: {
   if (!all.length && !unknowns.length) {
     return (
       <Card title="What we know">
-        <Empty icon={<FileText size={20} />} title="No research yet" sub="Run the pipeline to research this company. Every fact will show its source sentence and how strong the source is." />
+        <Empty icon={<FileText size={20} />} title="No research yet" sub="Run the pipeline to research this company." />
       </Card>
     );
   }
@@ -68,7 +68,7 @@ export async function ResearchSummary({ account, sp, unknowns, usedInEmail }: {
   return (
     <Card
       title="What we know"
-      sub={<>Every fact rests on a sentence copied from its source and checked by code. <Link href={`/accounts/${account.id}?tab=research`} className="hover:underline">How we found this</Link></>}
+      sub={<><Link href={`/accounts/${account.id}?tab=research`} className="hover:underline">Sources and method</Link></>}
       action={<span className={`rs-level rs-${level.toLowerCase()}`} title="Strong: at least 2 confirmed facts, average confidence 65+, at most 1 open question">{level}</span>}
     >
       <div className="rs-stats">

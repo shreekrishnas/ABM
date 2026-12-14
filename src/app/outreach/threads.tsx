@@ -76,7 +76,7 @@ export async function EmailThreads({ selected, filter, owner, href }: { selected
     const why = [decisions && `${decisions} decision${decisions === 1 ? "" : "s"} waiting for a person`, held && `${held} draft${held === 1 ? "" : "s"} held by the checks`, notReady && `${notReady} ${notReady === 1 ? "person" : "people"} not yet ready to contact`].filter(Boolean).join(" · ");
     return (
       <div className="pf-table">
-        <EmptyNote title="No conversations yet" text={why ? `Emails appear once the brain drafts one. What's holding drafts: ${why}.` : "Emails appear here as soon as the brain drafts one."} action={decisions > 0 ? <Link href="/review" className="btn btn-secondary btn-sm">Open decisions</Link> : undefined} />
+        <EmptyNote title="No conversations yet" text={why ? `Drafts held: ${why}.` : undefined} action={decisions > 0 ? <Link href="/review" className="btn btn-secondary btn-sm">Open decisions</Link> : undefined} />
       </div>
     );
   }

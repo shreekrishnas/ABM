@@ -163,7 +163,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
       }>
         {tab === "replies" && (
           <Modal trigger={<><MessageSquareReply size={14} /> Log a reply manually</>} title="Log a reply" eyebrow="Until the inbox integration is connected" triggerClass="btn btn-secondary btn-sm">
-            <p className="muted mb-3 text-sm">Paste the reply here. It is classified and routed exactly like a reply from the inbox.</p>
+            <p className="muted mb-3 text-sm">Classified and routed like a reply from the inbox.</p>
             <ActionForm action={recordReplyAction} className="grid gap-3">
               <div><label className="field-label" htmlFor="rc">Contact</label>
                 <select id="rc" name="contactId" className="glass-select" required defaultValue=""><option value="" disabled>Choose a contacted person</option>{contactsInSeq.map((c) => <option key={c.id} value={c.id}>{c.fullName} · {c.account.name}</option>)}</select>

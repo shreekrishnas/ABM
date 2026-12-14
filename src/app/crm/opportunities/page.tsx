@@ -98,7 +98,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       <PageHead
         eyebrow="Engage"
         title="Deals"
-        sub="Opening a deal moves the account to Opportunity and pauses automated outreach. Closed-lost goes to the watchlist and is recycled after 90 days."
+        help="Opening a deal moves the account to Opportunity and pauses automated outreach. Closed-lost goes to the watchlist and is recycled after 90 days."
         actions={
           <Modal trigger={<><Plus size={16} /> New deal</>} title="Create a deal" eyebrow="Pipeline" triggerClass="btn btn-primary">
             <ActionForm action={createOpportunityAction} className="grid gap-3">

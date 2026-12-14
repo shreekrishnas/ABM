@@ -43,7 +43,7 @@ export function SignalTimeline({ items, lanes }: { items: TimelineItem[]; lanes:
   const months: number[] = [];
   for (let d = new Date(lo); d.getTime() <= now; d.setMonth(d.getMonth() + (days && days <= 90 ? 1 : days ? 2 : 3))) months.push(new Date(d.getFullYear(), d.getMonth(), 1).getTime());
 
-  if (!activeLanes.length) return <p className="muted text-sm">No signals recorded yet. Research facts, website visits, LinkedIn steps and email activity appear here as they happen.</p>;
+  if (!activeLanes.length) return <p className="muted text-sm">No signals recorded yet.</p>;
   return (
     <div className="viz">
       <div className="viz-filters">

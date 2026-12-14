@@ -27,7 +27,7 @@ export async function StakeholdersCard({ accountId }: { accountId: string }) {
   return (
     <Card
       title={`Stakeholders · ${map.covered} of ${map.total} groups covered`}
-      sub="Everyone who shapes the decision, not only the buyer. Sequences email decision makers and champions; everyone else is for planning and multi-threading."
+      help="Everyone who shapes the decision, not only the buyer. Sequences email decision makers and champions; everyone else is for planning and multi-threading."
       action={
         <span className="flex flex-wrap gap-2">
           <ActionButton action={searchStakeholdersAction.bind(null, accountId)} className="btn btn-secondary btn-sm" title={canSearch ? "Search the contact provider for the uncovered groups (approved companies only)" : "Stakeholder search runs for T1 and T2 companies"}><Search size={14} /> Find missing groups</ActionButton>

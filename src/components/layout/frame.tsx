@@ -2,6 +2,7 @@
 // queue, record and rail pieces. Pages pick the ones their job needs; the layout itself is per page.
 // Server-safe pieces only; the interactive ones (search, filters, chips, bulk bar) are in ./client.tsx.
 
+import { HelpTip } from "@/components/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronDown, MoreHorizontal } from "lucide-react";
@@ -14,13 +15,13 @@ export function Page({ children, className, label }: { children: ReactNode; clas
 }
 
 /** 1. Header: eyebrow, serif title, one line, then at most one primary and one secondary action; the rest in ⋯. */
-export function PageHead({ eyebrow, title, sub, actions, more, lead }: { eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; actions?: ReactNode; more?: ReactNode; lead?: ReactNode }) {
+export function PageHead({ eyebrow, title, sub, help, actions, more, lead }: { eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; help?: string; actions?: ReactNode; more?: ReactNode; lead?: ReactNode }) {
   return (
     <header className="pf-head">
       {lead}
       <div className="pf-ht">
         {eyebrow && <div className="page-eyebrow">{eyebrow}</div>}
-        <h1 className="page-title">{title}</h1>
+        <h1 className="page-title">{title}{help && <HelpTip text={help} />}</h1>
         {sub && <p className="pf-sub">{sub}</p>}
       </div>
       {(actions || more) && <div className="pf-act">{actions}{more && <MoreMenu>{more}</MoreMenu>}</div>}

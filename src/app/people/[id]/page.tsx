@@ -178,7 +178,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
           {j && <LinkedInWorkspace journeyId={j.id} />}
           <Card
             title="LinkedIn journey"
-            sub="Each sender profile keeps its own history — switching never mixes them"
+            help="Each sender profile keeps its own history — switching never mixes them"
             action={startJourney("btn btn-secondary btn-sm")}
           >
             {c.journeys.length === 0 || !j ? (
@@ -231,7 +231,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
           </Card>
 
           {j && (
-            <Card title="Journey timeline" sub={`${j.sender.name} · ${j.campaign.name} — every follow-up and reply stays in history`}>
+            <Card title="Journey timeline" sub={`${j.sender.name} · ${j.campaign.name}`}>
               {j.events.length === 0 ? <Empty title="No activity yet" /> : (
                 <ul className="timeline">
                   {j.events.map((e) => (

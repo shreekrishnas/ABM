@@ -42,8 +42,8 @@ export async function InteractionRail({ contactId }: { contactId: string }) {
 
   const counts = { email: items.filter((i) => i.channel === "email").length, linkedin: items.filter((i) => i.channel === "linkedin").length };
   return (
-    <Card title="All interactions" sub={`Email and LinkedIn in one timeline · ${counts.email} email · ${counts.linkedin} LinkedIn · LinkedIn steps are logged by the team, never sent by the app`}>
-      {items.length === 0 ? <p className="muted text-sm">Nothing yet. Emails, logged LinkedIn steps, signals, tasks and notes appear here. No entry doesn&apos;t mean no reply: LinkedIn only shows what was logged.</p> : (
+    <Card title="All interactions" sub={`${counts.email} email · ${counts.linkedin} LinkedIn`} help="LinkedIn steps are logged by the team, never sent by the app.">
+      {items.length === 0 ? <p className="muted text-sm">Nothing yet. LinkedIn shows only what was logged.</p> : (
         <ol className="ir">
           {items.slice(0, 60).map((i, k) => {
             const Icon = ICON[i.channel];
