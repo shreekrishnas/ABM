@@ -408,7 +408,9 @@ export async function tickStep(step: TickStep, ctx: RunContext = newContext()) {
       const sent = await sendApproved(ctx);
       const escalated = await escalateOverdue(ctx);
       const visitors = await (await import("@/lib/web/apollo-sync")).dailyVisitorPull(ctx);
-      return { queue: { processed: queue.processed, remaining: queue.remaining }, sequences, sent, escalated, visitors };
+      // Emails Apollo's sequences sent: read and recorded (never sent from here), at most hourly.
+      const apolloEmails = await (await import("@/lib/email/apollo-emails")).scheduledApolloEmailSync(ctx);
+      return { queue: { processed: queue.processed, remaining: queue.remaining }, sequences, sent, escalated, visitors, apolloEmails };
     }
     if (step === "intel") {
       const watch = paused ? [] : await processWatchlist(ctx);

@@ -154,7 +154,11 @@ export function scopeWhere(model: Prisma.ModelName, ids: string[], opts: { platf
     case "BackgroundJob":
     case "Campaign":
     case "SenderProfile":
+    case "ApolloEmail":
+    case "ApolloSequence":
       return acct;
+    case "ApolloEmailEvent":
+      return { email: acct };
     case "WebVisit":
       // The client whose site was visited (set on every visit; older ones by the client_ownership
       // migration). A visit with no client is seen only by a full Super Admin.

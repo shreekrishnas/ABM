@@ -11,7 +11,7 @@ import type { BackgroundJob, Prisma } from "@prisma/client";
 import { baseDb } from "@/lib/db-base";
 import { newContext, type RunContext } from "@/lib/pipeline/context";
 
-export type JobKind = "run_account" | "research_question" | "profile_refresh" | "scan_market" | "daily_run" | "lookalikes" | "discovery_draft" | "discovery_run" | "apollo_fetch" | "reindex";
+export type JobKind = "run_account" | "research_question" | "profile_refresh" | "scan_market" | "daily_run" | "lookalikes" | "discovery_draft" | "discovery_run" | "apollo_fetch" | "apollo_emails" | "reindex";
 
 export interface JobOutcome { ok: boolean; message: string; href?: string | null }
 
@@ -76,6 +76,7 @@ const JOB_ACTION: Record<JobKind, string> = {
   discovery_draft: "discovery.start",
   discovery_run: "discovery.run",
   apollo_fetch: "visitors.fetch",
+  apollo_emails: "emails.apollo_sync",
   reindex: "knowledge.reindex",
 };
 
@@ -247,6 +248,14 @@ const HANDLERS: Record<JobKind, Handler> = {
     }
     if (!r.companies) return { ok: false, message: "Apollo returned no visitor companies. Press Check Apollo connection to see why.", href: "/import/apollo" };
     return { ok: true, message: `Website visitors: ${r.companies} compan${r.companies === 1 ? "y" : "ies"}, ${r.recorded} new visit${r.recorded === 1 ? "" : "s"}${r.suggested ? `, ${r.suggested} with 2+ buying signals sent for approval` : ""}${"justVisitors" in r && r.justVisitors ? `, ${r.justVisitors} kept as visitors` : ""}`, href: "/import/apollo" };
+  },
+
+  async apollo_emails(job, ctx) {
+    const { syncApolloEmails } = await import("@/lib/email/apollo-emails");
+    const r = await syncApolloEmails(ctx, job.sellerId, { force: true });
+    if (r.error) return { ok: false, message: `Apollo emails: ${r.error}`, href: "/outreach?view=apollo" };
+    if (r.skipped) return { ok: false, message: `Apollo emails not synced: ${r.skipped}`, href: "/outreach?view=apollo" };
+    return { ok: true, message: `Apollo emails: ${r.emails} read, ${r.created} new, ${r.events} new event${r.events === 1 ? "" : "s"}${r.truncated ? " (only the newest 2,000 read)" : ""}`, href: "/outreach?view=apollo" };
   },
 
   async reindex(job) {

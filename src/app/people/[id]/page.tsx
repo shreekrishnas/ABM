@@ -15,6 +15,7 @@ import { MoreMenu, NextCard } from "@/components/layout/frame";
 import { ProspectTrack } from "./prospect-track";
 import { Crumbs } from "@/components/shell/Crumbs";
 import { WebVisitsCard } from "@/components/web-visits";
+import { PersonApolloEmails } from "@/app/outreach/apollo";
 import { deletePersonAction, logActivityAction, setStageAction, updatePersonAction } from "../../actions";
 
 const EVENT_LABEL: Record<string, string> = {
@@ -254,6 +255,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         </div>
 
         <aside className="pv-side">
+          <PersonApolloEmails contactId={c.id} />
           <Card title="About">
             <div className="pv-sec">Contact</div>
             <Field k="Job title" v={c.title} />

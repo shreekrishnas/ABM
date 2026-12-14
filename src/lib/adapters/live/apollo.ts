@@ -485,3 +485,46 @@ export async function apolloProspects(key: string, domain: string, titles: strin
   }
   return { people, revealed };
 }
+
+// ── Sequence emails (read-only). Apollo sends these from its own sequences; this app only reads what
+// happened to them. Both endpoints need an Apollo master API key; neither uses credits.
+
+export type ApolloRawMessage = Record<string, unknown>;
+export type ApolloRawSequence = Record<string, unknown>;
+type Paged<K extends string, T> = { [k in K]?: T[] } & { pagination?: { total_pages?: number; total_entries?: number } };
+
+/** Apollo's own filters for what happened to an email; each pass marks the emails it returns. */
+export const APOLLO_EMAIL_STATS = ["opened", "clicked", "replied", "bounced", "unsubscribed", "spam_blocked"] as const;
+export const APOLLO_REPLY_CLASSES = ["willing_to_meet", "follow_up_question", "person_referral", "out_of_office", "already_left_company_or_not_right_person", "not_interested", "unsubscribe", "none_of_the_above"] as const;
+
+/** Apollo's sequences (emailer campaigns), newest first. */
+export async function apolloSequences(key: string, maxPages = 5, waits?: number[]): Promise<ApolloRawSequence[]> {
+  const api = new ApolloClient(key, waits);
+  const out: ApolloRawSequence[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const r = await api.post<Paged<"emailer_campaigns", ApolloRawSequence>>("/emailer_campaigns/search", { page, per_page: 100 });
+    out.push(...(r.emailer_campaigns ?? []));
+    if (page >= (r.pagination?.total_pages ?? 1)) break;
+  }
+  return out;
+}
+
+/**
+ * Sequence emails, optionally only those Apollo marks with one stat (opened, replied, …) or reply class.
+ * Reads at most `maxPages` pages of 100; `truncated` says when there were more.
+ */
+export async function apolloSequenceEmails(key: string, filter: { stat?: string; replyClass?: string } = {}, maxPages = 20, waits?: number[]): Promise<ApolloRawMessage[] & { truncated?: boolean }> {
+  const api = new ApolloClient(key, waits);
+  const out: ApolloRawMessage[] & { truncated?: boolean } = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const q = new URLSearchParams({ page: String(page), per_page: "100" });
+    if (filter.stat) q.append("emailer_message_stats[]", filter.stat);
+    if (filter.replyClass) q.append("emailer_message_reply_classes[]", filter.replyClass);
+    const r = await api.get<Paged<"emailer_messages", ApolloRawMessage>>(`/emailer_messages/search?${q}`);
+    out.push(...(r.emailer_messages ?? []));
+    const pages = r.pagination?.total_pages ?? 1;
+    if (page >= pages) break;
+    if (page === maxPages) out.truncated = true;
+  }
+  return out;
+}

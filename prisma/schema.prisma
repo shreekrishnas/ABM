@@ -414,6 +414,8 @@ model Contact {
   reviewItems ReviewItem[]
   journeys    Journey[]
 
+  apolloEmails ApolloEmail[]
+
   @@index([accountId])
   @@index([email])
   @@index([linkedinUrl])
@@ -1921,4 +1923,83 @@ model AccountCompetitor {
 
   @@unique([accountId, competitorId])
   @@index([competitorId])
+}
+
+/// Emails sent by Apollo sequences, read from Apollo (this app sends none of them). One row per Apollo email.
+model ApolloEmail {
+  id              String             @id @default(cuid())
+  sellerId        String
+  /// Apollo's emailer message id
+  apolloId        String
+  /// Apollo sequence (emailer campaign) id and name
+  sequenceId      String?
+  sequenceName    String?
+  stepNumber      Int?
+  /// The person in this app with the same email address, when there is one
+  contactId       String?
+  contact         Contact?           @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  accountId       String?
+  apolloContactId String?
+  toEmail         String
+  toName          String?
+  fromEmail       String?
+  fromName        String?
+  subject         String?
+  bodyText        String?
+  /// scheduled | sending | delivered | bounced | failed | paused | draft | other
+  status          String
+  /// Apollo's own status word, as sent
+  apolloStatus    String?
+  notSentReason   String?
+  dueAt           DateTime?
+  sentAt          DateTime?
+  openedAt        DateTime?
+  clickedAt       DateTime?
+  repliedAt       DateTime?
+  bouncedAt       DateTime?
+  unsubscribedAt  DateTime?
+  spamBlockedAt   DateTime?
+  opens           Int                @default(0)
+  clicks          Int                @default(0)
+  /// Apollo's reply class: willing_to_meet, follow_up_question, person_referral, out_of_office, …
+  replyClass      String?
+  lastEventAt     DateTime?
+  raw             Json?
+  firstSeenAt     DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  events          ApolloEmailEvent[]
+
+  @@unique([sellerId, apolloId])
+  @@index([sellerId, lastEventAt])
+  @@index([contactId])
+  @@index([accountId])
+}
+
+/// What happened to an Apollo email, in order: scheduled, sent, opened, clicked, replied, bounced, …
+model ApolloEmailEvent {
+  id        String      @id @default(cuid())
+  emailId   String
+  email     ApolloEmail @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  type      String
+  at        DateTime
+  detail    String?
+  createdAt DateTime    @default(now())
+
+  @@unique([emailId, type])
+  @@index([emailId, at])
+}
+
+/// Apollo sequences (emailer campaigns) and their counts, as Apollo reports them.
+model ApolloSequence {
+  id        String   @id @default(cuid())
+  sellerId  String
+  apolloId  String
+  name      String
+  active    Boolean  @default(false)
+  archived  Boolean  @default(false)
+  steps     Int?
+  stats     Json?
+  updatedAt DateTime @updatedAt
+
+  @@unique([sellerId, apolloId])
 }
