@@ -17,7 +17,7 @@ export const ACTION_WORD: Record<string, string> = {
   "person.erase": "erased a person (GDPR)", "person.delete": "deleted a person", "people.bulk_update": "bulk-updated people",
   "daily.research": "researched a recommended account", "daily.snooze": "snoozed a recommended account", "daily.reject": "rejected a recommended account", "daily.run": "ran today's recommendations",
   "fact.flag": "marked a fact wrong", "fact.correct": "corrected a fact", "fact.keep": "settled two disagreeing sources", "fact.check": "confirmed a fact looks right", "research.question": "researched one open question again",
-  "suggestion.approve": "approved a company", "suggestion.approve_many": "approved companies", "suggestion.dismiss": "dismissed a company",
+  "suggestion.approve": "approved a company", "suggestion.approve_many": "approved companies", "suggestion.dismiss": "dismissed a company", "suggestion.dismiss_many": "skipped companies",
   "lookalike.search": "searched lookalikes", "lookalike.reject": "rejected a lookalike", "lookalike.research_more": "asked for more lookalike research",
   "assignment.role": "changed a role", "user.sign_out_everywhere": "signed a person out everywhere", "security.sign_out_all": "signed everyone out",
   "client.rename": "renamed a client", "client.paused": "paused a client", "client.archived": "archived a client", "client.resume": "reactivated a client", "client.research_on": "switched live research on for a client", "client.api_key_created": "created a client API key", "client.api_key_revoked": "turned off a client API key", "client.research_off": "switched live research off for a client",

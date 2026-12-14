@@ -133,7 +133,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
         )}
         {on("seller") && (
-        <Card id="seller" title={`Targeting: ${sp.name || spId}`} sub={brainReady ? "Ideal customer profile used for fit scoring" : "Account Brain incomplete: research, scoring and drafting stay off until it is finished"} action={<span className="flex gap-2"><Link href="/settings/seller" className="btn btn-secondary btn-sm">Full profile</Link>{canEditBrain && <Link href={editHref} className="btn btn-primary btn-sm">Edit</Link>}<Link href="/settings/knowledge" className="btn btn-secondary btn-sm">Knowledge base</Link></span>}>
+        <Card id="seller" title={`Targeting: ${sp.name || spId}`} sub={brainReady ? "Ideal customer profile used for fit scoring" : "Account Brain incomplete: research, scoring and drafting stay off until it is finished"} action={<span className="flex gap-2"><Link href="/brain?s=profile" className="btn btn-secondary btn-sm">Full profile</Link>{canEditBrain && <Link href={editHref} className="btn btn-primary btn-sm">Edit</Link>}<Link href="/settings/knowledge" className="btn btn-secondary btn-sm">Knowledge base</Link></span>}>
           <Row k="Primary verticals" v={<span className="text-xs font-medium">{sp.icp.industries.filter((i) => i.tier === "primary").map((i) => i.label).join(" · ")}</span>} />
           <Row k="Company size" v={`${sp.icp.employees.sweetSpot.toLocaleString()}+ ideal · ${sp.icp.employees.min}+ minimum`} />
           <Row k="Markets" v={`${sp.icp.geos.primary.join(", ")} first · ${sp.icp.geos.secondary.slice(0, 6).join(", ")}…`} />

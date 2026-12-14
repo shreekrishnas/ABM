@@ -33,7 +33,7 @@ export default async function EditSellerPage({ searchParams }: { searchParams: P
   }));
   return (
     <div className="page-enter">
-      <Link href="/settings/seller" className="btn btn-ghost btn-sm mb-3 -ml-2"><ArrowLeft size={14} /> Seller profile</Link>
+      <Link href="/brain?s=profile" className="btn btn-ghost btn-sm mb-3 -ml-2"><ArrowLeft size={14} /> Account Brain</Link>
       <PageHeader
         eyebrow="Seller profile"
         title={`Edit ${pack.name}`}

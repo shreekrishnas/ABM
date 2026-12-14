@@ -1350,6 +1350,25 @@ a.rc-s:hover .rc-sl { color: var(--jade-2); }
 .jv-convs a.on { border-color: var(--sage-2); background: var(--jade-soft); color: var(--jade-3); font-weight: var(--fw-semibold); }
 .jv2-tabs { margin-bottom: 2px; }
 
+/* Team: what each role can do */
+.pp-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3) var(--sp-5); margin: 0; padding: var(--sp-4) var(--sp-5); border-top: 1px solid var(--border-soft); background: var(--surface-2); }
+.pp-roles dt { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
+.pp-roles dd { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; }
+
+/* Account Brain: summary, used-for lines, sticky save */
+.br-side-sum { border-bottom: 1px solid var(--border-soft); margin-bottom: var(--sp-1); }
+.br-used { margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--muted); }
+.br-used b { font-weight: var(--fw-semibold); color: var(--jade-2); margin-right: var(--sp-1); }
+.br-readonly { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-sm); }
+.br-foot.dirty { position: sticky; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--border); box-shadow: var(--shadow-card); }
+.br-profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); min-width: 0; }
+.br-profile > *, .br-profile .grid > * { min-width: 0; }
+.br-profile > .mt-5 { margin-top: 0; }
+.br-sum { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-5) var(--sp-6); }
+.br-sum h2 { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text); }
+.br-sum p { margin-top: var(--sp-1); color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55; max-width: 72ch; }
+@media (max-width: 640px) { .br-sum { flex-direction: column; padding: var(--sp-4); } }
+
 @page { size: auto; margin: 14mm 12mm; }
 @media print {
   .ab-sb, .ab-mtop, .ab-scrim, .ab-maint, header.nav, .vg-fab, .no-print, [data-job-indicator] { display: none !important; }

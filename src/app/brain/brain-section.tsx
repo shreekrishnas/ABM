@@ -6,6 +6,20 @@ import { toast } from "@/components/client";
 import type { BrainField, BrainItem, BrainSection as Spec } from "@/lib/seller/brain";
 import { suggestMatchWordsAction, estimateTargetingAction, saveBrainSectionAction, suggestBrainAction } from "./actions";
 
+/** Where each section is used, so a change can be judged before saving. */
+const USED_FOR: Record<string, string> = {
+  overview: "Every email draft and research brief",
+  targeting: "Which companies are researched, fit scoring and Market signals",
+  daily: "The weekday Recommended today list on Market signals",
+  lookalikes: "Finding companies like a customer or website",
+  industries: "Fit scoring and which offering leads in an email",
+  products: "Research briefs and email drafts",
+  customers: "Proof in email drafts and the like-won-customers score",
+  competitors: "Research briefs and positioning in emails",
+  personas: "Finding the buying group and choosing who to email",
+  triggers: "Market signals and the reason to reach out now",
+};
+
 const blank = (fields: BrainField[]): BrainItem => Object.fromEntries(fields.map((f) => [f.key, f.kind === "list" || f.kind === "lines" ? [] : f.kind === "bool" ? false : f.kind === "number" ? null : f.kind === "select" ? f.options?.[0]?.value ?? "" : ""]));
 const summary = (it: BrainItem, fields: BrainField[]) => {
   const first = fields.find((f) => f.kind === "text" || f.kind === "select" || f.kind === "long");
@@ -84,6 +98,7 @@ export function BrainSection({ clientId, spec, initial, canEdit }: { clientId: s
         <div className="min-w-0">
           <h2>{spec.label}{!spec.single && <span className="br-count tnum">{items.length}</span>}</h2>
           <p>{spec.help}</p>
+          {USED_FOR[spec.key] && <p className="br-used"><b>Used for</b> {USED_FOR[spec.key]}</p>}
         </div>
         {canEdit && (
           <button type="button" className="br-ai" onClick={fill} disabled={thinking} title="Suggest items from the website and uploaded files">
@@ -131,7 +146,7 @@ export function BrainSection({ clientId, spec, initial, canEdit }: { clientId: s
       )}
 
       {canEdit && (
-        <footer className="br-foot">
+        <footer className={`br-foot${dirty ? " dirty" : ""}`}>
           {!spec.single && <button type="button" className="btn btn-secondary btn-sm" onClick={() => { edit([...items, blank(spec.fields)]); setOpen(items.length); }}><Plus size={14} /> Add</button>}
           {dirty && <span className="br-dirty">Unsaved changes</span>}
           <span className="ml-auto flex gap-2">

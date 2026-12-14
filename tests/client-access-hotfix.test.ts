@@ -22,7 +22,9 @@ import { addDocumentAction, deleteDocumentAction, reindexAction, searchAction } 
 import { saveBrainSectionAction } from "@/app/brain/actions";
 import { previewMatchesAction } from "@/app/actions";
 import EditSellerPage from "@/app/settings/seller/edit/page";
-import SellerPage from "@/app/settings/seller/page";
+import BrainPage from "@/app/brain/page";
+// The read-only seller profile now lives in the Account Brain as its Summary.
+const SellerPage = () => BrainPage({ searchParams: Promise.resolve({ s: "profile" }) });
 
 const SECRET = "test-secret-for-client-access";
 const prev = { secret: process.env.AUTH_SECRET, req: process.env.AUTH_REQUIRED };
@@ -211,10 +213,10 @@ describe("S-3: a client whose Account Brain is unfinished", () => {
     expect(JSON.stringify(s.pack)).not.toContain(manch.positioning.slice(0, 40));
     const html = renderToStaticMarkup(await SellerPage());
     expect(html).toContain("Client B");
-    expect(html).toContain("Account Brain incomplete");
-    expect(html).toContain("Finish the Account Brain"); // a Manager may continue the set-up
+    expect(html).toContain("before research can run");
+    expect(html).toContain("The summary appears once");
+    expect(html).not.toContain("Read only:"); // a Manager may continue the set-up
     expect(html).not.toContain(manch.name);
-    expect(html).not.toContain("Edit profile");
     expect(await baseDb.sellerPackRevision.count()).toBe(before);
   });
 
@@ -230,7 +232,8 @@ describe("S-3: a client whose Account Brain is unfinished", () => {
     await signIn(USERS.mgrA.email);
     expect(await activeSellerState()).toMatchObject({ id: "manch", ready: true, pack: { name: loadSeller("manch").pack.name } });
     const html = renderToStaticMarkup(await SellerPage());
-    expect(html).toContain("Edit profile");
+    expect(html).toContain(loadSeller("manch").pack.name);
+    expect(html).not.toContain("Read only:");
     await signIn(FULL, { superMode: true, client: "client-c" });
     expect(await activeSellerState()).toMatchObject({ id: "client-c", ready: true, pack: { name: "Client C Corp" } });
   });
@@ -239,6 +242,6 @@ describe("S-3: a client whose Account Brain is unfinished", () => {
     await signIn(USERS.viewerA.email);
     const html = renderToStaticMarkup(await SellerPage());
     expect(html).toContain(loadSeller("manch").pack.name);
-    expect(html).not.toContain("Edit profile");
+    expect(html).toContain("Read only:");
   });
 });

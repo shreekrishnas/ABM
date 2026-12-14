@@ -57,6 +57,20 @@ export async function approveSuggestionsAction(_: ActionState, fd: FormData): Pr
   return { ok: added > 0, message: `Approved ${added} compan${added === 1 ? "y" : "ies"} — research has started; they appear under Companies` };
 }
 
+/** The Market signals bulk bar: approve the selected suggestions, or skip (dismiss) them all. */
+export async function decideSuggestionsAction(s: ActionState, fd: FormData): Promise<ActionState> {
+  if (fd.get("do") !== "skip") return approveSuggestionsAction(s, fd);
+  const ids = fd.getAll("ids").filter((v): v is string => typeof v === "string");
+  await logAction("suggestion.dismiss_many", { detail: `${ids.length} companies` });
+  if (!ids.length) return { ok: false, message: "Select at least one company" };
+  const { dismissSuggestion } = await import("@/lib/discover/scan");
+  const by = await decider();
+  for (const id of ids.slice(0, 100)) await dismissSuggestion(id, by);
+  refresh("/discover");
+  const n = Math.min(ids.length, 100);
+  return { ok: true, message: `Skipped ${n} compan${n === 1 ? "y" : "ies"}` };
+}
+
 /** Find companies similar to one website; the AI investigates each in the background, then a person decides. */
 export async function findLookalikesAction(_: ActionState, fd: FormData): Promise<ActionState> {
   await logAction("lookalike.search", { detail: str(fd, "website") });

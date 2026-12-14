@@ -14,7 +14,7 @@ import { needs } from "@/lib/admin/needs";
 import { Card, Empty, ago, cx } from "@/components/ui";
 import { Page, PageHead, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { FamilyChip, IntentPill, SectionLabel, type IntentLevel } from "@/components/v2";
-import { addSuggestionAction, approveSuggestionsAction, dismissSuggestionAction, scanMarketAction } from "@/app/discover/actions";
+import { addSuggestionAction, decideSuggestionsAction, dismissSuggestionAction, scanMarketAction } from "@/app/discover/actions";
 import { RecommendedToday } from "./recommended";
 import { JobNote } from "@/components/job-note";
 
@@ -157,11 +157,12 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         {shown.length === 0 ? (
           <Card><Empty icon={<Globe size={22} />} title={status === "new" ? NO_PROSPECTS_MESSAGE : `Nothing here: ${STATUS_WORD[status].toLowerCase()}`} sub={status === "new" ? "New suggestions appear here as they are found." : undefined} /></Card>
         ) : (
-          <ActionForm action={approveSuggestionsAction}>
+          <ActionForm action={decideSuggestionsAction}>
           {status === "new" && (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-xs font-semibold"><SelectAll name="ids" label="Select all" /> Select all</label>
               <SubmitButton className="btn btn-primary btn-sm">Approve selected — start research</SubmitButton>
+              <SubmitButton className="btn btn-secondary btn-sm" name="do" value="skip">Skip selected</SubmitButton>
               <span className="muted text-xs">Nothing is researched or contacted until you approve it.</span>
             </div>
           )}
