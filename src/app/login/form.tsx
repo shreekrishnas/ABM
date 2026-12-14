@@ -14,7 +14,7 @@ export function LoginForm({ next, domains, ready, byLink, notice, error, email, 
       <div className="lg-form">
         <div>
           <span className="lg-icon" aria-hidden><Mail size={20} /></span>
-          <h1>Check your email</h1>
+          <h2>Check your email</h2>
           <p className="lg-sub">We sent a sign-in link to <b>{email}</b>. It works once and expires in 15 minutes. Look in spam if it isn&apos;t there.</p>
         </div>
       </div>
@@ -24,7 +24,7 @@ export function LoginForm({ next, domains, ready, byLink, notice, error, email, 
     <div className="lg-form">
       <form method="post" action="/login/submit" onSubmit={() => setPending(true)}>
         <span className="lg-icon" aria-hidden><Mail size={20} /></span>
-        <h1>Sign in</h1>
+        <h2>Sign in</h2>
         <p className="lg-sub">Use your work email. Only <b>{domains.map((d) => `@${d}`).join(" or ")}</b> addresses can sign in.</p>
         <input type="hidden" name="next" value={next} />
         <label className="lg-field">
@@ -37,7 +37,7 @@ export function LoginForm({ next, domains, ready, byLink, notice, error, email, 
         <button type="submit" className="lg-btn" disabled={pending}>
           {pending ? <Loader2 size={18} className="lg-spin" /> : <>Continue <ArrowRight size={17} /></>}
         </button>
-        {byLink && <p className="lg-fine">We’ll email you a one-time sign-in link.</p>}
+        <p className="lg-fine">{byLink ? "We’ll email you a one-time sign-in link." : "Only people on the Trilliant team list can sign in."}</p>
       </form>
     </div>
   );
