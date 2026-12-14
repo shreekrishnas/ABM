@@ -317,6 +317,31 @@ export async function lastSync(sellerId: string) {
   return rows.find((e) => (e.data as { sellerId?: string } | null)?.sellerId === sellerId) ?? null;
 }
 
+/** How old the last sync may be before opening Emails starts a new one in the background. */
+export const AUTO_SYNC_MINUTES = 30;
+
+/**
+ * Keeps Apollo emails current without anyone pressing a button: when the Emails page is opened and the
+ * last sync (successful or not) is older than AUTO_SYNC_MINUTES, a sync starts in the background.
+ * Only for the client the Apollo account belongs to; never two at once. Returns whether one started.
+ */
+export async function autoSyncIfStale(sellerId: string | null): Promise<boolean> {
+  if (!sellerId || !apolloEmailsConfigured()) return false;
+  const { apolloOwnerClient } = await import("@/lib/web/apollo-sync");
+  if ((await apolloOwnerClient()) !== sellerId) return false;
+  const last = await lastSync(sellerId);
+  if (last && Date.now() - last.createdAt.getTime() < AUTO_SYNC_MINUTES * 60_000) return false;
+  const { startJob } = await import("@/lib/jobs");
+  const r = await startJob("apollo_emails", { sellerId, label: "Sync emails from Apollo", createdBy: null });
+  return r.ok;
+}
+
+/** A sync running right now for this client, if any. */
+export async function syncRunning(sellerId: string | null) {
+  if (!sellerId) return false;
+  return Boolean(await baseDb.backgroundJob.findFirst({ where: { kind: "apollo_emails", sellerId, status: { in: ["queued", "running"] }, createdAt: { gte: new Date(Date.now() - 15 * 60_000) } }, select: { id: true } }));
+}
+
 /** The scheduled sync: for the client the Apollo account belongs to, at most once an hour. */
 export async function scheduledApolloEmailSync(ctx: RunContext) {
   if (!apolloEmailsConfigured()) return { skipped: "Apollo key is not set" };

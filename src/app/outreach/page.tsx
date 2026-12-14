@@ -45,6 +45,8 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
     breakerState(),
   ]);
   const apolloCount = await db.apolloEmail.count();
+  // Apollo emails stay current on their own: opening Emails starts a background sync when the last is over 30 minutes old.
+  await (await import("@/lib/email/apollo-emails")).autoSyncIfStale(await activeSellerId().catch(() => null)).catch(() => false);
   const sentWk = sent14.filter((m) => m.sentAt! >= wk).length;
   const repWk = replies14.filter((r) => r.receivedAt >= wk).length;
   const rate = sent14.length ? Math.round((replies14.filter((r) => r.class !== "out_of_office").length / sent14.length) * 100) : 0;
