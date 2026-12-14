@@ -1,7 +1,6 @@
 import { allowedDomains, authSecret, linkSignIn } from "@/lib/auth";
 import { LoginForm } from "./form";
-import { LogoType } from "@/components/brand/Logo";
-import { Threads } from "./threads";
+import { Logo } from "@/components/brand/Logo";
 import { maintenanceOn } from "@/lib/maintenance";
 
 export const metadata = { title: "Sign in" };
@@ -24,13 +23,41 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="lg-root">
       <main className="lg-wrap">
-        <Threads />
-        <div className="lg-brand"><LogoType height={24} /></div>
-        <h1 className="lg-headline">Your target accounts, <span>in one place.</span></h1>
-        <section className="lg-card" aria-label="Sign in">
-          <LoginForm next={next ?? ""} domains={domains} ready={Boolean(authSecret())} byLink={linkSignIn()} notice={notice} error={error} email={shownEmail} sent={sent === "1"} />
+        <section className="lg-side" aria-label="About ABM">
+          <div className="lg-brand"><Logo height={30} sub="Account intelligence" /></div>
+          <div className="lg-pitch">
+            <h1 className="lg-headline">Your target accounts, <em>in one place.</em></h1>
+            <p className="lg-lede">Research, buying signals, website visitors and outreach in one workspace.</p>
+          </div>
+
+          {/* A preview of an account as it appears in the app. Illustrative only: no real records. */}
+          <div className="lg-stage" aria-hidden>
+            <div className="lg-acc">
+              <div className="lg-acc-h">
+                <span className="lg-acc-av" />
+                <span className="lg-acc-t"><span className="lg-gl w60" /><span className="lg-gl w35 soft" /></span>
+                <span className="lg-pill">Engaged</span>
+              </div>
+              <div className="lg-acc-m">
+                <span><small>Fit</small><b className="lg-meter"><i style={{ width: "82%" }} /></b></span>
+                <span><small>Intent</small><b className="lg-meter"><i style={{ width: "64%" }} /></b></span>
+                <span><small>Engagement</small><b className="lg-meter"><i style={{ width: "48%" }} /></b></span>
+              </div>
+              <ul className="lg-acc-l">
+                <li><i className="jade" /><span className="lg-k">Buying signal</span><span className="lg-gl w70" /></li>
+                <li><i className="lilac" /><span className="lg-k">Website visit</span><span className="lg-gl w50" /></li>
+                <li><i className="rose" /><span className="lg-k">Draft ready</span><span className="lg-gl w60" /></li>
+              </ul>
+            </div>
+          </div>
         </section>
-        <p className="lg-copy">© {new Date().getFullYear()} ABM</p>
+
+        <section className="lg-main" aria-label="Sign in">
+          <div className="lg-card">
+            <LoginForm next={next ?? ""} domains={domains} ready={Boolean(authSecret())} byLink={linkSignIn()} notice={notice} error={error} email={shownEmail} sent={sent === "1"} />
+          </div>
+          <p className="lg-copy">© {new Date().getFullYear()} ABM</p>
+        </section>
       </main>
     </div>
   );
