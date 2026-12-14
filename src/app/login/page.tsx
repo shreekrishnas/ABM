@@ -30,21 +30,46 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p className="lg-lede">Research, buying signals, website visitors and drafted outreach for every target account, in one place.</p>
           </div>
 
-          {/* What the app does, drawn as the cards you'll see inside it. Illustrative, no real records. */}
-          <div className="lg-glimpse" aria-hidden>
-            <div className="lg-g lg-g1">
-              <span className="lg-gk jade">Buying signal</span>
-              <span className="lg-gl w80" /><span className="lg-gl w55" />
+          {/* What the app does, drawn as the screens inside it. Illustrative only: no real records. */}
+          <div className="lg-scene" aria-hidden>
+            <div className="lg-s lg-acc">
+              <div className="lg-acc-h">
+                <span className="lg-logo" />
+                <span className="lg-acc-n"><span className="lg-gl w75" /><span className="lg-gl w45" /></span>
+                <span className="lg-gk jade">Sales ready</span>
+              </div>
+              <div className="lg-acc-b">
+                <div className="lg-ring">
+                  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" className="tr" /><circle cx="32" cy="32" r="27" className="fg" /></svg>
+                  <b>92</b><small>Intent</small>
+                </div>
+                <div className="lg-acc-m">
+                  <div className="lg-kv"><span>Fit</span><span className="lg-meter"><i style={{ width: "88%" }} /></span><b>88</b></div>
+                  <div className="lg-kv"><span>People</span><span className="lg-meter"><i style={{ width: "64%" }} /></span><b>14</b></div>
+                  <div className="lg-spark">{[18, 26, 22, 34, 30, 42, 38, 52, 48, 66, 74, 92].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
+                </div>
+              </div>
+              <span className="lg-gt"><i className="jade" />Matched to a target account</span>
+            </div>
+
+            <div className="lg-s lg-sig">
+              <span className="lg-gk olive">Buying signals</span>
+              <ul>
+                <li><i className="jade" /><span>Hiring surge</span><small>2h</small></li>
+                <li><i className="olive" /><span>Pricing page ×4</span><small>1d</small></li>
+                <li><i className="rose" /><span>New leadership</span><small>3d</small></li>
+              </ul>
               <span className="lg-gt"><i className="jade" />Source linked to every claim</span>
             </div>
-            <div className="lg-g lg-g2">
-              <span className="lg-gk lilac">Website visitor</span>
-              <span className="lg-gl w65" />
-              <span className="lg-gt"><i className="lilac" />Matched to a target account</span>
-            </div>
-            <div className="lg-g lg-g3">
+
+            <div className="lg-s lg-mail">
               <span className="lg-gk rose">Drafted email</span>
-              <span className="lg-gl w90" /><span className="lg-gl w75" /><span className="lg-gl w40" />
+              <span className="lg-gl w90" /><span className="lg-gl w75" /><span className="lg-gl w55" />
+              <div className="lg-mail-f">
+                <span className="lg-src">2 sources</span>
+                <span className="lg-ghost">Edit</span>
+                <span className="lg-go">Approve</span>
+              </div>
               <span className="lg-gt"><i className="rose" />Checked, waiting for your approval</span>
             </div>
           </div>
