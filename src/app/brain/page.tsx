@@ -4,11 +4,13 @@ import { db } from "@/lib/db";
 import { authRequired } from "@/lib/auth";
 import { coversClient, getMe } from "@/lib/me";
 import { DEFAULT_SELLER_ID, ensureSellerPacks } from "@/lib/seller";
-import { resolveScope } from "@/lib/scope";
+import { clientBrain, resolveScope } from "@/lib/scope";
+import { canEditClient } from "@/lib/client-access";
 import { BRAIN_SECTIONS, loadBrain, readSection, readiness } from "@/lib/seller/brain";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
 import { PageHeader, ago } from "@/components/ui";
 import { BrainSection } from "./brain-section";
+import { ProfileView } from "./profile-view";
 import { addBrainFileAction, removeBrainFileAction } from "./actions";
 
 export const metadata = { title: "Account Brain" };
@@ -26,12 +28,13 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
   const current = choices.find((c) => c.id === wanted) ?? choices.find((c) => c.id === active) ?? choices[0];
   if (!current) return <div className="page-enter"><PageHeader eyebrow="Account Brain" title="No account assigned" sub="No account is assigned to you yet." /></div>;
 
-  const [{ pack, savedAt, versions }, files] = await Promise.all([
+  const [{ pack, savedAt, versions }, files, state, canEdit] = await Promise.all([
     loadBrain(current.id),
     db.knowledgeDoc.findMany({ where: { sellerId: current.id, origin: "upload" }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, text: true, approved: true, createdAt: true } }),
+    clientBrain(current.id),
+    canEditClient(current.id),
   ]);
   const ready = readiness(pack);
-  const canEdit = true;
   // Each section's state for the list on the left: what is still missing, or how much is in it.
   const status = BRAIN_SECTIONS.map((s) => {
     const missing = ready.missing.filter((m) => m.startsWith(`${s.label}:`)).length;
@@ -42,7 +45,7 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
     return { key: s.key, label: s.label, missing, note: missing ? `${missing} to add` : s.single ? (filled ? "Done" : optional ? "Optional" : "Empty") : filled ? String(filled) : optional ? "Optional" : "Empty" };
   });
   const sectionOf = (m: string) => BRAIN_SECTIONS.find((s) => m.startsWith(`${s.label}:`))?.key;
-  const tab = picked === "files" || BRAIN_SECTIONS.some((s) => s.key === picked) ? picked! : (status.find((x) => x.missing)?.key ?? "overview");
+  const tab = picked === "files" || picked === "profile" || BRAIN_SECTIONS.some((s) => s.key === picked) ? picked! : (status.find((x) => x.missing)?.key ?? (state.ready ? "profile" : "overview"));
   const href = (s: string) => `/brain?${new URLSearchParams({ ...(wanted ? { client: wanted } : {}), s })}`;
 
   return (
@@ -67,6 +70,7 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
 
       <div className="br-layout">
       <nav className="br-side" aria-label="Brain sections">
+        <Link href={href("profile")} className={`br-side-sum${tab === "profile" ? " on" : ""}`} aria-current={tab === "profile" ? "page" : undefined}><span>Summary</span><small>{state.ready ? "Read" : "Draft"}</small></Link>
         {status.map((x) => (
           <Link key={x.key} href={href(x.key)} className={`${tab === x.key ? "on" : ""}${x.missing ? " todo" : ""}`} aria-current={tab === x.key ? "page" : undefined}>
             <span>{x.label}</span><small>{x.note === "Done" ? "✓" : x.note}</small>
@@ -76,6 +80,10 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
       </nav>
 
       <div className="br-main">
+        {tab === "profile" && (state.ready
+          ? <ProfileView sp={state.pack} />
+          : <section className="br-card"><header className="br-head"><div><h2>Summary</h2><p>The summary appears once the sections marked Required are filled in. Pick a section on the left to finish it.</p></div></header></section>)}
+        {!canEdit && <p className="br-readonly">Read only: a Manager or Owner of this client can change it.</p>}
         {BRAIN_SECTIONS.filter((s) => s.key === tab).map((s) => <BrainSection key={`${current.id}-${s.key}-${savedAt?.getTime() ?? 0}`} clientId={current.id} spec={s} initial={readSection(pack, s.key)} canEdit={canEdit} />)}
 
         {tab === "files" && (

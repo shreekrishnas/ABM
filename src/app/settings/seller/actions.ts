@@ -9,7 +9,7 @@ export type PackActionState = { ok: boolean; message: string; problems?: string[
 
 function done(r: SaveResult, verb: string): PackActionState {
   if (!r.ok) return { ok: false, message: r.problems.length === 1 ? r.problems[0] : `${r.problems.length} problems — fix them and save again`, problems: r.problems };
-  for (const p of ["/", "/settings", "/settings/seller", "/settings/seller/edit", "/discover", "/analytics"]) revalidatePath(p);
+  for (const p of ["/", "/settings", "/brain", "/settings/seller/edit", "/discover", "/analytics"]) revalidatePath(p);
   return { ok: true, message: `${verb} (version ${r.version}): ${r.changed.map(sectionLabel).join(", ")}. New runs use it now.` };
 }
 

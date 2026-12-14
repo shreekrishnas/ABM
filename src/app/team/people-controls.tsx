@@ -5,6 +5,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, Plus, X } from "lucide-react";
+import { ROLE_HELP, type Role } from "@/lib/roles";
 import { setAssignmentAction, setRoleAction, setUserStatusAction, signOutEverywhereAction } from "./actions";
 
 const ROLE_OPTS = [["owner", "Owner"], ["manager", "Manager"], ["rep", "Rep"], ["viewer", "Viewer"]] as const;
@@ -28,8 +29,8 @@ export function ClientChip({ userId, userName, clientId, clientName, role, super
     <span className={`pp-chip${pending ? " busy" : ""}`} title={msg ?? undefined}>
       <span className="pp-chip-name">{clientName}</span>
       {!superAdmin && (
-        <select value={role} onChange={(e) => setRole(e.target.value)} disabled={pending} aria-label={`${userName}'s role in ${clientName}`}>
-          {ROLE_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <select value={role} onChange={(e) => setRole(e.target.value)} disabled={pending} aria-label={`${userName}'s role in ${clientName}`} title={msg ?? ROLE_HELP[role as Role]}>
+          {ROLE_OPTS.map(([v, l]) => <option key={v} value={v} title={ROLE_HELP[v]}>{l}</option>)}
         </select>
       )}
       <button type="button" className="pp-chip-x" onClick={unassign} disabled={pending} aria-label={`Remove ${userName} from ${clientName}`}><X size={12} /></button>

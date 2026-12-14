@@ -174,6 +174,9 @@ async function PeopleTab({ me: actor, clients, filter }: { me: Me; clients: Clie
           })}
           {!users.length && <li className="pp-empty muted">Nobody here.</li>}
         </ul>
+        <dl className="pp-roles" aria-label="What each role can do">
+          {ROLES.map((r) => <div key={r}><dt>{ROLE_LABEL[r]}</dt><dd>{ROLE_HELP[r]}</dd></div>)}
+        </dl>
       </Card>
       <Card title={<span className="inline-flex items-center gap-2"><UserPlus size={18} /> Add a person</span>} sub="They sign in with this email. Assign their clients and role in the table above; new assignments start as Rep.">
         <ActionForm action={addUserAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
