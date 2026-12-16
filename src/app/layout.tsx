@@ -7,6 +7,7 @@ import "./globals.css";
 import "./design.css";
 import "./ab.css";
 import { AppNav } from "@/components/shell/AppNav";
+import { NavProgress } from "@/components/shell/NavProgress";
 import { Shell } from "@/components/shell/Shell";
 import { getMe, signedOutOrRemoved } from "@/lib/me";
 import { maintenanceOn, maintenanceText } from "@/lib/maintenance";
@@ -82,6 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {process.env.ABM_TEST_COPY === "true" && <div className="tc-ribbon" role="status">Test copy: sample data only. Nothing here is real and no emails are sent.</div>}
         <div className="atmosphere" aria-hidden />
+        <Suspense fallback={null}><NavProgress /></Suspense>
         <a href="#main" className="skip-link">Skip to content</a>
         <Shell counts={{ review: reviews, handoffs, tasks }} access={access} extras={extras} maintenance={maintenanceOn()}>
           <AppNav superAdmin={me ? { can: me.canSuperAdmin, on: me.superAdmin } : undefined} extras={extras} counts={{ review: reviews, handoffs, tasks }} discover={discover} sellerName={sp?.name ?? ""} account={scope && scope.choices.length > 1 ? { name: scope.choices.find((c) => c.id === scope.active && scope.ids?.length === 1)?.name ?? "All my clients", many: true, choices: scope.choices, picked: scope.active && scope.ids?.length === 1 ? scope.active : null, everyClient: scope.all } : null} />

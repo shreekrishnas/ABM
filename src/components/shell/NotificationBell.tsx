@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShieldAlert, AlertTriangle, Bell, CheckCircle2, ClipboardCheck, DollarSign, Globe2, Handshake, ListTodo, MessageSquareReply, TrendingUp, X } from "lucide-react";
-import { loadNotifications } from "./notification-actions";
 import type { Notice } from "@/lib/notifications";
 
 const KEY = "abm:notices-seen";
@@ -27,12 +26,20 @@ export function NotificationBell() {
   const [items, setItems] = useState<Notice[] | null>(null);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<string>("");
-  const refresh = useCallback(() => loadNotifications().then(setItems).catch(() => setItems([])), []);
+  // Read from a plain route (never a server action), so checking never holds up a click.
+  const refresh = useCallback(() => {
+    if (document.visibilityState === "hidden") return;
+    fetch("/api/notifications", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d: { items: Notice[] }) => setItems(d.items ?? []))
+      .catch(() => setItems((x) => x ?? []));
+  }, []);
   useEffect(() => {
     try { setSeen(localStorage.getItem(KEY) ?? ""); } catch {}
-    refresh();
+    // A moment after the page is ready, so the first paint and first clicks come first.
+    const first = setTimeout(refresh, 1500);
     const t = setInterval(refresh, 120_000);
-    return () => clearInterval(t);
+    return () => { clearTimeout(first); clearInterval(t); };
   }, [refresh]);
   useEffect(() => {
     if (!open) return;
