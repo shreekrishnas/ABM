@@ -213,17 +213,27 @@ function AccountMenu({ access, sup }: { access: NonNullable<Access>; sup: boolea
         <span className="ab-me-tx"><b>{access.name.split(" ")[0] || "Account"}</b><small>{sup ? "Super Admin" : access.canSuperAdmin ? "Admin" : "Team member"}</small></span>
       </button>
       {open && (
-        <div className="ab-pop up" role="menu">
-          <div className="ab-pop-who"><b>{access.name}</b><span>{access.email}</span>{access.clients.length > 0 && <span>{access.clients.join(", ")}</span>}</div>
-          <div className="ab-pop-sep" />
+        <div className="ab-pop up ab-acc" role="menu">
+          <div className="ab-pop-who">
+            <span className={`ab-av lg${sup ? " sup" : ""}`} aria-hidden>{initials}</span>
+            <span className="ab-pop-id"><b>{access.name}</b><span title={access.email}>{access.email}</span></span>
+          </div>
+          <div className="ab-pop-cl">
+            <span className={`role${sup ? " sup" : ""}`}><ShieldCheck size={11} aria-hidden />{sup ? "Super Admin" : access.canSuperAdmin ? "Admin" : "Team member"}</span>
+            {access.clients.map((c) => <span key={c}>{c}</span>)}
+          </div>
           {access.canSuperAdmin && (
-            <div className="ab-pi" role="menuitem"><ShieldCheck size={14} aria-hidden /><span className="ab-pi-l">Super Admin mode</span><Toggle on={sup} label="Super Admin mode" size="sm" onChange={(next) => switchModeAction(next ? "super" : "user")} /></div>
+            <div className="ab-pi tall" role="menuitem">
+              <span className="ab-ic" aria-hidden><ShieldCheck size={14} /></span>
+              <span className="ab-pi-l">Super Admin mode<small>{sup ? "Every client is visible" : "See every client"}</small></span>
+              <Toggle on={sup} label="Super Admin mode" size="sm" onChange={(next) => switchModeAction(next ? "super" : "user")} />
+            </div>
           )}
-          <Link href="/me" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><Settings2 size={14} aria-hidden /><span className="ab-pi-l">My settings</span></Link>
-          <Link href="/admin/integrations" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><Plug size={14} aria-hidden /><span className="ab-pi-l">Integrations</span></Link>
-          {sup && <Link href="/team" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><Users size={14} aria-hidden /><span className="ab-pi-l">Team &amp; Access</span></Link>}
+          <Link href="/me" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><span className="ab-ic" aria-hidden><Settings2 size={14} /></span><span className="ab-pi-l">My settings</span></Link>
+          <Link href="/admin/integrations" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><span className="ab-ic" aria-hidden><Plug size={14} /></span><span className="ab-pi-l">Integrations</span></Link>
+          {sup && <Link href="/team" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><span className="ab-ic" aria-hidden><Users size={14} /></span><span className="ab-pi-l">Team &amp; Access</span></Link>}
           <div className="ab-pop-sep" />
-          <form action={signOutAction}><button type="submit" role="menuitem" className="ab-pi danger"><LogOut size={14} aria-hidden /><span className="ab-pi-l">Sign out</span></button></form>
+          <form action={signOutAction}><button type="submit" role="menuitem" className="ab-pi danger"><span className="ab-ic" aria-hidden><LogOut size={14} /></span><span className="ab-pi-l">Sign out</span></button></form>
         </div>
       )}
     </div>
