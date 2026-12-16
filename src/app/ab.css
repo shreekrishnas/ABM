@@ -31,8 +31,11 @@
 .ab-add { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text-2); transition: border-color .15s ease, background .15s ease; }
 .ab-sb-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 14px; scrollbar-width: thin; scrollbar-color: var(--border-2) transparent; }
 .ab-grp { margin-top: 16px; }
-.ab-h { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 8px 6px; background: none; border: 0; font-size: var(--fs-10-5); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); text-align: left; cursor: pointer; }
-.ab-h:hover { color: var(--text-2); }
+.ab-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0 8px 6px; background: none; border: 0; font-size: var(--fs-10-5); font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); text-align: left; cursor: pointer; }
+.ab-h > span { flex: none; }
+.ab-h::after { content: ""; order: 1; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-2), transparent); }
+.ab-h .ab-h-i { order: 2; }
+.ab-h:hover { color: var(--text); }
 .ab-h-i { opacity: 0; transition: opacity .15s ease, transform .2s ease; }
 .ab-h:hover .ab-h-i, .ab-h:focus-visible .ab-h-i, .ab-grp.shut .ab-h-i { opacity: 1; }
 .ab-grp.shut .ab-h-i { transform: rotate(-90deg); }
