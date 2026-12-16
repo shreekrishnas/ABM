@@ -38,7 +38,7 @@ import { ActionDenied } from "@/lib/roles";
 import { runJob, starterRefusal } from "@/lib/jobs";
 import { proxy } from "@/proxy";
 import { addNoteAction } from "@/app/actions";
-import { loadNotifications } from "@/components/shell/notification-actions";
+import { GET as myNotifications } from "@/app/api/notifications/route";
 import { GET as myJobs } from "@/app/api/jobs/mine/route";
 import { DEFAULT_SELLER_ID } from "@/lib/seller";
 
@@ -282,7 +282,7 @@ describe("server actions and the signed-in API refuse a session that no longer w
     await endSessions(ALICE);
     request(old);
     expect(((await (await myJobs()).json()) as { jobs: unknown[] }).jobs).toHaveLength(0);
-    expect(await loadNotifications()).toEqual([]);
+    expect(((await (await myNotifications()).json()) as { items: unknown[] }).items).toEqual([]);
   });
 });
 

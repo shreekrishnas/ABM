@@ -11,6 +11,7 @@ import { AccountLogo } from "@/components/account-logo";
 import { SECTIONS, isOn, locate, shown, type Counts, type NavPage } from "@/lib/nav";
 import { VEGA_OPEN_EVENT } from "@/components/vega/panel";
 import { VegaKey } from "./VegaKey";
+import { startNavProgress } from "./NavProgress";
 
 export type Access = {
   name: string;
@@ -226,7 +227,7 @@ function AccountMenu({ access, sup }: { access: NonNullable<Access>; sup: boolea
             <div className="ab-pi tall" role="menuitem">
               <span className="ab-ic" aria-hidden><ShieldCheck size={14} /></span>
               <span className="ab-pi-l">Super Admin mode<small>{sup ? "Every client is visible" : "See every client"}</small></span>
-              <Toggle on={sup} label="Super Admin mode" size="sm" onChange={(next) => switchModeAction(next ? "super" : "user")} />
+              <Toggle on={sup} label="Super Admin mode" size="sm" onChange={(next) => { startNavProgress(); return switchModeAction(next ? "super" : "user", location.pathname + location.search); }} />
             </div>
           )}
           <Link href="/me" role="menuitem" className="ab-pi" onClick={() => setOpen(false)}><span className="ab-ic" aria-hidden><Settings2 size={14} /></span><span className="ab-pi-l">My settings</span></Link>

@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { MODE_COOKIE, audit, getMe } from "@/lib/me";
 import { SESSION_COOKIE } from "@/lib/auth";
 
@@ -40,12 +41,15 @@ export async function switchClientAction(id: string, to?: string | FormData) {
 }
 
 /** Sri Krishna's switch: Super Admin on or off for this session. The entitlement itself never changes here. */
-export async function switchModeAction(to: "super" | "user") {
+export async function switchModeAction(to: "super" | "user", from?: string) {
   const me = await getMe();
   if (!me?.canSuperAdmin) return;
   const jar = await cookies();
   if (to === "super") jar.set(MODE_COOKIE, "super", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 8 * 3600 });
   else jar.delete(MODE_COOKIE);
-  await audit(me.email, to === "super" ? "mode.super_admin" : "mode.user");
-  redirect(to === "super" ? "/team" : "/");
+  // Recorded after the response, so switching never waits on it.
+  after(() => audit(me.email, to === "super" ? "mode.super_admin" : "mode.user").catch(() => undefined));
+  // Turning it on keeps you where you are; turning it off goes Home (the page may be Super Admin only).
+  const here = from && from.startsWith("/") && !from.startsWith("//") ? from : "/";
+  redirect(to === "super" ? here : "/");
 }

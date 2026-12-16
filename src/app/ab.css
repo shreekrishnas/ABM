@@ -1561,6 +1561,13 @@ a.rc-s:hover .rc-sl { color: var(--jade-2); }
   .ap-sync { flex-wrap: wrap; }
 }
 
+/* ── Page-change bar: starts on click, finishes when the next page is on screen ── */
+.nav-progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 9999; pointer-events: none; opacity: 0; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--mint), var(--jade)); box-shadow: 0 0 8px color-mix(in srgb, var(--jade) 45%, transparent); }
+.nav-progress.busy { opacity: 1; animation: nav-grow 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+.nav-progress.done { opacity: 0; transform: scaleX(1); transition: transform .18s ease-out, opacity .25s ease .12s; }
+@keyframes nav-grow { 0% { transform: scaleX(0); } 10% { transform: scaleX(.35); } 100% { transform: scaleX(.92); } }
+@media (prefers-reduced-motion: reduce) { .nav-progress.busy { animation: none; transform: scaleX(.6); } }
+
 /* ── Fit to the screen: on large monitors the whole app scales up, so it fills the screen at a
    readable size instead of sitting small in the middle. Screen-height values are divided by the
    same factor, because zoom scales them too. ── */
