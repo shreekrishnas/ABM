@@ -428,7 +428,7 @@ describe("11. Navigation", () => {
       if (pg.h1 !== null) expect((await p.locator("main h1").first().textContent())?.trim(), pg.href).toMatch(pg.h1 ?? new RegExp(`^${pg.label}$`));
       expect((await p.locator('.nav-crumbs [aria-current="page"]').textContent())?.trim(), pg.href).toBe(FIRST.has(pg.href) ? pg.section : pg.label);
       expect((await p.locator(".ab-sb .ab-ni.on .ab-ni-l").innerText()).trim(), pg.href).toBe(pg.label);
-      expect((await p.locator(".ab-sb .ab-grp:has(.ab-ni.on) .ab-h").innerText()).trim(), pg.href).toBe(pg.section);
+      expect((await p.locator(".ab-sb .ab-grp:has(.ab-ni.on) .ab-h").textContent())?.trim(), pg.href).toBe(pg.section);
       await p.close();
     }
     const home = await open("/");
