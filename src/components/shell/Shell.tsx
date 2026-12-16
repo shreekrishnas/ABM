@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronsUpDown, Home as HomeIcon, Layers, LayoutGrid, LogOut, Menu, PanelLeft, Plug, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, Wrench } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown, House as HomeIcon, Layers, LayoutGrid, LogOut, Menu, PanelLeft, Plug, Plus, Search, Settings2, ShieldCheck, Sparkles, Users, Wrench } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { signOutAction, switchClientAction, switchModeAction } from "@/app/login/actions";
 import { Toggle } from "@/components/toggle";
@@ -38,7 +38,17 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [mini, setMini] = useState(false);
-  useEffect(() => setMini(document.documentElement.dataset.nav === "mini"), []);
+  // Sections someone folded away (remembered in this browser). The section you are in always shows.
+  const [folded, setFolded] = useState<string[]>([]);
+  useEffect(() => {
+    setMini(document.documentElement.dataset.nav === "mini");
+    try { setFolded(JSON.parse(localStorage.getItem("abm-nav-folded") ?? "[]")); } catch {}
+  }, []);
+  const toggleGroup = (key: string) => setFolded((f) => {
+    const next = f.includes(key) ? f.filter((k) => k !== key) : [...f, key];
+    try { localStorage.setItem("abm-nav-folded", JSON.stringify(next)); } catch {}
+    return next;
+  });
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
@@ -72,7 +82,7 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
     const n = p.count ? counts[p.count] : 0;
     return (
       <Link key={p.href} href={p.href} className={`ab-ni${on ? " on" : ""}`} aria-current={on ? (path === p.href ? "page" : "true") : undefined} title={mini ? p.label : undefined}>
-        <p.icon size={16} strokeWidth={1.8} aria-hidden />
+        <span className="ab-ic" aria-hidden><p.icon size={15} strokeWidth={1.75} /></span>
         <span className="ab-ni-l">{p.label}</span>
         {n > 0 && <span className={`ab-ct tnum${p.count === "review" ? " hot" : ""}`}>{n > 99 ? "99+" : n}</span>}
         {sa && <ShieldCheck size={13} className="ab-sa" aria-label="Super Admin only" />}
@@ -96,23 +106,26 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
 
           <nav className="ab-sb-scroll" aria-label="Pages">
             <Link href="/" className={`ab-ni${active === "home" ? " on" : ""}`} aria-current={active === "home" ? "page" : undefined} title={mini ? "Home" : undefined}>
-              <HomeIcon size={16} strokeWidth={1.8} aria-hidden /><span className="ab-ni-l">Home</span>
+              <span className="ab-ic" aria-hidden><HomeIcon size={15} strokeWidth={1.75} /></span><span className="ab-ni-l">Home</span>
             </Link>
             {sections.map((s) => {
               const pages = shown(s.items, extras, path, viewer);
               if (!pages.length) return null;
+              const shut = folded.includes(s.key) && active !== s.key && !mini;
               return (
-                <div key={s.key} className="ab-grp">
-                  <div className="ab-h">{s.label}</div>
-                  {pages.map((p) => item(p, Boolean(p.superAdmin)))}
+                <div key={s.key} className={`ab-grp${shut ? " shut" : ""}`}>
+                  <button type="button" className="ab-h" onClick={() => toggleGroup(s.key)} aria-expanded={!shut}>
+                    <span>{s.label}</span><ChevronDown size={12} strokeWidth={2} className="ab-h-i" aria-hidden />
+                  </button>
+                  {!shut && pages.map((p) => item(p, Boolean(p.superAdmin)))}
                 </div>
               );
             })}
             {access && (access.choices.length > 1 || sup) && (
               <div className="ab-grp">
-                <div className="ab-h">Clients</div>
+                <div className="ab-h"><span>Clients</span></div>
                 <Link href="/clients" className={`ab-ni${active === "clients" ? " on" : ""}`} aria-current={active === "clients" ? "page" : undefined} title={mini ? "All clients" : undefined}>
-                  <LayoutGrid size={16} strokeWidth={1.8} aria-hidden /><span className="ab-ni-l">All clients</span>
+                  <span className="ab-ic" aria-hidden><LayoutGrid size={15} strokeWidth={1.75} /></span><span className="ab-ni-l">All clients</span>
                 </Link>
               </div>
             )}
@@ -121,8 +134,8 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
           {sup && (
             <div className="ab-sup">
               <span className="ab-mode" title="Super Admin mode: every client is visible"><ShieldCheck size={13} aria-hidden /><span className="ab-ni-l">Super Admin mode</span></span>
-              <button type="button" className="ab-ni" onClick={() => window.dispatchEvent(new Event(VEGA_OPEN_EVENT))} title={mini ? "Ask Vega" : undefined}>
-                <Sparkles size={16} strokeWidth={1.8} aria-hidden /><span className="ab-ni-l">Ask Vega</span><kbd>⌘J</kbd>
+              <button type="button" className="ab-ni ab-vega" onClick={() => window.dispatchEvent(new Event(VEGA_OPEN_EVENT))} title={mini ? "Ask Vega" : undefined}>
+                <span className="ab-ic" aria-hidden><Sparkles size={15} strokeWidth={1.75} /></span><span className="ab-ni-l">Ask Vega</span><kbd>⌘J</kbd>
               </button>
               <VegaKey />
             </div>

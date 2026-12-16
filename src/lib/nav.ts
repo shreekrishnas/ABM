@@ -2,7 +2,7 @@
 // Used by the top bar (trail and sibling pages), the hub pages and the command palette.
 
 import {
-  BadgeDollarSign, BarChart3, Brain, Building2, CalendarDays, ClipboardCheck, FileSpreadsheet, Globe, Globe2, Handshake, LayoutDashboard, ListTodo, Plug, Radar, Send, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Sun, Upload, Users, Workflow,
+  Activity, BarChart3, Brain, BriefcaseBusiness, Building2, CalendarRange, ClipboardCheck, Compass, FileSpreadsheet, Gauge, Handshake, Icon, Import, LayoutDashboard, Lightbulb, ListChecks, Mail, MousePointerClick, Network, Plug, ScanSearch, Send, Settings2, Shapes, SlidersHorizontal, Sunrise, TrendingUp, UserCog, UsersRound, Workflow,
 } from "lucide-react";
 
 export type Counts = { review: number; handoffs: number; tasks: number };
@@ -16,9 +16,9 @@ export type NavSection = { key: string; label: string; blurb: string; icon: Icon
 
 export const IMPORT_PAGES: NavPage[] = [
   { href: "/import/upload", label: "Upload CSV", blurb: "Map columns, preview, import", icon: FileSpreadsheet },
-  { href: "/import/describe", label: "Describe companies", blurb: "Find companies from a description", icon: Radar },
-  { href: "/import/lookalikes", label: "Lookalikes", blurb: "Companies like one website", icon: Sparkles, extra: true },
-  { href: "/import/apollo", label: "Website visitors", blurb: "Companies visiting your website", icon: Globe2 },
+  { href: "/import/describe", label: "Describe companies", blurb: "Find companies from a description", icon: ScanSearch },
+  { href: "/import/lookalikes", label: "Lookalikes", blurb: "Companies like one website", icon: Shapes, extra: true },
+  { href: "/import/apollo", label: "Website visitors", blurb: "Companies visiting your website", icon: MousePointerClick },
 ];
 
 // The product's modules. Every page keeps its address; modules only group them.
@@ -27,48 +27,48 @@ export const SECTIONS: NavSection[] = [
     key: "accounts", label: "Accounts", blurb: "Every company, its people and the signals behind it", icon: Building2,
     items: [
       { href: "/accounts", label: "Companies", blurb: "Every company: filter, sort, table or priority map", icon: Building2 },
-      { href: "/people", label: "People", blurb: "The buying group at each company", icon: Users },
-      { href: "/accounts/coverage", label: "Coverage", blurb: "Buying groups by role: who is found, contacted, engaged", icon: Users, extra: true },
-      { href: "/signals", label: "Signals", blurb: "Buying events, with sources", icon: Radar, extra: true },
+      { href: "/people", label: "People", blurb: "The buying group at each company", icon: UsersRound },
+      { href: "/accounts/coverage", label: "Coverage", blurb: "Buying groups by role: who is found, contacted, engaged", icon: Network, extra: true },
+      { href: "/signals", label: "Signals", blurb: "Buying events, with sources", icon: Activity, extra: true },
     ],
   },
   {
-    key: "prospecting", label: "Prospecting", blurb: "Find new companies and bring them in", icon: Globe,
+    key: "prospecting", label: "Prospecting", blurb: "Find new companies and bring them in", icon: Compass,
     items: [
-      { href: "/import", label: "All ways in", blurb: "Every way to bring companies in", icon: Upload },
+      { href: "/import", label: "All ways in", blurb: "Every way to bring companies in", icon: Import },
       ...IMPORT_PAGES,
-      { href: "/discover", label: "Market signals", blurb: "New companies and rising industries", icon: Globe, extra: true },
+      { href: "/discover", label: "Market signals", blurb: "New companies and rising industries", icon: TrendingUp, extra: true },
     ],
   },
   {
     // Outreach and what follows it (hand-offs, deals, tasks) are one area: fewer places to look.
     key: "engage", label: "Engage", blurb: "Today's work, approvals, conversations, hand-offs and deals", icon: Send,
     items: [
-      { href: "/work/today", label: "Today", blurb: "Replies, approvals, follow-ups and hot companies", icon: Sun },
+      { href: "/work/today", label: "Today", blurb: "Replies, approvals, follow-ups and hot companies", icon: Sunrise },
       { href: "/review", label: "Approvals", blurb: "Drafts and decisions waiting for you", icon: ClipboardCheck, count: "review" },
-      { href: "/outreach", label: "Emails", blurb: "Sequences, sent emails and replies", icon: Send },
+      { href: "/outreach", label: "Emails", blurb: "Sequences, sent emails and replies", icon: Mail },
       { href: "/handoffs", label: "Hand-offs", blurb: "Companies ready for a rep", icon: Handshake, count: "handoffs" },
-      { href: "/crm/opportunities", label: "Deals", blurb: "Open deals by stage", icon: BadgeDollarSign },
-      { href: "/crm/tasks", label: "Tasks", blurb: "Due and overdue work", icon: ListTodo, count: "tasks" },
+      { href: "/crm/opportunities", label: "Deals", blurb: "Open deals by stage", icon: BriefcaseBusiness },
+      { href: "/crm/tasks", label: "Tasks", blurb: "Due and overdue work", icon: ListChecks, count: "tasks" },
     ],
   },
   {
     key: "insights", label: "Insights", blurb: "How the program is doing", icon: BarChart3,
     items: [
       { href: "/overview", label: "Program overview", blurb: "Coverage, pipeline and results", icon: LayoutDashboard },
-      { href: "/overview/weekly", label: "Weekly report", blurb: "This week on one page, ready to print or share", icon: CalendarDays },
-      { href: "/analytics", label: "What's working", blurb: "What the team approves, where companies stop, cost per email", icon: BarChart3 },
+      { href: "/overview/weekly", label: "Weekly report", blurb: "This week on one page, ready to print or share", icon: CalendarRange },
+      { href: "/analytics", label: "What's working", blurb: "What the team approves, where companies stop, cost per email", icon: Lightbulb },
       { href: "/pipeline", label: "Behind the scenes", blurb: "What the brain did and why", icon: Workflow, extra: true },
     ],
   },
   {
     key: "admin", label: "Admin", blurb: "Connections, brain, team and settings", icon: Settings2,
     items: [
-      { href: "/admin", label: "Overview", blurb: "Workspace settings in one place", icon: Settings2 },
+      { href: "/admin", label: "Overview", blurb: "Workspace settings in one place", icon: Gauge },
       { href: "/admin/integrations", label: "Integrations", blurb: "Every connection, its status and last sync", icon: Plug, superAdmin: true },
       { href: "/brain", label: "Account Brain", blurb: "What the client sells and to whom", icon: Brain },
       { href: "/settings", label: "Settings", blurb: "Seller pack, senders, knowledge", icon: SlidersHorizontal },
-      { href: "/team", label: "Team & Access", blurb: "People, clients, system health (Super Admin)", icon: ShieldCheck, superAdmin: true },
+      { href: "/team", label: "Team & Access", blurb: "People, clients, system health (Super Admin)", icon: UserCog, superAdmin: true },
     ],
   },
 ];
