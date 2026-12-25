@@ -809,6 +809,19 @@ a.pf-tile:hover { border-color: var(--border-2); box-shadow: var(--shadow-up); }
 .rv2-evidence .dz-claims li { counter-increment: claim; position: relative; display: grid; justify-items: start; gap: 5px; padding: 10px 12px 10px 34px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-13); color: var(--text-2); }
 .rv2-evidence .dz-claims li::before { content: counter(claim); position: absolute; left: 10px; top: 10px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--jade-soft); font-size: var(--fs-11); font-weight: 650; color: var(--jade-3); }
 .rv2-evidence .dz-claims li p { margin: 0; }
+/* Claim match (Approvals): how a claim compares with its saved quote. Icon and word, never colour alone. */
+.cm-badge { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 2px 8px; border-radius: var(--r-xs); font-size: var(--fs-12); font-weight: var(--fw-medium); line-height: 1.5; white-space: nowrap; }
+.cm-badge.matches { color: var(--jade-3); background: var(--jade-soft); }
+.cm-badge.reworded { color: var(--olive-ink); background: var(--olive-soft); }
+.cm-badge.no_source { color: var(--rose-ink); background: var(--rose-soft); }
+.cm-compare { display: grid; gap: 6px; width: 100%; }
+.cm-k { display: block; font-size: var(--fs-11-5); font-weight: var(--fw-semibold); color: var(--muted); }
+.cm-compare u { color: var(--text); text-decoration: underline 2px var(--olive-ink); text-underline-offset: 3px; }
+.cm-note, .cm-none { margin: 0; font-size: var(--fs-12); color: var(--muted); }
+.rv2-bar-a > .cm-why, .rv2-bar-a > .cm-confirm { flex: 1 0 100%; }
+.cm-why { margin: 0; font-size: var(--fs-12-5); color: var(--rose-ink); }
+.cm-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: 10px 12px; border-radius: var(--r-md); background: var(--olive-soft); }
+.cm-confirm p { flex: 1 0 100%; margin: 0; font-size: var(--fs-13); font-weight: var(--fw-medium); color: var(--olive-ink); }
 .rv2-earlier { font-size: var(--fs-13); }
 .rv2-earlier summary { cursor: pointer; font-weight: 600; }
 
@@ -828,6 +841,7 @@ a.pf-tile:hover { border-color: var(--border-2); box-shadow: var(--shadow-up); }
   .rv2-bar-a { width: 100%; }
   .rv2-bar-a > * { flex: 1; }
   .rv2-bar-a .btn { width: 100%; justify-content: center; }
+  .rv2-bar-a .cm-confirm .btn { width: auto; flex: 1; }
 }
 
 /* ══ Today: Do next plan + piles | rail ════════════════════════════════════════════════ */

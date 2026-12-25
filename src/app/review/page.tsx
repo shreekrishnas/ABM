@@ -4,15 +4,17 @@ import { WhyThisEmail } from "@/components/why-this-email";
 import type { DraftBrief } from "@/lib/outreach/brief";
 import Link from "next/link";
 import type { ReviewStatus, ReviewType } from "@prisma/client";
-import { ArrowUpRight, Check, ClipboardCheck, ExternalLink, UserCheck, UserX, X } from "lucide-react";
+import { ArrowUpRight, Check, CircleX, ClipboardCheck, ExternalLink, TriangleAlert, UserCheck, UserX } from "lucide-react";
 import { db } from "@/lib/db";
-import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
+import { ActionButton, ActionForm } from "@/components/client";
 import { ago, date } from "@/components/ui";
 import { Badge as Kb, ConfidenceTag, EmptyState, FormField } from "@/components/kit";
 import { AgeBar, Page, PageHead, PickMenu, Tile, Tiles, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { approveRejectionAction, keepCompanyAction, moreResearchAction, recheckWaitingPeopleAction, resolveIdentityAction, resolveReviewAction, reviewDraftAction } from "../actions";
 import { DecideButton, DecisionKeys, KeyNav } from "./decide";
 import { BodyEditor } from "./body-editor";
+import { ApproveDraft } from "./approve-draft";
+import { claimMatches, compareClaim, factStatusWord, type ClaimMatch, type DraftClaim } from "@/lib/outreach/claim-match";
 import { sellerFor } from "@/lib/seller";
 import { reviewLabel } from "@/lib/review-labels";
 import { DECISION_FILTER_HELP, DECISION_FILTER_LABEL, DECISION_KIND, summarizeWaiting, typesFor } from "@/lib/decisions";
@@ -107,6 +109,10 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   ].filter(Boolean) as { href: string; label: string; n: number }[];
   const oldDays = oldest ? Math.floor((Date.now() - oldest.createdAt.getTime()) / DAY) : 0;
   const isEmail = !decided && r?.type === "draft_approval" && !!draft;
+  // Each claim against its saved quote: matches word for word, reworded, or no source at all.
+  const draftClaims = (Array.isArray(draft?.claims) ? draft.claims : []) as unknown as DraftClaim[];
+  const quotesOf = (c: DraftClaim) => (c.factIds ?? []).map((id) => evById.get(id)?.quote);
+  const matched = claimMatches(draftClaims, (id) => evById.get(id)?.quote);
 
   return (
     <Page className="rv2">
@@ -236,8 +242,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                   <FormField label="Body" hint="Edits must keep the unsubscribe line and sender address."><BodyEditor name="body" initial={draft.body} limit={wordLimit(r.account?.sellerId)} /></FormField>
                   <FormField label="Note (optional): why you edited or rejected it"><input name="note" className="glass-input" placeholder="e.g. too long, wrong person, claim not strong enough" /></FormField>
                   <ActionBar>
-                    <span data-key="a"><SubmitButton name="decision" value="approve" className="btn btn-primary"><Check size={15} /> Approve <kbd>A</kbd></SubmitButton></span>
-                    <span data-key="r"><SubmitButton name="decision" value="reject" className="btn btn-secondary"><X size={15} /> Reject <kbd>R</kbd></SubmitButton></span>
+                    <ApproveDraft key={draft.id} reworded={matched.reworded} noSource={matched.noSource} />
                   </ActionBar>
                 </ActionForm>
               )}
@@ -260,19 +265,31 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
               {(draft.useCase || draft.painPoint) && <p className="dz-explain"><b>Angle:</b> {humanize(draft.useCase)}{draft.painPoint ? ` — ${draft.painPoint}` : ""}</p>}
               <section className="dz-claims">
                 <h3>Claims in this email, with sources</h3>
-                <ol>
-                  {(draft.claims as { text: string; factIds: string[] }[]).map((c, i) => {
-                    const chk = Array.isArray(draft.claimCheck) ? (draft.claimCheck as { supported: boolean; reason: string }[])[i] : undefined;
-                    return (
-                      <li key={i}>
-                        <p>“{c.text}”</p>
-                        {chk && <Kb tone={chk.supported ? "success" : "danger"}>{chk.supported ? "Checked: the source says this" : "Not supported"}</Kb>}
-                        {c.factIds.map((id) => { const e = evById.get(id); return e ? <a key={id} href={e.sourceUrl} target="_blank" rel="noreferrer" className="dz-src"><ConfidenceTag status={e.status} /> {e.sourceType} · {date(e.publishedAt)} <ExternalLink size={10} /></a> : <span key={id} className="dz-over">Missing fact</span>; })}
-                      </li>
-                    );
-                  })}
-                </ol>
-                <p className="dz-meta">Guardrail passed on attempt {draft.guardrailAttempts}{draft.claimCheck == null ? " · claim checker unavailable: read each claim against its source" : ""}.</p>
+                {draftClaims.length === 0 ? <p className="cm-none">No factual claims found</p> : (
+                  <ol>
+                    {draftClaims.map((c, i) => {
+                      const match = matched.results[i];
+                      const cmp = match === "reworded" ? compareClaim(c.text, quotesOf(c)) : null;
+                      // The AI claim checker's verdict, kept only when it disagrees: a positive label comes from the quote alone.
+                      const chk = Array.isArray(draft.claimCheck) ? (draft.claimCheck as { supported: boolean; reason: string }[])[i] : undefined;
+                      return (
+                        <li key={i}>
+                          <MatchBadge match={match} />
+                          {cmp ? (
+                            <div className="cm-compare">
+                              <p><span className="cm-k">Email</span>“{cmp.parts.map((p, j) => (p.added ? <u key={j}>{p.text}</u> : <span key={j}>{p.text}</span>))}”</p>
+                              <p><span className="cm-k">Source</span>“{cmp.quote}”</p>
+                              {cmp.onlyLeftOut && <p className="cm-note">Words from the source are left out, or the punctuation differs.</p>}
+                            </div>
+                          ) : <p>“{c.text}”</p>}
+                          {chk && !chk.supported && <Kb tone="danger">Claim checker: not supported</Kb>}
+                          {(c.factIds ?? []).map((id) => { const e = evById.get(id); return e ? <a key={id} href={e.sourceUrl} target="_blank" rel="noreferrer" className="dz-src">Fact {factStatusWord(e.status)} · {e.sourceType} · {date(e.publishedAt)} <ExternalLink size={10} /></a> : <span key={id} className="dz-over">Missing fact</span>; })}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+                {draftClaims.length > 0 && draft.claimCheck == null && <p className="dz-meta">Claim checker unavailable: read each claim against its source.</p>}
               </section>
               {earlier && (
                 <details className="wte rv2-earlier">
@@ -287,6 +304,17 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       )}
     </Page>
   );
+}
+
+const MATCH: Record<ClaimMatch, { label: string; Icon: typeof Check; title: string }> = {
+  matches: { label: "Matches source", Icon: Check, title: "The email says what the saved quote says, word for word." },
+  reworded: { label: "Reworded", Icon: TriangleAlert, title: "The email's words differ from the saved quote." },
+  no_source: { label: "No source", Icon: CircleX, title: "No saved quote backs this claim." },
+};
+/** How a claim compares with its saved quote: always an icon and a word, never colour alone. */
+function MatchBadge({ match }: { match: ClaimMatch }) {
+  const { label, Icon, title } = MATCH[match];
+  return <span className={`cm-badge ${match}`} title={title}><Icon size={12} aria-hidden /> {label}</span>;
 }
 
 /** The decision buttons: always visible at the bottom of the pane, with the keyboard keys. */

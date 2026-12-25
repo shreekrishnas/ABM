@@ -149,6 +149,23 @@ export async function reviewDraftAction(_: ActionState, fd: FormData): Promise<A
   p.data.body = norm(p.data.body);
   p.data.subject = norm(p.data.subject);
   const edited = norm(d.body) !== p.data.body || norm(d.subject) !== p.data.subject;
+  // Claim match: each claim against its saved quote. A claim with no source blocks approval; a
+  // reworded one needs the reviewer's confirm (the form sends how many they confirmed), and the
+  // decision note records it.
+  let rewordedNote: string | null = null;
+  if (p.data.decision === "approve") {
+    const { claimMatches, noSourceText, rewordedNote: noteFor, rewordedText } = await import("@/lib/outreach/claim-match");
+    const claims = (Array.isArray(d.claims) ? d.claims : []) as unknown as { text: string; factIds: string[] }[];
+    const factIds = [...new Set(claims.flatMap((c) => c.factIds ?? []))];
+    const facts = factIds.length ? await db.evidence.findMany({ where: { id: { in: factIds } }, select: { id: true, quote: true } }) : [];
+    const quoteById = new Map(facts.map((f) => [f.id, f.quote]));
+    const m = claimMatches(claims, (id) => quoteById.get(id));
+    if (m.noSource > 0) return { ok: false, message: `Can't approve: ${noSourceText(m.noSource)}.` };
+    if (m.reworded > 0) {
+      if (str(fd, "rewordedAck") !== String(m.reworded)) return { ok: false, message: `Not approved: ${rewordedText(m.reworded)}. Check it on Approvals and confirm to approve anyway.` };
+      rewordedNote = noteFor(m.reworded);
+    }
+  }
   if (p.data.decision === "approve") {
     // Freshness gate: facts can go stale or be retired while a draft waits for approval.
     const { checkDraftEvidence, markNeedsRefresh } = await import("@/lib/pipeline/freshness");
@@ -170,7 +187,7 @@ export async function reviewDraftAction(_: ActionState, fd: FormData): Promise<A
     where: { id: d.id },
     data: {
       status: p.data.decision === "approve" ? "approved" : "rejected", subject: p.data.subject, body: p.data.body, reviewedAt: new Date(),
-      reviewerNote: [edited ? "Edited by reviewer" : null, p.data.note].filter(Boolean).join(" · ") || null,
+      reviewerNote: [edited ? "Edited by reviewer" : null, rewordedNote, p.data.note].filter(Boolean).join(" · ") || null,
     },
   });
   await db.reviewItem.updateMany({ where: { draftId: d.id, status: "open" }, data: { status: "resolved", resolution: p.data.decision === "approve" ? (edited ? "approved with edits" : "approved") : "rejected", resolvedAt: new Date() } });

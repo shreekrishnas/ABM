@@ -114,6 +114,38 @@ describe("5. Approving an email", () => {
     expect(await p.locator(".wte").first().innerText()).toMatch(/Why now/);
     await p.close();
   });
+
+  it("each claim is compared with its saved quote, and a reworded one asks once more before approving", async () => {
+    // SwiftMove's sample email: its first claim is the quote word for word, its second adds words to it.
+    const list = await open("/review?type=draft_approval");
+    const href = await list.locator(".dz-item", { hasText: "SwiftMove Logistics" }).first().getAttribute("href");
+    await list.close();
+    expect(href, "SwiftMove's email is waiting").toBeTruthy();
+    const p = await open(href!);
+    const claims = p.locator(".dz-claims li");
+    await expect(claims.count()).resolves.toBe(2);
+    expect(await claims.nth(0).locator(".cm-badge").innerText()).toContain("Matches source");
+    expect(await claims.nth(1).locator(".cm-badge").innerText()).toContain("Reworded");
+    expect(await claims.nth(1).locator("u").innerText()).toContain("which is the same moment");
+    expect(await claims.nth(1).innerText()).toMatch(/Source\s*“SwiftMove Logistics plans to add 3,000 distributors/);
+    const text = await p.locator(".dz-claims").innerText();
+    expect(text).not.toMatch(/Verified|Checked: the source says this/);
+    expect(await p.locator(".rv2-evidence").innerText()).not.toMatch(/Guardrail passed/);
+
+    // Approve asks first; Esc and Back both leave the email waiting.
+    const approve = p.locator('form.dz-form [data-key="a"] button');
+    const confirm = p.locator(".cm-confirm");
+    await approve.click();
+    expect(await confirm.innerText()).toContain("1 claim is worded differently from its source. Approve anyway?");
+    expect(await p.evaluate(() => document.activeElement?.textContent)).toBe("Approve anyway");
+    await p.keyboard.press("Escape");
+    await expect(confirm.count()).resolves.toBe(0);
+    await approve.click();
+    await confirm.getByRole("button", { name: "Back" }).click();
+    await expect(confirm.count()).resolves.toBe(0);
+    expect(new URL(p.url()).searchParams.get("pick")).toBe(new URL(BASE + href).searchParams.get("pick"));
+    await p.close();
+  });
 });
 
 describe("5b. Approvals renders every kind of item", () => {
@@ -246,6 +278,11 @@ describe("9. One Approvals workspace for every decision", () => {
     await p.close();
     return ids;
   };
+  // An email with a claim worded differently from its source asks once more before it is approved.
+  const confirmIfAsked = async (p: Page) => {
+    const anyway = p.locator(".cm-confirm button", { hasText: "Approve anyway" });
+    if (await anyway.count()) await anyway.click();
+  };
 
   it("Home → Approvals: a Home item opens that exact item, and the decision is recorded", async () => {
     const before = await decidedCount();
@@ -257,6 +294,7 @@ describe("9. One Approvals workspace for every decision", () => {
     expect(pick(p)).toBe(target);
     expect(await p.locator(".dz-item.on").getAttribute("href")).toContain(`pick=${target}`);
     await p.locator(".dz-actions button").first().click(); // the item's main decision
+    await confirmIfAsked(p);
     await p.waitForTimeout(9500); // one-click decisions wait 8 s behind Undo before they run
     await p.close();
     expect(await decidedCount()).toBe(before + 1);
@@ -287,6 +325,7 @@ describe("9. One Approvals workspace for every decision", () => {
     await p.waitForURL(/\/review\?/);
     expect(pick(p)).toBe(target);
     await p.locator('form.dz-form button[name="decision"][value="approve"]').click();
+    await confirmIfAsked(p);
     await expect.poll(() => pick(p), { timeout: 15_000 }).not.toBe(target);
     await p.close();
     expect(await waitingIds("/review?type=draft_approval")).not.toContain(target);
@@ -299,6 +338,7 @@ describe("9. One Approvals workspace for every decision", () => {
     await form.locator('[name="subject"]').fill("Edited in the approvals journey");
     await form.locator('[name="note"]').fill("tightened the subject");
     await form.locator('button[name="decision"][value="approve"]').click();
+    await confirmIfAsked(p);
     await expect.poll(async () => (await waitingIds("/review?type=draft_approval")).includes(target), { timeout: 15_000 }).toBe(false);
     await p.close();
     const d = await open(`/review?status=decided&type=draft_approval&pick=${target}`);
