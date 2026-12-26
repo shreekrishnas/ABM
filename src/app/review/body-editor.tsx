@@ -1,13 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { readWords } from "@/lib/outreach/weakest-point";
 
-/** Count the words a prospect reads: the body up to the unsubscribe/footer lines. */
-export function readWords(body: string): number {
-  const cut = body.search(/\n\s*(reply\s+["“]?(unsubscribe|stop)|unsubscribe|to stop receiving|opt out)/i);
-  const text = cut >= 0 ? body.slice(0, cut) : body;
-  return text.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w)).length;
-}
+// The word count is shared with Vega's weakest-point line, so it lives with that check.
+export { readWords };
 
 /** The draft body, tall enough to read in full, with a live word count against the account's limit. */
 export function BodyEditor({ name, initial, limit, id, "aria-describedby": describedBy }: { name: string; initial: string; limit: number | null; id?: string; "aria-describedby"?: string }) {

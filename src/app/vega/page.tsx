@@ -59,8 +59,11 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
     db.agentAction.findMany({ where: { sellerId: client.id, level: { gt: 0 } }, orderBy: { createdAt: "desc" }, take: 15, select: { id: true, tool: true, level: true, status: true, reason: true, reversible: true, undo: true, error: true, costUsd: true, createdAt: true, accountId: true } }),
     db.agentAction.aggregate({ where: { sellerId: client.id, level: { gt: 0 }, createdAt: { gte: dayStart } }, _sum: { costUsd: true } }),
   ]);
-  const { recommendedApprovals, agreement } = await import("@/lib/agent/approvals");
-  const [recs, agreed] = await Promise.all([withScope(scope, () => recommendedApprovals(15)).catch(() => []), agreement(client.id).catch(() => ({ decisions: 0, agreedShare: null }))]);
+  const { recommendedApprovals } = await import("@/lib/agent/approvals");
+  const { weakPoints } = await import("@/lib/outreach/weak-points");
+  const recs = await withScope(scope, () => recommendedApprovals(15)).catch(() => []);
+  // Each email's weakest point; undefined (no line) if the checks can't run, never "no weak points".
+  const weak = await withScope(scope, () => weakPoints(recs.map((r) => r.draftId))).catch(() => null);
   const budget = (await db.client.findUnique({ where: { id: client.id }, select: { monthlyBudgetUsd: true } }))?.monthlyBudgetUsd ?? null;
   const history = sp.conv ? await loadVegaConversation(client.id, sp.conv) : null;
   const href = (q: Record<string, string | undefined>) => `/vega?${new URLSearchParams(Object.entries({ c: client.id, ...q }).filter(([, v]) => v) as [string, string][])}`;
@@ -105,7 +108,7 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
             {TABS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} href={href({ a: sp.a, conv: sp.conv, t: k })} className={tab === k ? "on" : undefined} aria-current={tab === k ? "page" : undefined}>{l}{k === "approvals" && recs.length ? <span className="tnum">{recs.length}</span> : null}</Link>)}
           </nav>
           {tab === "approvals" && (
-  <RecommendedApprovals clientId={client.id} items={recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, strength: r.strength, recommendation: r.recommendation, reasons: r.reasons, waitingDays: r.waitingDays }))} agreement={agreed} />
+  <RecommendedApprovals clientId={client.id} items={recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, weak: weak?.get(r.draftId)?.point, waitingDays: r.waitingDays }))} />
           )}
           {tab === "company" && (
           <div className="jv-card">

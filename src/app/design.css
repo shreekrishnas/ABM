@@ -1848,12 +1848,11 @@ a.jv-stat:hover { border-color: var(--border-2); }
 .jv-rec-gap { width: 14px; }
 .jv-rec-top { font-size: var(--fs-13); display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
 .jv-rec-subj { font-size: var(--fs-13); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jv-rec-why { font-size: var(--fs-12); color: var(--muted); }
+/* The weakest-point line: the issue in olive ink; muted when no check found anything. */
+.jv-rec-weak { font-size: var(--fs-12); color: var(--text-2); }
+.jv-rec-weak em { font-style: normal; color: var(--olive-ink); }
+.jv-rec-weak.none { color: var(--muted); }
 .jv-rec-open { font-size: var(--fs-12); color: var(--accent); }
-.jv-str { margin-left: auto; padding: 0 8px; border-radius: var(--r-full); font-size: var(--fs-12); }
-.jv-str.strong { background: var(--success-bg); color: var(--success); }
-.jv-str.fair { background: var(--warning-bg); color: var(--warning); }
-.jv-str.weak { background: var(--danger-bg); color: var(--danger); }
 .jv-rec-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .jo-rec { max-height: calc(var(--vh100) * 0.38); overflow-y: auto; }
 .jv-always { margin: 2px 0 0; font-size: var(--fs-12); color: var(--text-2); padding: 6px 8px; border-radius: var(--r-sm); background: var(--subtle); }

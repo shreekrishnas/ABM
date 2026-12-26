@@ -11,7 +11,7 @@ export default defineConfig({
       "tests/unit.test.ts", "tests/live.test.ts", "tests/brain-editor.test.ts", "tests/opportunities.test.ts", "tests/http-retry.test.ts",
       "tests/precision.test.ts", "tests/jobs-feed.test.ts", "tests/api-auth.test.ts", "tests/auth.test.ts", "tests/why-now-text.test.ts",
       "tests/logo.test.ts", "tests/word-count.test.ts", "tests/apollo-visit-dates.test.ts", "tests/draft-focus.test.ts", "tests/apollo-emails.test.ts", "tests/apollo-actions.test.ts",
-      "tests/claim-match.test.ts",
+      "tests/claim-match.test.ts", "tests/weakest-point.test.ts", "tests/vega-rec-list.test.tsx",
     ],
     setupFiles: ["tests/setup.ts"],
     testTimeout: 30000,

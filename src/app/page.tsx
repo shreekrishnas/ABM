@@ -223,10 +223,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
           db.agentAction.count({ where: { sellerId: cid, level: { gt: 0 }, status: "done", createdAt: { gte: dayStart } } }),
           db.agentAction.findMany({ where: { sellerId: cid, level: { gt: 0 } }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, reason: true, status: true, createdAt: true } }),
         ]);
-        const { recommendedApprovals, agreement } = await import("@/lib/agent/approvals");
-        const [recs, agreed] = await Promise.all([recommendedApprovals(10).catch(() => []), agreement(cid).catch(() => ({ decisions: 0, agreedShare: null }))]);
+        const { recommendedApprovals } = await import("@/lib/agent/approvals");
+        const { weakPoints } = await import("@/lib/outreach/weak-points");
+        // Every email waiting, not just the 10 the panel lists.
+        const [recs, emails] = await Promise.all([recommendedApprovals(10).catch(() => []), db.draft.count({ where: { status: "pending_review" } }).catch(() => 0)]);
+        const weak = await weakPoints(recs.map((r) => r.draftId)).catch(() => null);
         const name = (await db.client.findUnique({ where: { id: cid }, select: { name: true } }).catch(() => null))?.name ?? p.name;
-        return { cid, name, on: Boolean(setting?.enabled && !setting.paused), doneToday, agreed, recs: recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, strength: r.strength, recommendation: r.recommendation, reasons: r.reasons, waitingDays: r.waitingDays })), actions: recentActs.map((a) => ({ id: a.id, reason: a.reason, status: a.status, at: a.createdAt.toISOString() })) };
+        return { cid, name, on: Boolean(setting?.enabled && !setting.paused), doneToday, emails, recs: recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, weak: weak?.get(r.draftId)?.point, waitingDays: r.waitingDays })), actions: recentActs.map((a) => ({ id: a.id, reason: a.reason, status: a.status, at: a.createdAt.toISOString() })) };
       })().catch(() => null)
     : null;
 
@@ -262,7 +265,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
             <p><span>{dateLine}. {waiting ? <><b>{waiting} thing{waiting === 1 ? " is" : "s are"}</b> waiting for you.</> : "Nothing is waiting for you."}</span><span className="hm3-live"><i aria-hidden />Live · checked {ago(cc.freshAt)}</span></p>
           </div>
           <div className="hm3-hd-r">
-            {vega && <VegaOrb clientId={vega.cid} clientName={vega.name} doneToday={vega.doneToday} waiting={waiting} actions={vega.actions} on={vega.on} recs={vega.recs} agreement={vega.agreed} />}
+            {vega && <VegaOrb clientId={vega.cid} clientName={vega.name} doneToday={vega.doneToday} waiting={waiting} actions={vega.actions} on={vega.on} recs={vega.recs} emails={vega.emails} />}
             <ExportView rows={exportRows} />
           </div>
         </section>

@@ -81,10 +81,15 @@ export async function dismissProposal(id: string, sellerId: string): Promise<boo
 /** What actually happened, in words: queued work is never described as finished. */
 export function outcomeText(tool: string, status: string, result: unknown): string {
   if (status === "refused" || status === "failed") return typeof result === "string" ? result : "It didn't go through.";
-  const r = (result ?? {}) as { queued?: boolean; note?: string; approved?: number; of?: number; results?: { who: string; ok: boolean; message: string }[]; before?: number | null; after?: number | null; taskId?: string };
+  const r = (result ?? {}) as { queued?: boolean; note?: string; approved?: number; of?: number; skipped?: number; results?: { who: string; ok: boolean; message: string }[]; before?: number | null; after?: number | null; taskId?: string };
   if (tool === "approve_drafts") {
     const failed = (r.results ?? []).filter((x) => !x.ok);
-    return `Approved ${r.approved ?? 0} of ${r.of ?? 0}; they go out with the next send.${failed.length ? ` Not approved: ${failed.map((f) => `${f.who}: ${f.message}`).join("; ")}` : ""}`;
+    const approved = r.approved ?? 0;
+    return [
+      `Approved ${approved} of ${r.of ?? 0}${approved ? "; they go out with the next send." : "."}`,
+      r.skipped ? `${r.skipped} skipped: needs a look.` : "",
+      failed.length ? `Not approved: ${failed.map((f) => `${f.who}: ${f.message}`).join("; ")}` : "",
+    ].filter(Boolean).join(" ");
   }
   if (tool === "rescore") return `Re-scored: priority ${r.before ?? "—"} → ${r.after ?? "—"}.`;
   if (tool === "follow_up_task") return "Task created for the owner.";

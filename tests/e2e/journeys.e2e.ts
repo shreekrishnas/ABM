@@ -261,6 +261,33 @@ describe("8. Vega", () => {
     expect(await p.locator(".jv-ctx").count()).toBe(1);
     await p.close();
   });
+
+  it("lists the emails to review with each one's weakest point and no verdicts, on /vega and in Home's Vega panel", async () => {
+    const p = await open("/vega");
+    const card = p.locator(".jv-rec");
+    expect(await card.locator("h2").innerText()).toBe("Emails to review, best first");
+    const row = (company: string) => card.locator("li", { hasText: company }).first().locator(".jv-rec-weak");
+    // SwiftMove's sample email adds words to its source quote; Summit Cables' matches its quote.
+    expect(await row("SwiftMove Logistics").innerText()).toBe("Weakest point: 1 claim reworded from its source");
+    expect(await row("Summit Cables").innerText()).toBe("No weak points found by the checks");
+    expect(await row("Summit Cables").getAttribute("class")).toContain("none");
+    const text = await p.locator("body").innerText();
+    for (const verdict of [/Strong · approve/, /Passed all \d+ quality checks/, /Right first time/, /Opens with a sourced fact/, /you agreed with Vega/]) expect(text).not.toMatch(verdict);
+    await p.close();
+
+    const home = await open("/");
+    const tip = (await home.locator("#jo-tip").textContent()) ?? "";
+    expect(tip).toMatch(/\d+ emails? to review/);
+    expect(tip).not.toMatch(/strong/i);
+    await home.locator("button.jo").click();
+    await home.waitForSelector(".jo-panel .jv-rec");
+    const panel = await home.locator(".jo-panel .jv-rec").innerText();
+    expect(panel).toContain("Emails to review, best first");
+    expect(panel).toContain("Weakest point: 1 claim reworded from its source");
+    expect(panel).not.toMatch(/Strong · approve|quality checks/);
+    await home.keyboard.press("Escape");
+    await home.close();
+  }, 60_000);
 });
 
 // Runs last: these journeys make real decisions on the seeded items.

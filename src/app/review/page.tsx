@@ -15,19 +15,9 @@ import { DecideButton, DecisionKeys, KeyNav } from "./decide";
 import { BodyEditor } from "./body-editor";
 import { ApproveDraft } from "./approve-draft";
 import { claimMatches, compareClaim, factStatusWord, type ClaimMatch, type DraftClaim } from "@/lib/outreach/claim-match";
-import { sellerFor } from "@/lib/seller";
+import { wordLimit } from "@/lib/outreach/weak-points";
 import { reviewLabel } from "@/lib/review-labels";
 import { DECISION_FILTER_HELP, DECISION_FILTER_LABEL, DECISION_KIND, summarizeWaiting, typesFor } from "@/lib/decisions";
-
-/** The word limit from the account's tone rules ("under 120 words"), if it sets one. */
-function wordLimit(sellerId: string | null | undefined): number | null {
-  try {
-    const rule = sellerFor(sellerId).tone.join(" ").match(/(?:under|max(?:imum)?|at most|no more than|fewer than)\s+(\d{2,3})\s+words/i);
-    return rule ? Number(rule[1]) : null;
-  } catch {
-    return null;
-  }
-}
 
 export const metadata = { title: "Approvals" };
 
