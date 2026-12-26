@@ -37,7 +37,8 @@ const menu = (at: string, viewer: NavViewer | undefined, extras = true) => {
 };
 const groupOf = (html: string, heading: string) => {
   const groups = html.split(/class="ab-grp/).slice(1);
-  const g = groups.find((x) => new RegExp(`class="ab-h"[^>]*>${heading}<`).test(x)) ?? "";
+  // A module's heading is a fold-away button with its label in a span (the Clients heading is plain).
+  const g = groups.find((x) => new RegExp(`class="ab-h"[^>]*>(?:<span>)?${heading}<`).test(x)) ?? "";
   return g;
 };
 const tabsOn = (at: string, viewer: NavViewer | undefined, extras = true) =>
