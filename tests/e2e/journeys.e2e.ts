@@ -849,3 +849,86 @@ describe("14. Motion", () => {
     await p.close();
   });
 });
+
+describe("15. Page entrances leave nothing behind", () => {
+  // The page and each of its sections animate in. A filled animation would keep each section in
+  // its own layer afterwards: menus opened under the next section, and fixed bars were placed
+  // against their section instead of the screen. For each visible item of an open menu: is it
+  // what a click at its middle would hit?
+  const covered = (menu: Page): Promise<string[]> => menu.evaluate((m: HTMLElement) =>
+    [...m.querySelectorAll<HTMLElement>("a, button")].filter((el) => el.getBoundingClientRect().height > 0).flatMap((el) => {
+      const b = el.getBoundingClientRect();
+      return m.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) ? [] : [el.textContent!.trim()];
+    }));
+  const settle = (p: Page) => p.waitForTimeout(700); // the entrance (420 ms, staggered) has played
+  const openMenu = async (p: Page, details: Page): Promise<Page> => {
+    const summary = details.locator(":scope > summary");
+    await summary.evaluate((el: HTMLElement) => el.scrollIntoView({ block: "center" }));
+    await summary.click();
+    await p.waitForTimeout(250); // the menu's grow-in
+    const menu = details.locator(':scope > [role="menu"]');
+    expect(await menu.locator("a, button").count(), "the menu opened").toBeGreaterThan(0);
+    return menu;
+  };
+
+  it("once played, the page and its sections hold no animation", async () => {
+    const p = await open("/work/today");
+    await settle(p);
+    const held = await p.evaluate(() => [...document.querySelectorAll(".page-enter, .page-enter > *")].flatMap((el) => el.getAnimations().map((a) => `${el.className}: ${(a as CSSAnimation).animationName}`)));
+    expect(held).toEqual([]);
+    await p.close();
+  });
+
+  it.each<[string, string, (p: Page) => Page]>([
+    ["Today: the ⋯ menu, over the first card", "/work/today", (p) => p.locator("header.pf-head details.pf-more")],
+    ["Companies: the ⋯ menu, over the sticky toolbar", "/accounts", (p) => p.locator("header.pf-head details.pf-more")],
+    ["Approvals: the Type filter, over the evidence", "/review", (p) => p.locator("details.pf-pick", { has: p.locator("summary", { hasText: /^Type:/ }) })],
+    ["People: the last row's menu, over the pager", "/people?view=list", (p) => p.locator("details.pf-more", { has: p.locator('summary[aria-label^="Actions for"]') }).last()],
+  ])("menus open on top. %s", async (_name, path, find) => {
+    const p = await open(path);
+    await settle(p);
+    const menu = await openMenu(p, find(p));
+    expect(await covered(menu), `${path}: menu items hidden under another part of the page`).toEqual([]);
+    await p.close();
+  });
+
+  it("ticking a company brings the bulk-action bar up at the bottom of the screen", async () => {
+    const p = await open("/accounts");
+    await settle(p);
+    await p.locator('input[name="ids"]').first().check();
+    const bar = p.locator(".pf-bulk.on");
+    await bar.waitFor();
+    await p.waitForTimeout(300); // it slides up
+    const at = await bar.evaluate((el: HTMLElement) => { const b = el.getBoundingClientRect(); return { gap: innerHeight - b.bottom, off: b.left + b.width / 2 - innerWidth / 2 }; });
+    expect(Math.abs(at.gap - 24), "24 px above the bottom of the screen, not of the list").toBeLessThan(2);
+    expect(Math.abs(at.off), "centred on the screen").toBeLessThan(2);
+    const menu = await openMenu(p, bar.locator("details.pf-more"));
+    expect(await covered(menu)).toEqual([]);
+    await p.close();
+  });
+
+  it("a sticky toolbar stays above the list scrolling under it", async () => {
+    const p = await open("/people?view=list");
+    await settle(p);
+    // The shell's top bar also sticks at the top and sits over the stuck toolbar; take it out of
+    // the way so the toolbar is compared with the list alone.
+    await p.addStyleTag({ content: "header.nav { visibility: hidden !important; }" });
+    await p.locator('summary[aria-label^="Actions for"]').nth(12).evaluate((el: HTMLElement) => el.scrollIntoView({ block: "start" }));
+    await p.waitForTimeout(100);
+    const r = await p.locator(".pf-bar.sticky").evaluate((bar: HTMLElement) => {
+      const b = bar.getBoundingClientRect(), list = document.querySelector(".pf-table")!.getBoundingClientRect();
+      return { under: list.top < b.top, onTop: [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].every((f) => bar.contains(document.elementFromPoint(b.left + b.width * f, b.top + b.height / 2))) };
+    });
+    expect(r.under, "the list has scrolled under the toolbar").toBe(true);
+    expect(r.onTop, "the toolbar covers the list, not the other way round").toBe(true);
+    await p.close();
+  });
+
+  it("with reduced motion nothing animates in, and menus open on top", async () => {
+    const p = await open("/work/today");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    const menu = await openMenu(p, p.locator("header.pf-head details.pf-more"));
+    expect(await covered(menu)).toEqual([]);
+    await p.close();
+  });
+});

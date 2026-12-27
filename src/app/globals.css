@@ -82,7 +82,10 @@ a { color: inherit; text-decoration: none; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
-.page-enter { animation: slideUp 260ms ease-out both; }
+/* Page entrances fill backwards only: a filled transform or opacity animation keeps the element in
+   its own layer after it has played, which put open menus under the next section and pinned fixed
+   bars (the bulk-action bar) to the page instead of the screen. */
+.page-enter { animation: slideUp 260ms ease-out backwards; }
 .animate-scale-in { animation: scaleIn 200ms ease-out both; }
 .spin { animation: spin 0.9s linear infinite; }
 .stagger > * { animation: slideUp 260ms ease-out both; }
@@ -718,7 +721,8 @@ p, .co-why { text-wrap: pretty; }
 
 /* Entrances: settle in, staggered */
 @media (prefers-reduced-motion: no-preference) {
-  .page-enter > * { animation: polishIn 420ms cubic-bezier(.2,.7,.2,1) both; }
+  /* backwards: hidden through its delay, then gone once played (see .page-enter above) */
+  .page-enter > * { animation: polishIn 420ms cubic-bezier(.2,.7,.2,1) backwards; }
   .page-enter > :nth-child(2) { animation-delay: 40ms; } .page-enter > :nth-child(3) { animation-delay: 80ms; } .page-enter > :nth-child(4) { animation-delay: 120ms; }
 }
 @keyframes polishIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
