@@ -72,9 +72,8 @@ div.ab-h { cursor: default; }
 .ab-fold:hover { color: var(--text); border-color: var(--border-2); }
 
 /* popovers (client picker, account menu) */
-.ab-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 70; min-width: 240px; padding: 6px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-pop); color: var(--text); animation: ab-in .14s ease-out; }
-.ab-pop.up { top: auto; bottom: calc(100% + 8px); }
-@keyframes ab-in { from { opacity: 0; transform: translateY(4px); } }
+.ab-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 70; min-width: 240px; padding: 6px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-pop); color: var(--text); animation: menu-in var(--dur-fast) var(--ease-spatial); transform-origin: top left; }
+.ab-pop.up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom left; }
 .ab-pop-h { padding: 8px 10px 4px; font-size: var(--fs-11-5); font-weight: 560; color: var(--muted); }
 .ab-pop-who { display: flex; align-items: center; gap: 11px; padding: 10px 10px 8px; }
 .ab-pop-id { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }

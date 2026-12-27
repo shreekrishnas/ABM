@@ -8,7 +8,7 @@ import { ArrowUpRight, Check, CircleX, ClipboardCheck, ExternalLink, TriangleAle
 import { db } from "@/lib/db";
 import { ActionButton, ActionForm } from "@/components/client";
 import { ago, date } from "@/components/ui";
-import { Badge as Kb, ConfidenceTag, EmptyState, FormField } from "@/components/kit";
+import { Badge as Kb, Collapse, ConfidenceTag, EmptyState, FormField } from "@/components/kit";
 import { AgeBar, Page, PageHead, PickMenu, Tile, Tiles, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { approveRejectionAction, keepCompanyAction, moreResearchAction, recheckWaitingPeopleAction, resolveIdentityAction, resolveReviewAction, reviewDraftAction } from "../actions";
 import { DecideButton, DecisionKeys, KeyNav } from "./decide";
@@ -155,6 +155,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
               <span className="tnum">{idx + 1} of {items.length}{items.length === 50 ? "+" : ""}</span>
               {!decided && <AgeBar today={aToday} few={aFew} old={aOld} />}
             </div>
+            {/* A decided item closes up when it leaves; another filter or view swaps the list at once. */}
+            <Collapse group={[sp.type ?? "", kind ?? "", decided ? "decided" : ""].join("|")}>
             {items.map((it) => {
               const old = !decided && Date.now() - it.createdAt.getTime() > 3 * DAY;
               return (
@@ -166,6 +168,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                 </Link>
               );
             })}
+            </Collapse>
             {elsewhere.length > 0 && <Elsewhere items={elsewhere} />}
           </nav>
 

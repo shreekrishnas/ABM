@@ -714,3 +714,138 @@ describe("13. Website visitors", () => {
     await p.close();
   });
 });
+
+describe("14. Motion", () => {
+  type Fold = { t: number; h: number; inert: boolean };
+  // Record, frame by frame, the height of any row that is closing up (Collapse marks it data-leaving).
+  const watchFolds = (p: Page) => p.evaluate(() => {
+    const w = window as unknown as { __folds: Fold[] };
+    w.__folds = [];
+    const tick = () => {
+      const el = document.querySelector<HTMLElement>("[data-leaving]");
+      if (el) w.__folds.push({ t: performance.now(), h: el.getBoundingClientRect().height, inert: el.inert });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const folds = (p: Page): Promise<Fold[]> => p.evaluate(() => (window as unknown as { __folds: Fold[] }).__folds);
+  const expectFold = (f: Fold[]) => {
+    expect(f.length, "the row closed up over several frames").toBeGreaterThan(3);
+    expect(f.every((x) => x.inert), "a row on its way out can't be clicked").toBe(true);
+    expect(f[0].h).toBeGreaterThan(20);
+    expect(f.at(-1)!.h).toBeLessThan(4);
+    f.slice(1).forEach((x, i) => expect(x.h, "it only ever gets smaller").toBeLessThanOrEqual(f[i].h + 0.5));
+    const ms = f.at(-1)!.t - f[0].t;
+    expect(ms, "short: about 200 ms").toBeGreaterThan(100);
+    expect(ms).toBeLessThan(500);
+  };
+  // How far the highlight is from covering the item exactly: the largest gap at any edge, in pixels.
+  const gap = async (bar: Page, item: Page) => {
+    const m = await bar.locator(":scope > .glide").boundingBox(), i = await item.boundingBox();
+    return Math.max(Math.abs(m.x - i.x), Math.abs(m.y - i.y), Math.abs(m.width - i.width), Math.abs(m.height - i.height));
+  };
+
+  it("a tab's highlight moves to the clicked tab at once, and stays with it once the page has changed", async () => {
+    const p = await open("/work/today?q=decisions");
+    // Hold the page's answer back, so the moment before the page changes can be seen.
+    await p.route("**/*", async (route: any) => {
+      if (route.request().headers()["rsc"]) await new Promise((r) => setTimeout(r, 1200));
+      await route.continue();
+    });
+    const bar = p.locator(".td3-tabs");
+    await expect.poll(() => bar.getAttribute("data-glide")).toBe("on");
+    expect(await gap(bar, bar.locator(".tab.active"))).toBeLessThan(0.5);
+    const currentColour = await bar.locator(".tab.active").evaluate((e: HTMLElement) => getComputedStyle(e).color);
+    const tasks = bar.locator('a[href*="q=tasks"]');
+    await tasks.click();
+    await p.waitForTimeout(300); // past the label's colour fade, well before the page answers
+    expect(p.url(), "the page has not changed yet").toContain("q=decisions");
+    expect(await bar.getAttribute("data-glide")).toBe("pick");
+    expect(await gap(bar, tasks), "the highlight is already under the clicked tab").toBeLessThan(0.5);
+    expect(await tasks.evaluate((e: HTMLElement) => getComputedStyle(e).color), "which reads as the current one").toBe(currentColour);
+    await p.waitForURL(/q=tasks/);
+    await expect.poll(() => bar.getAttribute("data-glide")).toBe("on");
+    expect(await bar.locator(".tab.active").getAttribute("href")).toContain("q=tasks");
+    expect(await gap(bar, bar.locator(".tab.active"))).toBeLessThan(0.5);
+    await p.close();
+  });
+
+  it("every kind of bar shows one highlight, on its current item", async () => {
+    for (const [path, barSel, current] of [
+      ["/", ".hm3-seg", 'a[aria-current="true"]'],
+      ["/crm/tasks", ".k-seg", "a.on"],
+      ["/review", ".pf-views", "a.on"],
+      ["/me", ".k-seg", 'button[aria-pressed="true"]'],
+    ] as const) {
+      const p = await open(path);
+      const bar = p.locator(barSel).first();
+      await expect.poll(() => bar.getAttribute("data-glide"), { message: path }).toBe("on");
+      const item = bar.locator(`:scope > ${current}`);
+      expect(await gap(bar, item), `${path}: the highlight covers the current item`).toBeLessThan(0.5);
+      // The item's own highlight is off, so there is only ever one.
+      const own = await item.evaluate((e: HTMLElement) => ({ bg: getComputedStyle(e).backgroundColor, after: getComputedStyle(e, "::after").content }));
+      expect(own.bg, path).toBe("rgba(0, 0, 0, 0)");
+      expect(own.after, path).toBe("none");
+      await p.close();
+    }
+  });
+
+  it("a task marked done closes up in place, then leaves", async () => {
+    const p = await open("/crm/tasks");
+    const row = p.locator("li.tk-row").first();
+    const id = await row.locator('input[name="ids"]').getAttribute("value");
+    await watchFolds(p);
+    await row.getByRole("button", { name: "Mark done" }).click();
+    await p.locator(`input[name="ids"][value="${id}"]`).waitFor({ state: "detached", timeout: 15_000 });
+    expectFold(await folds(p));
+    expect(await p.locator("[data-leaving]").count()).toBe(0);
+    await p.close();
+  });
+
+  it("a decision closes up in Approvals once it is sent, and the queue moves up into its place", async () => {
+    const p = await open("/review?type=proposed_rejection");
+    const target = new URL(BASE + (await p.locator(".dz-item.on").getAttribute("href"))).searchParams.get("pick");
+    await watchFolds(p);
+    await p.locator(".dz-actions button").first().click();
+    // It waits behind Undo for 8 seconds, then is sent and closes up.
+    await p.waitForFunction((t: string) => !document.querySelector(`.dz-item[href*="pick=${t}"]`), target, { timeout: 20_000 });
+    expectFold(await folds(p));
+    await p.close();
+  }, 60_000);
+
+  it("menus grow out of the button that opened them, from the corner they hang from", async () => {
+    const p = await open("/people?view=list");
+    // A row's ⋯ menu hangs from the right edge of its button: it grows from its top right corner.
+    const more = p.locator(".pp-rowact .pf-more").first();
+    await more.locator("summary").click();
+    const row = await more.locator(".pf-menu").evaluate((el: HTMLElement) => {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), b = el.parentElement!.querySelector("summary")!.getBoundingClientRect();
+      return { name: cs.animationName, origin: cs.transformOrigin, w: cs.width, right: r.right, top: r.top, btnRight: b.right, btnBottom: b.bottom };
+    });
+    expect(row.name).toBe("menu-in");
+    expect(row.origin).toBe(`${row.w} 0px`);
+    expect(Math.abs(row.right - row.btnRight)).toBeLessThan(2);
+    expect(row.top).toBeGreaterThanOrEqual(row.btnBottom);
+    await more.locator("summary").click();
+    // The account menu opens upward from the bottom of the sidebar: it grows from its bottom left corner.
+    await p.getByRole("button", { name: /^Account:/ }).click();
+    const acc = await p.locator(".ab-pop.up").evaluate((el: HTMLElement) => { const cs = getComputedStyle(el); return { name: cs.animationName, origin: cs.transformOrigin, h: cs.height }; });
+    expect(acc.name).toBe("menu-in");
+    expect(acc.origin).toBe(`0px ${acc.h}`);
+    await p.close();
+  });
+
+  it("with reduced motion, a finished task just goes and menus just appear", async () => {
+    const p = await open("/crm/tasks");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    const row = p.locator("li.tk-row").first();
+    const id = await row.locator('input[name="ids"]').getAttribute("value");
+    await watchFolds(p);
+    await row.getByRole("button", { name: "Mark done" }).click();
+    await p.locator(`input[name="ids"][value="${id}"]`).waitFor({ state: "detached", timeout: 15_000 });
+    expect(await folds(p), "no frame of a row closing up").toEqual([]);
+    await p.getByRole("button", { name: /^Account:/ }).click();
+    expect(await p.locator(".ab-pop.up").evaluate((el: HTMLElement) => getComputedStyle(el).animationName)).toBe("none");
+    await p.close();
+  });
+});

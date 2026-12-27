@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ChevronDown, MoreHorizontal } from "lucide-react";
 import { Spark } from "@/components/home/hm3";
 import { cx } from "@/components/ui";
+import { Glide } from "@/components/kit/glide";
 
 /** The page wrapper: consistent spacing between header, summary, toolbar and content. */
 export function Page({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
@@ -88,6 +89,7 @@ export function ViewTabs({ items, label = "Views" }: { items: ViewItem[]; label?
           {v.label}{v.n != null && <span className="tnum">{v.n.toLocaleString()}</span>}
         </Link>
       ))}
+      <Glide />
     </nav>
   );
 }
@@ -120,6 +122,7 @@ export function Seg({ items, label }: { items: { key: string; label: ReactNode; 
   return (
     <nav className="k-seg" aria-label={label}>
       {items.map((i) => <Link key={i.key} href={i.href} scroll={false} className={i.on ? "on" : undefined} aria-current={i.on ? "page" : undefined}>{i.label}</Link>)}
+      <Glide />
     </nav>
   );
 }

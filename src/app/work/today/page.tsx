@@ -8,7 +8,7 @@ import { STAGE_INFO } from "@/lib/journey/stages";
 import { ActionButton } from "@/components/client";
 import { Avatar } from "@/components/ui";
 import { FamilyChip, type IntentLevel } from "@/components/v2";
-import { Badge, EmptyState } from "@/components/kit";
+import { Badge, Collapse, EmptyState, Glide } from "@/components/kit";
 import { Page, PageHead, Seg } from "@/components/layout/frame";
 import { DECISION_FILTER_HELP, openDecisions, waitingNote } from "@/lib/decisions";
 import { atLeast } from "@/lib/roles";
@@ -158,6 +158,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                   {t.label}<span className={`td3-n tnum${t.n ? " on" : ""}`}>{t.n}</span>
                 </Link>
               ))}
+              <Glide />
             </nav>
             {!pile ? <p className="td4-pick">Pick a pile to work through one kind at a time.</p> : (
               <div className="td3-panel">
@@ -187,6 +188,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                 )))}
                 {pile === "tasks" && (tasks.length === 0 ? <EmptyState title="No tasks due" text="Add one from any company, person or signal." /> : (
                   <ul className="td2-tasks">
+                    {/* A task marked done closes up instead of vanishing. */}
+                    <Collapse group="tasks">
                     {tasks.map((t) => (
                       <li key={t.id}>
                         <ActionButton action={setTaskStatusAction.bind(null, t.id, "done")} className="btn btn-ghost btn-icon btn-sm" title="Mark done"><Check size={16} /></ActionButton>
@@ -197,6 +200,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                         {t.account && <Link href={`/accounts/${t.account.id}`} className="td2-link">Open</Link>}
                       </li>
                     ))}
+                    </Collapse>
                   </ul>
                 ))}
                 {pile === "hot" && (hot.length === 0 ? <EmptyState title="No company is hot yet" text="Hot needs at least two independent signals agreeing." /> : hot.map((a) => (

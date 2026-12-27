@@ -9,6 +9,7 @@ import { GetStarted } from "@/components/home/get-started";
 import { ensureSellerPacks } from "@/lib/seller";
 import { activeSeller } from "@/lib/scope";
 import { ago } from "@/components/ui";
+import { Glide } from "@/components/kit/glide";
 import { commandCenter, companyFlow } from "@/lib/command-center";
 import { ExportView } from "@/components/home/workspace";
 import { VegaOrb } from "@/components/home/vega-orb";
@@ -352,8 +353,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
             <div className="hm3-ch">
               <div><h3 id="hm3-rec">Recently updated companies</h3><p>What last happened to each one, and where it stands. Click a row to preview it.</p></div>
               <div className="hm3-ch-r">
-                <div className="hm3-seg" role="group" aria-label="Period">{[["today", "Today"], ["week", "7 days"], ["all", "All time"]].map(([k, l]) => <Link key={k} href={rangeHref(k)} scroll={false} aria-current={range === k ? "true" : undefined}>{l}</Link>)}</div>
-                <div className="hm3-seg" role="group" aria-label="Show"><Link href={evHref()} scroll={false} aria-current={ev !== "stopped" ? "true" : undefined}>All</Link><Link href={evHref("stopped")} scroll={false} aria-current={ev === "stopped" ? "true" : undefined}>Stopped</Link></div>
+                <div className="hm3-seg" role="group" aria-label="Period">{[["today", "Today"], ["week", "7 days"], ["all", "All time"]].map(([k, l]) => <Link key={k} href={rangeHref(k)} scroll={false} aria-current={range === k ? "true" : undefined}>{l}</Link>)}<Glide /></div>
+                <div className="hm3-seg" role="group" aria-label="Show"><Link href={evHref()} scroll={false} aria-current={ev !== "stopped" ? "true" : undefined}>All</Link><Link href={evHref("stopped")} scroll={false} aria-current={ev === "stopped" ? "true" : undefined}>Stopped</Link><Glide /></div>
               </div>
             </div>
             <div className="hm3-tw">

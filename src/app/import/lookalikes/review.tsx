@@ -7,6 +7,7 @@ import { ActionForm, SubmitButton } from "@/components/client";
 import { DIMENSION_LABEL, FIT_WEIGHTS, lookalikeCriteria, type LookalikeEvidence, type LookalikeResearch } from "@/lib/discover/lookalike";
 import { approveSuggestionsAction, rejectLookalikeAction, researchMoreAction } from "@/app/discover/actions";
 import { RefreshWhileResearching } from "./refresh";
+import { Glide } from "@/components/kit/glide";
 
 const READINESS: Record<string, { label: string; tone: string; text: string }> = {
   ready: { label: "Ready", tone: "hot", text: "Recent, verified buying event tied to the offering" },
@@ -56,6 +57,7 @@ export async function LookalikeReview({ seed, view = "review", origin = "lookali
             {v.label} <span className="tnum">{by[v.key].length}</span>
           </Link>
         ))}
+        <Glide />
       </nav>
       <p className="lk-rule">
         Contacts are looked up in Apollo only after you approve a company. Recommended from a fit of {crit.minFit}

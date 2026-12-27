@@ -10,6 +10,7 @@ import { allowedDomains } from "@/lib/auth";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
 import { Card, ago } from "@/components/ui";
 import { Page, PageHead } from "@/components/layout/frame";
+import { Glide } from "@/components/kit/glide";
 import { AccountLogo } from "@/components/account-logo";
 import { SERVICE_MODE_LABEL } from "@/lib/adapters";
 import { spendByAccount, systemHealth } from "@/lib/admin/health";
@@ -84,6 +85,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             {t.key === "system" && problems > 0 && <span className="tm-alert" aria-label={`${problems} problem${problems === 1 ? "" : "s"}`}>{problems}</span>}
           </Link>
         ))}
+        <Glide />
       </nav>
       {tab === "overview" && health && <OverviewTab health={health} />}
       {tab === "people" && <PeopleTab me={me} clients={clients} filter={(sp as { pf?: string }).pf} />}
@@ -611,6 +613,7 @@ async function SecurityTab({ me, result }: { me: string; result?: string }) {
           <Link href="/team?tab=security" className={result ? undefined : "on"}>All</Link>
           <Link href="/team?tab=security&result=ok" className={result === "ok" ? "on" : undefined}>Successful</Link>
           <Link href="/team?tab=security&result=failed" className={result === "failed" ? "on" : undefined}>Failed</Link>
+          <Glide />
         </nav></div>
         {events.length === 0 ? <p className="muted so-pad text-sm">No sign-ins recorded yet.</p> : (
           <div className="table-wrap">

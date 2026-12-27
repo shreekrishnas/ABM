@@ -1,4 +1,5 @@
 import { TIER_LABEL, tierLabel } from "@/lib/tier-label";
+import { Glide } from "@/components/kit/glide";
 // Server-safe UI primitives that follow docs/DESIGN-reference.md.
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -182,6 +183,7 @@ export function TabLinks({ tabs, active, base, more = [] }: { tabs: TabLink[]; a
           {t.count != null && <span className="ml-1.5 tnum text-xs opacity-70">{t.count}</span>}
         </Link>
       ))}
+      <Glide />
     </nav>
   );
   if (!more.length) return nav;

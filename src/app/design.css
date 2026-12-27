@@ -74,6 +74,8 @@
   --gutter: var(--sp-8); --card-pad: var(--sp-4); --stack: var(--sp-4);
   --sidebar-width: 76px; --topbar-height: 72px;
   --ease-spatial: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 150ms; --dur-base: 200ms; /* small motions: menus open, highlights slide, rows close up */
+  --ease-fold: cubic-bezier(0, 0, 0.58, 1); /* a row closing up: starts at once and slows into place, so the rows below are seen to move */
 
   /* Older names still used by pages: each points at the set above. */
   --text-primary: var(--text); --text-secondary: var(--text-2); --text-muted: var(--muted);
@@ -1940,3 +1942,41 @@ a.jv-stat:hover { border-color: var(--border-2); }
 .jv-prop-alt { align-self: center; font-size: var(--fs-12); color: var(--accent); }
 .jv-chat .jv-card-h h2 { white-space: nowrap; }
 .jv-chat .jv-card-h > span { flex: 1; min-width: 0; }
+
+/* ── Motion ── Small, quick motions that show what just changed (--dur-fast / --dur-base).
+   All of it stops with reduced motion: globals.css turns off every transition and animation,
+   and Collapse checks the setting itself. */
+
+/* Menus grow out of the button that opened them, from the corner they hang from. */
+@keyframes menu-in { from { opacity: 0; transform: scale(0.95); } }
+.sv-menu, .tab-more-menu, .pf-menu, .pp-menu-pop { animation: menu-in var(--dur-fast) var(--ease-spatial); transform-origin: top right; }
+.sv-menu, .pf-more.left .pf-menu { transform-origin: top left; }
+.pf-menu.up { transform-origin: bottom right; }
+.pf-more.left .pf-menu.up { transform-origin: bottom left; }
+
+/* Glide (components/kit/glide.tsx): one highlight slides to the current item of a segmented
+   control or tab bar. [data-glide] is set once it has measured; until then each item keeps its own. */
+.glide { display: none; }
+[data-glide] { position: relative; isolation: isolate; }
+[data-glide] > .glide { display: block; position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; transition: left var(--dur-base) var(--ease-spatial), top var(--dur-base) var(--ease-spatial), width var(--dur-base) var(--ease-spatial), height var(--dur-base) var(--ease-spatial), opacity var(--dur-fast) ease-out; }
+.k-seg > .glide { border-radius: 7px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.k-seg.tm-tabs:has(> a) > .glide, .k-seg.lk-tabs:has(> a) > .glide { border-radius: calc(var(--r-sm) - 2px); box-shadow: var(--shadow-card); } /* these bars style their links, not their buttons */
+.hm3-seg > .glide { border-radius: 8px; background: var(--jade-soft); }
+.pv-tabs > .glide { border-radius: var(--r-sm); background: var(--accent-subtle); }
+.tabs > .glide { box-shadow: inset 0 -2px 0 var(--accent); }
+.pf-views > .glide::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--jade-2); }
+/* The highlight replaces each item's own. */
+.k-seg[data-glide] > button[aria-pressed="true"], .k-seg[data-glide] > a.on { background: transparent; box-shadow: none; }
+.hm3-seg[data-glide] > a[aria-current="true"], .pv-tabs[data-glide] > a.on { background: transparent; }
+.tabs[data-glide] > .tab.active { border-bottom-color: transparent !important; }
+.pf-views[data-glide] > a.on::after { content: none; }
+/* While the page catches up with a click, the clicked item reads as the current one. */
+.k-seg[data-glide="pick"] > [data-glide-pick], .tabs[data-glide="pick"] > .tab[data-glide-pick], .pf-views[data-glide="pick"] > [data-glide-pick] { color: var(--text) !important; }
+.k-seg[data-glide="pick"] > :is(.on, [aria-pressed="true"]):not([data-glide-pick]), .tabs[data-glide="pick"] > .tab.active:not([data-glide-pick]), .pf-views[data-glide="pick"] > .on:not([data-glide-pick]) { color: var(--text-2) !important; }
+.hm3-seg[data-glide="pick"] > [data-glide-pick] { color: var(--jade-2); }
+.hm3-seg[data-glide="pick"] > [aria-current="true"]:not([data-glide-pick]) { color: var(--text-2); }
+.pv-tabs[data-glide="pick"] > [data-glide-pick] { color: var(--accent); }
+.pv-tabs[data-glide="pick"] > .on:not([data-glide-pick]) { color: var(--text-2); }
+
+/* Collapse (components/kit/collapse.tsx): a row that has left the list closes up before it goes. */
+[data-leaving] { overflow: hidden; }

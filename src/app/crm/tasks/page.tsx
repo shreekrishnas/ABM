@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
 import { Badge, Card, Empty, ago, cx, date } from "@/components/ui";
 import { Page, PageHead, Pager, Seg, Toolbar, ViewTabs } from "@/components/layout/frame";
+import { Collapse } from "@/components/kit";
 import { completeTasksAction, createTaskAction, setTaskStatusAction } from "../../actions";
 import { getMe } from "@/lib/me";
 import { SelectAllBox } from "@/app/accounts/filters";
@@ -96,6 +97,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       <Card pad={false}>
         {tasks.length === 0 ? <Empty icon={<ListTodo size={20} />} title={view === "done" ? "Nothing completed yet" : "All caught up"} /> : (
           <ul>
+            {/* A task marked done (or reopened) closes up; another view, filter or page swaps the list at once. */}
+            <Collapse group={[view, when ?? "", who ?? "", pg].join("|")}>
             {tasks.map((t, i) => {
               const overdue = t.status !== "done" && t.dueAt && t.dueAt < startToday;
               const group = (x: typeof t) => x.status === "done" ? "" : !x.dueAt ? "Later" : x.dueAt < startToday ? "Overdue" : x.dueAt < endToday ? "Today" : x.dueAt < endWeek ? "This week" : "Later";
@@ -128,6 +131,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                 </li>
               );
             })}
+            </Collapse>
           </ul>
         )}
       </Card>

@@ -6,7 +6,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Download, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
-import { FilterBar, FormField } from "@/components/kit";
+import { FilterBar, FormField, Glide } from "@/components/kit";
 
 type Opt = { value: string; label: string; n?: number };
 export type FilterDef = { key: string; label: string; any: string; options: Opt[] };
@@ -106,7 +106,7 @@ export function CompanyFilterBar({ filters, total, view }: { filters: FilterDef[
   const active = drawerKeys.filter((f) => sp.get(f.key)).length + (Number(sp.get("intent") ?? 0) > 0 ? 1 : 0);
   const tier = sp.get("tier") ?? "";
   const seg = (items: { v: string; l: string }[], cur: string, onPick: (v: string) => void, label: string) => (
-    <div className="k-seg" role="group" aria-label={label}>{items.map((i) => <button key={i.v} type="button" aria-pressed={cur === i.v} onClick={() => onPick(i.v)}>{i.l}</button>)}</div>
+    <div className="k-seg" role="group" aria-label={label}>{items.map((i) => <button key={i.v} type="button" aria-pressed={cur === i.v} onClick={() => onPick(i.v)}>{i.l}</button>)}<Glide /></div>
   );
   return (
     <FilterBar

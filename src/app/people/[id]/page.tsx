@@ -12,6 +12,7 @@ import { AddTaskButton } from "@/components/shell/QuickTask";
 import { ReplyAssistant } from "@/components/reply-assistant";
 import { Avatar, Badge, Card, Empty, ago, date } from "@/components/ui";
 import { MoreMenu, NextCard } from "@/components/layout/frame";
+import { Glide } from "@/components/kit/glide";
 import { ProspectTrack } from "./prospect-track";
 import { Crumbs } from "@/components/shell/Crumbs";
 import { WebVisitsCard } from "@/components/web-visits";
@@ -172,6 +173,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <div className="pv-main">
           <nav className="pv-tabs" aria-label="Person sections">
             {TABS.map(([k, l]) => <Link key={k} href={`/people/${c.id}${k === "activity" ? "" : `?tab=${k}`}`} scroll={false} className={tab === k ? "on" : undefined} aria-current={tab === k ? "page" : undefined}>{l}{k === "linkedin" && c.journeys.length > 0 && <span className="tnum">{c.journeys.length}</span>}</Link>)}
+            <Glide />
           </nav>
           {tab === "activity" && <InteractionRail contactId={c.id} />}
           {tab === "journey" &&           <ProspectTrack contactId={c.id} accountId={c.account.id} sellerId={c.account.sellerId} filter={sp.track} />}

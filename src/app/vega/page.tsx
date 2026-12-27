@@ -5,6 +5,7 @@ import { unscoped, withScope } from "@/lib/scope";
 import { REGISTRY } from "@/lib/agent/registry";
 import { SYSTEM_ACTOR, type AgentContext } from "@/lib/agent/types";
 import { ago } from "@/components/ui";
+import { Glide } from "@/components/kit/glide";
 import { humanize } from "@/lib/labels";
 import { VegaChat } from "./chat";
 import { AutonomyCard, UndoButton } from "./autonomy";
@@ -106,6 +107,7 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
         <aside className="jv-ctx" aria-label="Approvals, company, autonomy and activity">
           <nav className="pf-views jv2-tabs" aria-label="Side panel">
             {TABS.map(([k, l]) => <Link key={k} prefetch={false} scroll={false} href={href({ a: sp.a, conv: sp.conv, t: k })} className={tab === k ? "on" : undefined} aria-current={tab === k ? "page" : undefined}>{l}{k === "approvals" && recs.length ? <span className="tnum">{recs.length}</span> : null}</Link>)}
+            <Glide />
           </nav>
           {tab === "approvals" && (
   <RecommendedApprovals clientId={client.id} items={recs.map((r) => ({ draftId: r.draftId, reviewId: r.reviewId, person: r.person, company: r.company, subject: r.subject, weak: weak?.get(r.draftId)?.point, waitingDays: r.waitingDays }))} />
