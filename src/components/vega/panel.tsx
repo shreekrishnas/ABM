@@ -59,6 +59,7 @@ export function VegaPanel({ clientId, clientName, status, extra, onClose }: { cl
   const [showHistory, setShowHistory] = useState(false);
   const [thread, setThread] = useState<{ id: string | null; messages: VegaMessage[] }>({ id: null, messages: [] });
   const [linkConv, setLinkConv] = useState<string | null>(null);
+  const [weekSlot, setWeekSlot] = useState<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -87,6 +88,7 @@ export function VegaPanel({ clientId, clientName, status, extra, onClose }: { cl
             <b>Vega</b>
             <span>{clientName}{status ? ` · ${status}` : ""}</span>
           </div>
+          <span ref={setWeekSlot} className="jo-week" />
           <button type="button" className="jo-hist" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-label="Earlier conversations" title="Earlier conversations"><History size={15} /></button>
           <Link href={full} className="jo-full" prefetch={false}>Full workspace <ArrowUpRight size={13} /></Link>
           <button type="button" className="jo-x" onClick={onClose} aria-label="Close Vega (Esc)"><X size={16} /></button>
@@ -109,7 +111,7 @@ export function VegaPanel({ clientId, clientName, status, extra, onClose }: { cl
         )}
         {extra}
         <div className="jo-chat">
-          <VegaChat key={`${thread.id ?? "new"}-${active?.accountId ?? "all"}`} clientId={clientId} clientName={clientName} accountId={active?.accountId ?? null} accountName={active?.accountName ?? null} conversationId={thread.id} initial={thread.messages} embedded onConversation={setLinkConv} />
+          <VegaChat key={`${thread.id ?? "new"}-${active?.accountId ?? "all"}`} clientId={clientId} clientName={clientName} accountId={active?.accountId ?? null} accountName={active?.accountName ?? null} conversationId={thread.id} initial={thread.messages} embedded onConversation={setLinkConv} weekSlot={weekSlot} />
         </div>
       </aside>
     </div>,
@@ -118,8 +120,9 @@ export function VegaPanel({ clientId, clientName, status, extra, onClose }: { cl
 }
 
 /**
- * The Vega button on every page except Home (Home has the core) and /vega itself. Super Admins
- * covering the client only, the same rule as everything else in Vega.
+ * Opens the Vega panel on every page except Home (Home has the core) and /vega itself, when the
+ * sidebar's "Ask Vega" or Ctrl/Cmd + J asks for it. Super Admins covering the client only, the same
+ * rule as everything else in Vega. There is no floating button: it sat over the page's content.
  */
 export function VegaLauncher({ clientId, clientName }: { clientId: string; clientName: string }) {
   const path = usePathname();
@@ -132,13 +135,6 @@ export function VegaLauncher({ clientId, clientName }: { clientId: string; clien
     window.addEventListener(VEGA_OPEN_EVENT, show);
     return () => window.removeEventListener(VEGA_OPEN_EVENT, show);
   }, [here, show]);
-  if (!here) return null;
-  return (
-    <>
-      <button type="button" className="vg-fab" onClick={show} aria-haspopup="dialog" aria-label={`Ask Vega about ${clientName} (Ctrl or Cmd + J)`} title="Ask Vega (Ctrl/Cmd + J)">
-        <Core size={34} />
-      </button>
-      {open && <VegaPanel clientId={clientId} clientName={clientName} onClose={close} />}
-    </>
-  );
+  if (!here || !open) return null;
+  return <VegaPanel clientId={clientId} clientName={clientName} onClose={close} />;
 }

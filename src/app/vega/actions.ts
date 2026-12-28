@@ -10,6 +10,7 @@ import { hit } from "@/lib/rate-limit";
 import type { Answer } from "@/lib/assistant/run";
 import type { AgentContext } from "@/lib/agent/types";
 import type { Proposal } from "@/lib/agent/proposals";
+import type { VegaReadiness } from "@/lib/agent/vega-ready";
 
 export interface VegaMessage {
   id: string;
@@ -78,9 +79,18 @@ export async function askVega(input: { clientId: string; conversationId: string 
     const msg = e instanceof Error ? e.message : "unknown error";
     const { recordError } = await import("@/lib/admin/errors");
     await recordError("vega", e, `conversation ${convo.id}`);
-    const aiOff = /OPENROUTER_API_KEY|paused|credit|402|insufficient|quota/i.test(msg);
-    return { ok: false, error: aiOff ? "Vega is not available right now." : "Vega couldn't answer right now. Your question is saved; try again." };
+    const { vegaFailure } = await import("@/lib/agent/vega-ready");
+    return { ok: false, error: vegaFailure(msg).text };
   }
+}
+
+/** Whether Vega can answer questions right now (AI switched on and set up). "This week" works either way. */
+export async function vegaReady(clientId: string): Promise<VegaReadiness> {
+  const me = await allowed(clientId);
+  if (!me) return { ready: false, reason: "no_key", message: "Vega is not available for your account." };
+  const [{ aiPause }, { vegaReadiness }] = await Promise.all([import("@/lib/admin/ai-pause"), import("@/lib/agent/vega-ready")]);
+  const paused = Boolean(await aiPause().catch(() => null));
+  return vegaReadiness({ hasKey: Boolean(process.env.OPENROUTER_API_KEY?.trim()), paused });
 }
 
 /** Recent conversations with Vega for this client (the panel's history list). */

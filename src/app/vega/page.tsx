@@ -11,6 +11,7 @@ import { VegaChat } from "./chat";
 import { AutonomyCard, UndoButton } from "./autonomy";
 import { RecommendedApprovals } from "./approvals";
 import { loadVegaConversation } from "./actions";
+import { ClientPick } from "./client-pick";
 
 export const metadata = { title: "Vega" };
 export const maxDuration = 120;
@@ -76,15 +77,8 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
   return (
     <div className="page-enter jv">
       <header className="jv-head">
-        <div>
-          <div className="page-eyebrow">Assistant · answers questions, does safe internal work when switched on</div>
-          <h1 className="page-title">Vega</h1>
-        </div>
-        <form className="jv-client" action="/vega">
-          <label htmlFor="jv-c" className="muted text-xs">Client</label>
-          <select id="jv-c" name="c" defaultValue={client.id} className="glass-select">{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-          <button className="btn btn-secondary btn-sm" type="submit">Switch</button>
-        </form>
+        <h1 className="page-title">Vega</h1>
+        <ClientPick clients={clients} current={client.id} />
       </header>
 
       <section className="jv-brief" aria-label="Briefing">

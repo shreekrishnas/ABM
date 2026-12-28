@@ -998,7 +998,7 @@ a.ch-c:hover .ch-v b { color: var(--jade-2); }
   .weekly-report .wr-row { flex-wrap: wrap; }
 }
 @media print {
-  .sh-body > header.nav, .atmosphere, .vg-fab, .no-print, [data-job-indicator] { display: none !important; }
+  .sh-body > header.nav, .atmosphere, .no-print, [data-job-indicator] { display: none !important; }
   .app-main { padding: 0 !important; }
   .weekly-report .wr-acc { break-inside: auto; }
   .sh-outer, .sh, .sh-body { height: auto !important; overflow: visible !important; padding: 0 !important; display: block !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; }

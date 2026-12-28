@@ -1611,7 +1611,7 @@ html { zoom: var(--zoom); }
 
 @page { size: auto; margin: 14mm 12mm; }
 @media print {
-  .ab-sb, .ab-mtop, .ab-scrim, .ab-maint, header.nav, .vg-fab, .no-print, [data-job-indicator] { display: none !important; }
+  .ab-sb, .ab-mtop, .ab-scrim, .ab-maint, header.nav, .no-print, [data-job-indicator] { display: none !important; }
   .sh-outer, .sh, .ab-sh, .sh-body, .app-main { position: static !important; height: auto !important; max-width: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; display: block !important; background: none !important; box-shadow: none !important; border: 0 !important; }
   .weekly-report { gap: 14px; }
   .weekly-report .card, .weekly-report .wr2-sum { box-shadow: none !important; border-color: var(--border) !important; }

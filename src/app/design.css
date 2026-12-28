@@ -1918,9 +1918,6 @@ a.jv-stat:hover { border-color: var(--border-2); }
 .pp-menu-pop { z-index: var(--z-popover); }
 
 /* One Vega everywhere: the launcher, the panel's history and page focus, "This week" and saved questions */
-.vg-fab { position: fixed; right: var(--sp-5); bottom: var(--sp-5); z-index: 60; width: 52px; height: 52px; border-radius: var(--r-full); display: grid; place-items: center; padding: 0; background: transparent; border: 0; box-shadow: var(--shadow-md); cursor: pointer; transition: transform .15s ease; }
-.vg-fab:hover { transform: scale(1.06); }
-.vg-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .jo-hist { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; }
 .jo-hist[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .jo-focus { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); font-size: var(--fs-13); color: var(--text-2); }
@@ -1978,3 +1975,19 @@ a.jv-stat:hover { border-color: var(--border-2); }
 
 /* Collapse (components/kit/collapse.tsx): a row that has left the list closes up before it goes. */
 [data-leaving] { overflow: hidden; }
+
+/* Vega in the side panel: no box inside the panel, "This week" up in the panel's header. */
+.jo-week { display: inline-flex; }
+.jo-week .jv-week { margin-left: 0; }
+.jv-chat.jv-flat { padding: 0 var(--sp-1); }
+.jv-flat-h { display: flex; justify-content: flex-end; margin-bottom: var(--sp-2); }
+.jv-flat .jv-empty { margin: 0; text-align: left; padding-top: var(--sp-2); }
+.jv-flat .jv-starters { flex-direction: column; align-items: flex-start; }
+.jv-flat .jv-starter { border-radius: var(--r-md); text-align: left; }
+.jv-foot { margin: var(--sp-2) 0 0; font-size: var(--fs-12); color: var(--muted); }
+/* When AI is off: say so where the questions would be. */
+.jv-off { display: grid; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--olive-soft); color: var(--olive-ink); font-size: var(--fs-13); }
+.jv-off p { margin: 0; }
+.jv-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.jv-retry { display: inline-flex; align-items: center; gap: 4px; }
+.jv-thinking { font-variant-numeric: tabular-nums; }

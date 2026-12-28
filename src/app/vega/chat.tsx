@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { CalendarDays, Send, Star, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { CalendarDays, RotateCcw, Send, Star, X } from "lucide-react";
 import type { Answer } from "@/lib/assistant/run";
-import { askVega, confirmVegaProposal, dismissVegaProposal, listVegaSavedQuestions, removeVegaSavedQuestion, saveVegaQuestion, vegaThisWeek, type VegaMessage } from "./actions";
+import { askVega, confirmVegaProposal, dismissVegaProposal, listVegaSavedQuestions, removeVegaSavedQuestion, saveVegaQuestion, vegaReady, vegaThisWeek, type VegaMessage } from "./actions";
+import { RETRY_TEXT, THIS_WEEK_STILL_WORKS, waitWords, type VegaReadiness } from "@/lib/agent/vega-ready";
 import type { Proposal } from "@/lib/agent/proposals";
 
 const STARTERS = (company: string | null) =>
@@ -60,21 +62,35 @@ function ProposalCard({ p, clientId }: { p: Proposal; clientId: string }) {
 
 /**
  * `embedded`: inside the Vega panel on another page. The conversation stays where the person is
- * (no jump to /vega); `onConversation` lets the panel keep its "full workspace" link current.
+ * (no jump to /vega); `onConversation` lets the panel keep its "full workspace" link current, and
+ * `weekSlot` is the place in the panel's header where the "This week" button goes.
  */
-export function VegaChat({ clientId, clientName, accountId, accountName, conversationId, initial, embedded = false, onConversation }: { clientId: string; clientName: string; accountId: string | null; accountName: string | null; conversationId: string | null; initial: VegaMessage[]; embedded?: boolean; onConversation?: (id: string) => void }) {
+export function VegaChat({ clientId, clientName, accountId, accountName, conversationId, initial, embedded = false, onConversation, weekSlot }: { clientId: string; clientName: string; accountId: string | null; accountName: string | null; conversationId: string | null; initial: VegaMessage[]; embedded?: boolean; onConversation?: (id: string) => void; weekSlot?: HTMLElement | null }) {
   const [messages, setMessages] = useState<VegaMessage[]>(initial);
   const [conv, setConv] = useState(conversationId);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null); // the question to try again
+  const [ready, setReady] = useState<VegaReadiness | null>(null);
+  const [waiting, setWaiting] = useState<{ kind: "ask" | "week"; since: number } | null>(null);
+  const [, tick] = useState(0);
   const [pending, start] = useTransition();
   const end = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [saved, setSaved] = useState<{ id: string; text: string }[]>([]);
   const loadSaved = () => listVegaSavedQuestions(clientId).then(setSaved).catch(() => setSaved([]));
+  // If the check itself fails, behave as before: offer the questions and let the answer say what went wrong.
+  const checkReady = () => vegaReady(clientId).then(setReady).catch(() => setReady({ ready: true, message: null }));
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages, pending]);
-  useEffect(() => { loadSaved(); }, [clientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadSaved(); checkReady(); }, [clientId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMessages(initial); setConv(conversationId); }, [conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The wait line counts up once a second while an answer is on its way.
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [waiting]);
+  const off = ready?.ready === false;
 
   const started = (id: string) => {
     if (conv) return;
@@ -85,8 +101,11 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
   const thisWeek = () => {
     if (pending) return;
     setError(null);
+    setFailed(null);
+    setWaiting({ kind: "week", since: Date.now() });
     start(async () => {
       const r = await vegaThisWeek({ clientId, conversationId: conv });
+      setWaiting(null);
       if (!r.ok) { setError(r.error); return; }
       setMessages((m) => [...m, { id: `local-${Date.now()}`, role: "user", content: "This week", answer: null, tools: [], proposals: [], ms: null, at: new Date().toISOString() }, r.message]);
       started(r.conversationId);
@@ -95,28 +114,43 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
   const star = (q: string) => start(async () => { const r = await saveVegaQuestion(clientId, q); if (!r.ok && r.error) setError(r.error); await loadSaved(); });
   const unstar = (id: string) => start(async () => { await removeVegaSavedQuestion(clientId, id); await loadSaved(); });
 
-  const send = (q: string) => {
+  /** `again`: the question is already on screen from the failed try; don't show it twice. */
+  const send = (q: string, again = false) => {
     const question = q.trim();
-    if (!question || pending) return;
+    if (!question || pending || off) return;
     setError(null);
-    setText("");
-    setMessages((m) => [...m, { id: `local-${Date.now()}`, role: "user", content: question, answer: null, tools: [], proposals: [], ms: null, at: new Date().toISOString() }]);
+    setFailed(null);
+    if (!again) {
+      setText("");
+      setMessages((m) => [...m, { id: `local-${Date.now()}`, role: "user", content: question, answer: null, tools: [], proposals: [], ms: null, at: new Date().toISOString() }]);
+    }
+    setWaiting({ kind: "ask", since: Date.now() });
     start(async () => {
       const r = await askVega({ clientId, conversationId: conv, accountId, question });
-      if (!r.ok) { setError(r.error); return; }
+      setWaiting(null);
+      if (!r.ok) {
+        setError(r.error);
+        if (r.error === RETRY_TEXT) setFailed(question);
+        else checkReady(); // AI may have been paused since the panel opened
+        return;
+      }
       setMessages((m) => [...m, r.message]);
       started(r.conversationId);
     });
   };
 
+  const week = <button type="button" className="btn btn-secondary btn-sm jv-week" onClick={thisWeek} disabled={pending} title="What happened in the last 7 days, counted from the records (no AI, free)"><CalendarDays size={13} /> This week</button>;
+
   return (
-    <section className="jv-chat jv-card" aria-label="Conversation with Vega">
-      <div className="jv-card-h">
-        <h2>Ask Vega</h2>
-        <span className="muted text-xs">{clientName}{accountName ? ` · ${accountName}` : ""} · looks things up; changes need your Confirm</span>
-        <button type="button" className="btn btn-secondary btn-sm jv-week" onClick={thisWeek} disabled={pending} title="What happened in the last 7 days, counted from the records (no AI, free)"><CalendarDays size={13} /> This week</button>
-      </div>
-      {saved.length > 0 && (
+    <section className={`jv-chat${embedded ? " jv-flat" : " jv-card"}`} aria-label="Conversation with Vega">
+      {embedded ? (weekSlot ? createPortal(week, weekSlot) : <div className="jv-flat-h">{week}</div>) : (
+        <div className="jv-card-h">
+          <h2>Ask Vega</h2>
+          <span className="muted text-xs">{clientName}{accountName ? ` · ${accountName}` : ""} · looks things up; changes need your Confirm</span>
+          {week}
+        </div>
+      )}
+      {saved.length > 0 && !off && (
         <div className="jv-saved" aria-label="Saved questions">
           {saved.map((q) => (
             <span key={q.id} className="jv-saved-q">
@@ -127,10 +161,16 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
         </div>
       )}
       <div className="jv-msgs" aria-live="polite">
-        {messages.length === 0 && (
+        {off && ready && (
+          <div className="jv-off" role="status">
+            <p><b>{ready.message}</b></p>
+            <p>{THIS_WEEK_STILL_WORKS}</p>
+          </div>
+        )}
+        {messages.length === 0 && !off && (
           <div className="jv-empty">
             <p>Ask about your accounts. Answers come from the records, with their sources linked.</p>
-            <div className="jv-starters">{STARTERS(accountName).map((s) => <button key={s} type="button" className="jv-starter" onClick={() => send(s)}>{s}</button>)}</div>
+            {ready && <div className="jv-starters">{STARTERS(accountName).map((s) => <button key={s} type="button" className="jv-starter" onClick={() => send(s)} disabled={pending}>{s}</button>)}</div>}
           </div>
         )}
         {messages.map((m) => (
@@ -140,14 +180,20 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
             {m.role === "assistant" && m.tools.length > 0 && <small className="jv-tools">Looked at: {[...new Set(m.tools.map((t) => t.tool.replaceAll("_", " ")))].join(", ")}{m.ms ? ` · ${(m.ms / 1000).toFixed(1)} s` : ""}</small>}
           </div>
         ))}
-        {pending && <div className="jv-msg assistant jv-thinking" role="status">Looking it up…</div>}
+        {waiting && <div className="jv-msg assistant jv-thinking" role="status">{waiting.kind === "week" ? "Counting from the records…" : waitWords((Date.now() - waiting.since) / 1000)}</div>}
         <div ref={end} />
       </div>
-      {error && <p className="jv-error" role="alert">{error}</p>}
+      {error && (
+        <p className="jv-error" role="alert">
+          {error}
+          {failed && <button type="button" className="btn btn-secondary btn-sm jv-retry" onClick={() => send(failed, true)} disabled={pending}><RotateCcw size={13} aria-hidden /> Try again</button>}
+        </p>
+      )}
       <form className="jv-input" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} rows={2} maxLength={2000} placeholder={accountName ? `Ask about ${accountName}…` : "Ask about your accounts…"} aria-label="Your question" disabled={pending} />
-        <button type="submit" className="btn btn-primary btn-sm" disabled={pending || !text.trim()} aria-label="Send"><Send size={14} /></button>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} rows={2} maxLength={2000} placeholder={off ? "Questions need AI, which is off right now" : accountName ? `Ask about ${accountName}…` : "Ask about your accounts…"} aria-label="Your question" disabled={pending || off} />
+        <button type="submit" className="btn btn-primary btn-sm" disabled={pending || off || !text.trim()} aria-label="Send"><Send size={14} /></button>
       </form>
+      {embedded && <p className="jv-foot">Vega looks things up. Changes need your Confirm.</p>}
     </section>
   );
 }

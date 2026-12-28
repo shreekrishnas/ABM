@@ -14,10 +14,18 @@ vi.mock("@/lib/pipeline/orchestrator", async (orig) => ({
 
 const queueKicks: string[] = [];
 let queueAnswer: { ok: boolean; outcome: string; status: number | null; detail?: string } = { ok: true, outcome: "accepted", status: 202 };
-vi.mock("@/lib/queue/drain", async (orig) => ({
-  ...(await orig<typeof import("@/lib/queue/drain")>()),
-  startDrain: async (base: string, runId: string) => { queueKicks.push(`${base}|${runId}`); return { ...queueAnswer, host: new URL(base).host, attempts: 1, ms: 2 }; },
-}));
+// Set to stand in for the slice of the queue the last step runs itself, so a test doesn't depend on
+// what other tests left queued in the shared test database. null: the real slice.
+let sliceAnswer: import("@/lib/queue/drain").DrainResult | null = null;
+const EMPTY_SLICE = { status: "idle", processed: 0, remaining: 0, reason: null } as const;
+vi.mock("@/lib/queue/drain", async (orig) => {
+  const real = await orig<typeof import("@/lib/queue/drain")>();
+  return {
+    ...real,
+    startDrain: async (base: string, runId: string) => { queueKicks.push(`${base}|${runId}`); return { ...queueAnswer, host: new URL(base).host, attempts: 1, ms: 2 }; },
+    drainOnce: (...a: Parameters<typeof real.drainOnce>) => (sliceAnswer ? Promise.resolve(sliceAnswer) : real.drainOnce(...a)),
+  };
+});
 
 import { GET, POST } from "@/app/api/v1/tick/route";
 import { baseDb } from "@/lib/db-base";
@@ -41,6 +49,7 @@ beforeEach(async () => {
   delete process.env.CRON_SECRET;
   ran.length = 0; queueKicks.length = 0; pending.length = 0;
   queueAnswer = { ok: true, outcome: "accepted", status: 202 };
+  sliceAnswer = null;
   await baseDb.runLog.deleteMany({ where: { job: { startsWith: "Daily check" } } });
   await baseDb.jobLease.deleteMany({ where: { name: { startsWith: "tick:" } } });
   await (await import("@/lib/admin/ai-pause")).setAiPaused(false, "test");
@@ -144,12 +153,13 @@ describe("daily chain through the tick route", () => {
   }, 20_000);
   it("when the platform refuses the queue hand-off (508, the production failure), the last step does a slice itself; with nothing waiting there is no alert", async () => {
     queueAnswer = { ok: false, outcome: "loop", status: 508, detail: "The hosting platform refused another call of the app to itself (loop protection)" };
+    sliceAnswer = EMPTY_SLICE;
     await cron(); await drainAfter();
     expect(ran).toEqual(["core", "intel", "intent", "market", "agent"]);
     const note = (await outcomes()).find((r) => r.job === "Daily check · handoff")?.note ?? "";
     expect(note).toMatch(/^→ queue loop 508 host=abm\.test attempts=1 run=run_[a-z0-9]+: .*loop protection\); ran one slice here instead: \d+ done, \d+ waiting/);
-    // The queue was empty here, so the slice found nothing to do and nothing was held up. (With
-    // companies still waiting the alert shows: tests/queue-reliability.test.ts.)
+    // The queue is empty (EMPTY_SLICE), so the slice found nothing to do and nothing was held up.
+    // (With companies still waiting the alert shows: tests/queue-reliability.test.ts.)
     expect(note).toMatch(/: 0 done, 0 waiting$/);
     expect(await chainAlerts(new Date(Date.now() + 60 * 60_000))).toEqual([]);
   });

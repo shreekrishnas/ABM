@@ -397,17 +397,17 @@ describe("9. One Approvals workspace for every decision", () => {
 });
 
 describe("10. One Vega everywhere", () => {
-  it("the old robot button is gone; the Vega button is on other pages and Home keeps its core", async () => {
+  it("no floating buttons: other pages open Vega from the sidebar, and Home keeps its core", async () => {
     const accounts = await open("/accounts");
-    expect(await accounts.locator(".assistant-fab").count()).toBe(0);
-    expect(await accounts.locator(".vg-fab").count()).toBe(1);
+    expect(await accounts.locator(".assistant-fab, .vg-fab").count()).toBe(0);
+    await accounts.locator(".ab-sb .ab-vega").click();
+    await accounts.waitForSelector(".jo-panel");
     await accounts.close();
     const home = await open("/");
-    expect(await home.locator(".vg-fab").count(), "Home uses its core instead").toBe(0);
     await home.locator("button.jo").click();
     await home.waitForSelector(".jo-panel");
     expect(await home.locator(".jo-panel .jo-hist").count()).toBe(1);
-    expect(await home.locator(".jo-panel").innerText()).toMatch(/Ask Vega/);
+    expect(await home.locator(".jo-panel .jo-head .jv-week").count(), '"This week" sits in the panel header').toBe(1);
     await home.keyboard.press("Escape");
     await home.close();
   });
@@ -427,7 +427,7 @@ describe("10. One Vega everywhere", () => {
     await p.close();
     // A company previewed in the side panel of the list counts too.
     const prev = await open(`/accounts?peek=${peek}`);
-    await prev.locator(".vg-fab").click();
+    await prev.locator(".ab-sb .ab-vega").click();
     await expect.poll(() => prev.locator(".jo-focus").innerText().catch(() => ""), { timeout: 10_000 }).toContain(name);
     await prev.close();
   });
@@ -435,7 +435,7 @@ describe("10. One Vega everywhere", () => {
   it('"This week" answers from the records inside the panel, without leaving the page', async () => {
     const p = await open("/analytics");
     const before = p.url();
-    await p.locator(".vg-fab").click();
+    await p.locator(".ab-sb .ab-vega").click();
     await p.waitForSelector(".jo-panel");
     await p.locator(".jo-panel .jv-week").click();
     await expect.poll(() => p.locator(".jo-panel .jv-a-title").first().innerText().catch(() => ""), { timeout: 20_000 }).toMatch(/^This week/);
@@ -553,7 +553,7 @@ describe("11. Navigation", () => {
       await p.waitForURL(/\/review/);
       expect((await p.locator("main h1").first().textContent())?.trim(), role).toBe("Approvals");
       // Vega stays with Super Admins covering the client.
-      expect(await p.locator(".vg-fab").count(), role).toBe(want[role] ? 1 : 0);
+      expect(await p.locator(".ab-sb .ab-vega").count(), role).toBe(want[role] ? 1 : 0);
       // The palette offers Team & Access to Super Admins only.
       await p.keyboard.press("Control+k");
       await p.locator(".palette-list").waitFor();
@@ -1149,6 +1149,34 @@ describe("20. Each colour means one thing", () => {
     await p.locator(".rv2-evidence").waitFor();
     expect(await p.locator(".rv2-evidence").innerText()).not.toMatch(/confidence \d/i);
     expect(await p.locator(".rv2-evidence .ev-st").count()).toBeGreaterThan(0);
+    await p.close();
+  });
+});
+
+describe("21. Vega says plainly when it can't answer", () => {
+  // The test server has no AI key, so Vega can't answer questions here: exactly the case to check.
+  it("the panel says AI isn't set up, closes the question box, and This week still answers", async () => {
+    const p = await open("/accounts");
+    await p.locator(".ab-sb .ab-vega").click();
+    const panel = p.locator(".jo-panel");
+    await panel.locator(".jv-off").waitFor();
+    expect(await panel.locator(".jv-off").innerText()).toMatch(/AI isn't set up, so Vega can't answer questions right now\.[\s\S]*This week still works/);
+    expect(await panel.locator(".jv-starter").count(), "no example questions that would fail").toBe(0);
+    expect(await panel.locator(".jv-input textarea").isDisabled()).toBe(true);
+    expect(await panel.locator(".jv-card").count(), "no box inside the panel").toBe(0);
+    expect(await panel.locator(".jv-chat h2").count(), "the header isn't repeated").toBe(0);
+    expect(await panel.locator(".jv-foot").innerText()).toBe("Vega looks things up. Changes need your Confirm.");
+    await panel.locator(".jo-head .jv-week").click();
+    await expect.poll(() => panel.locator(".jv-a-title").first().innerText().catch(() => ""), { timeout: 20_000 }).toMatch(/^This week/);
+    await p.close();
+  });
+
+  it("the Vega page switches client on choosing, with no Switch button and no line above the title", async () => {
+    const p = await open("/vega");
+    await p.locator(".jv-off").waitFor();
+    expect(await p.locator("main").getByRole("button", { name: "Switch", exact: true }).count()).toBe(0);
+    expect(await p.locator(".jv-head .page-eyebrow").count()).toBe(0);
+    expect(await p.locator("#jv-c").count()).toBe(1);
     await p.close();
   });
 });
