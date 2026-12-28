@@ -8,7 +8,7 @@ import { ArrowUpRight, Check, CircleX, ClipboardCheck, ExternalLink, TriangleAle
 import { db } from "@/lib/db";
 import { ActionButton, ActionForm } from "@/components/client";
 import { ago, date } from "@/components/ui";
-import { Badge as Kb, Collapse, ConfidenceTag, EmptyState, FormField } from "@/components/kit";
+import { Badge as Kb, Collapse, ConfidenceTag, EmptyState, EvidenceStatus, FormField } from "@/components/kit";
 import { AgeBar, Page, PageHead, PickMenu, Tile, Tiles, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { approveRejectionAction, keepCompanyAction, moreResearchAction, recheckWaitingPeopleAction, resolveIdentityAction, resolveReviewAction, reviewDraftAction } from "../actions";
 import { DecideButton, DecisionKeys, KeyNav } from "./decide";
@@ -16,12 +16,14 @@ import { BodyEditor } from "./body-editor";
 import { ApproveDraft } from "./approve-draft";
 import { GroupHead, GroupKeys } from "./group-actions";
 import { groupByReason } from "@/lib/review-groups";
-import { claimMatches, compareClaim, factStatusWord, type ClaimMatch, type DraftClaim } from "@/lib/outreach/claim-match";
+import { claimMatches, compareClaim, type ClaimMatch, type DraftClaim } from "@/lib/outreach/claim-match";
+import { sourceWord } from "@/lib/evidence-status";
 import { wordLimit } from "@/lib/outreach/weak-points";
 import { reviewLabel } from "@/lib/review-labels";
 import { DECISION_FILTER_HELP, DECISION_FILTER_LABEL, DECISION_KIND, summarizeWaiting, typesFor } from "@/lib/decisions";
 
 export const metadata = { title: "Approvals" };
+const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
 
 // The tiles are the main type filter: four groups that add up to everything waiting.
 const PERSON: ReviewType[] = ["identity_conflict", "no_usable_person"];
@@ -307,7 +309,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                             </div>
                           ) : <p>“{c.text}”</p>}
                           {chk && !chk.supported && <Kb tone="danger">Claim checker: not supported</Kb>}
-                          {(c.factIds ?? []).map((id) => { const e = evById.get(id); return e ? <a key={id} href={e.sourceUrl} target="_blank" rel="noreferrer" className="dz-src">Fact {factStatusWord(e.status)} · {e.sourceType} · {date(e.publishedAt)} <ExternalLink size={10} /></a> : <span key={id} className="dz-over">Missing fact</span>; })}
+                          {(c.factIds ?? []).map((id) => { const e = evById.get(id); return e ? <span key={id} className="dz-src dz-src-line"><EvidenceStatus status={e.status} /><a href={e.sourceUrl} target="_blank" rel="noreferrer">{e.publisher || hostOf(e.sourceUrl)} <ExternalLink size={10} aria-hidden /></a><span>{sourceWord(e.sourceType)}</span><span>{date(e.publishedAt)}</span></span> : <span key={id} className="dz-over">Missing fact</span>; })}
                         </li>
                       );
                     })}

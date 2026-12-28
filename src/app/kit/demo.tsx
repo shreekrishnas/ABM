@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, ConfidenceTag, DataTable, DecisionCard, EmptyState, ErrorBanner, FilterBar, FormField, SkeletonRows, StickySaveBar, type Column } from "@/components/kit";
+import { Badge, ConfidenceTag, DataTable, EvidenceStatus, DecisionCard, EmptyState, ErrorBanner, FilterBar, FormField, SkeletonRows, StickySaveBar, type Column } from "@/components/kit";
 
 type Row = { id: string; name: string; domain: string; industry: string; employees: number; intent: number; status: string };
 const ROWS: Row[] = [
@@ -55,7 +55,11 @@ export function KitDemo() {
         <StickySaveBar changed={name !== saved ? ["Overview"] : []} status={status} onDiscard={() => setName(saved)} onSave={() => { setSaved(name); setStatus("Saved"); }} />
       </section>
       <section><h2 className="card-title">Badges</h2>
-        <div className="kit-row">{(["neutral", "accent", "success", "warning", "danger", "info"] as const).map((t) => <Badge key={t} tone={t}>{t}</Badge>)}{["verified", "probable", "conflicting", "stale"].map((s) => <ConfidenceTag key={s} status={s} />)}</div>
+        <div className="kit-row">{(["neutral", "accent", "success", "warning", "danger", "info"] as const).map((t) => <Badge key={t} tone={t}>{t}</Badge>)}</div>
+      </section>
+      <section><h2 className="card-title">Evidence status</h2>
+        <p className="card-sub">How sure we are of a fact: an icon and a word, no fill. Every screen uses this one mark.</p>
+        <div className="kit-row">{["verified", "probable", "conflicting", "stale"].map((s) => <EvidenceStatus key={s} status={s} />)}</div>
       </section>
     </div>
   );

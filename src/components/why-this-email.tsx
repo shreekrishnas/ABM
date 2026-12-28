@@ -1,6 +1,7 @@
 // "Why this email": the brief an email was written from, shown where people approve it.
 import { ExternalLink } from "lucide-react";
 import type { DraftBrief } from "@/lib/outreach/brief";
+import { EvidenceStatus } from "@/components/kit/evidence-status";
 
 export function WhyThisEmail({ brief }: { brief: DraftBrief | null | undefined }) {
   if (!brief?.whyNow) return null;
@@ -12,7 +13,7 @@ export function WhyThisEmail({ brief }: { brief: DraftBrief | null | undefined }
         <div><dt>Why this person</dt><dd>{brief.whyPerson.role}{brief.whyPerson.title ? ` · ${brief.whyPerson.title}` : ""}{brief.whyPerson.cares.length ? <span className="wte-sub">Cares about {brief.whyPerson.cares.join(", ")}</span> : null}</dd></div>
         <div><dt>Why now</dt><dd>{brief.whyNow.claim}
           <span className="wte-sub">
-            {brief.whyNow.date}{brief.whyNow.confidence != null ? ` · confidence ${brief.whyNow.confidence}` : ""}{brief.whyNow.verified ? " · verified" : ""}
+            <EvidenceStatus status={!!brief.whyNow.verified} /> {brief.whyNow.date}
             {brief.whyNow.url && <> · <a href={brief.whyNow.url} target="_blank" rel="noreferrer">{host ?? "source"} <ExternalLink size={10} /></a></>}
           </span>
           {brief.whyNow.quote && <q className="wte-q">{brief.whyNow.quote}</q>}

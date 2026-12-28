@@ -71,7 +71,6 @@ export function orderFacts<T extends RecordFact>(facts: T[]): T[] {
 /** A quote reads on its own from six words up; shorter ones ("About 2800") need the fact beside them. */
 export const quoteStandsAlone = (q: string | null): q is string => !!q && q.trim().split(/\s+/).length >= 6;
 
-export const FACT_WORD: Record<string, string> = { conflicting: "Disputed", verified: "Confirmed", probable: "Unconfirmed", stale: "Out of date", unknown: "Not checked" };
 
 export interface PriorityParts { intent: number; fit: number; value: number; timing: number; weights?: { intent: number; fit: number; value: number; timing: number } }
 const DEFAULT_WEIGHTS = { intent: 40, fit: 30, value: 20, timing: 10 };

@@ -1111,3 +1111,44 @@ describe("18. A company record leads with what is true and one number", () => {
     await p.close();
   });
 });
+
+describe("20. Each colour means one thing", () => {
+  const rgb = (p: Page, sel: string, prop: "color" | "backgroundColor" | "borderTopColor") => p.locator(sel).first().evaluate((el: Element, k: string) => getComputedStyle(el)[k as "color"], prop);
+  const tokenRgb = (p: Page, token: string) => p.evaluate((t: string) => { const d = document.createElement("i"); d.style.color = `var(${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, token);
+
+  it("a hot company on Companies is a green pill, not rose", async () => {
+    const p = await open("/accounts");
+    const hot = p.locator(".dir-intent.hot");
+    expect(await hot.count(), "the sample data has a hot company").toBeGreaterThan(0);
+    const [bg, rose, danger, pill] = await Promise.all([rgb(p, ".dir-intent.hot", "backgroundColor"), tokenRgb(p, "--rose-ink"), tokenRgb(p, "--danger"), tokenRgb(p, "--pill")]);
+    expect(bg).toBe(pill);
+    expect([rose, danger]).not.toContain(await rgb(p, ".dir-intent.hot", "color"));
+    await p.close();
+  });
+
+  it("the company record shows each fact's status as an icon and a word, with the source type in words", async () => {
+    const p = await open("/review");
+    await p.locator('.rv2-head a[href^="/accounts/"]').first().click();
+    await p.waitForURL(/\/accounts\/[^/?]+$/);
+    await p.locator(".rc-ev .rc-q").first().waitFor();
+    const marks = p.locator(".rc-ev .ev-st");
+    expect(await marks.count()).toBeGreaterThan(0);
+    for (const t of await marks.allInnerTexts()) expect(t).toMatch(/^(Confirmed|Unconfirmed|Disputed|Out of date)$/);
+    expect(await rgb(p, ".rc-ev .ev-st", "backgroundColor")).toBe("rgba(0, 0, 0, 0)");
+    expect(await marks.first().locator("svg").count()).toBe(1);
+    // Cards have the darker edge.
+    expect(await rgb(p, ".rc-ev", "borderTopColor")).toBe(await tokenRgb(p, "--border-2"));
+    await p.goto(p.url() + "?tab=research", { waitUntil: "networkidle" });
+    const research = await p.locator("main").innerText();
+    expect(research).not.toMatch(/average confidence|confidence \d|\bOfficial\b/);
+    await p.close();
+  });
+
+  it("Approvals shows no raw confidence numbers", async () => {
+    const p = await open("/review?type=draft_approval");
+    await p.locator(".rv2-evidence").waitFor();
+    expect(await p.locator(".rv2-evidence").innerText()).not.toMatch(/confidence \d/i);
+    expect(await p.locator(".rv2-evidence .ev-st").count()).toBeGreaterThan(0);
+    await p.close();
+  });
+});

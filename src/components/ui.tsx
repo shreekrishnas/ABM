@@ -1,5 +1,6 @@
 import { TIER_LABEL, tierLabel } from "@/lib/tier-label";
 import { Glide } from "@/components/kit/glide";
+import { EvidenceStatus } from "@/components/kit/evidence-status";
 // Server-safe UI primitives that follow docs/DESIGN-reference.md.
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -65,12 +66,9 @@ export const FIELD_STATUS_STYLE: Record<FieldStatus, string> = {
   unknown: "var(--muted)",
 };
 
-// Plain words (glossary on the company page): two confidence levels people act on, plus the exceptions.
-const FIELD_WORD: Record<FieldStatus, string> = { verified: "confirmed", probable: "unconfirmed", conflicting: "disputed", stale: "out of date", invalid: "wrong", unknown: "not checked" };
-
+/** How sure we are of a field or fact: the one EvidenceStatus mark (Confirmed, Unconfirmed, Disputed, Out of date). */
 export function FieldBadge({ status }: { status: FieldStatus | undefined | null }) {
-  const s = status ?? "unknown";
-  return <Badge color={FIELD_STATUS_STYLE[s]} dot title={s}>{FIELD_WORD[s]}</Badge>;
+  return <EvidenceStatus status={status ?? "unknown"} />;
 }
 
 const AVATAR_PALETTE = ["var(--jade-2)", "var(--lilac-ink)", "var(--rose-ink)", "var(--olive-ink)", "var(--jade-3)", "var(--text-2)"];

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, Loader2, Search, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2, Search, XCircle } from "lucide-react";
 import type { ProspectSuggestion } from "@prisma/client";
 import { db } from "@/lib/db";
 import { activeSeller } from "@/lib/scope";
@@ -8,6 +8,7 @@ import { DIMENSION_LABEL, FIT_WEIGHTS, lookalikeCriteria, type LookalikeEvidence
 import { approveSuggestionsAction, rejectLookalikeAction, researchMoreAction } from "@/app/discover/actions";
 import { RefreshWhileResearching } from "./refresh";
 import { Glide } from "@/components/kit/glide";
+import { EvidenceStatus } from "@/components/kit/evidence-status";
 
 const READINESS: Record<string, { label: string; tone: string; text: string }> = {
   ready: { label: "Ready", tone: "hot", text: "Recent, verified buying event tied to the offering" },
@@ -129,12 +130,12 @@ function LookalikeCard({ r }: { r: ProspectSuggestion }) {
 
       {evidence.length > 0 && (
         <details className="lk-more">
-          <summary>Evidence: {evidence.length} fact{evidence.length === 1 ? "" : "s"}, {verified} verified</summary>
+          <summary>Evidence: {evidence.length} fact{evidence.length === 1 ? "" : "s"}, {verified} confirmed</summary>
           <ul className="lk-ev">
             {evidence.map((e, i) => (
               <li key={i}>
                 <span className="lk-tag">{DIMENSION_LABEL[e.dimension]}</span>
-                {e.verified ? <span className="lk-ver" title={`Stated by ${e.sources} independent source${e.sources === 1 ? "" : "s"}`}><ShieldCheck size={12} aria-hidden /> Verified</span> : <span className="lk-one">One source</span>}
+                <EvidenceStatus status={!!e.verified} title={`Stated by ${e.sources} independent source${e.sources === 1 ? "" : "s"}`} />
                 <p>{e.claim}</p>
                 <blockquote>“{e.quote}”</blockquote>
                 <span className="lk-src">{e.urls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer">{hostOf(u)} <ExternalLink size={11} aria-hidden /></a>)}</span>

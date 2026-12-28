@@ -10,14 +10,15 @@ import { db } from "@/lib/db";
 import { CONFIG } from "@/lib/config";
 import { independentReports } from "@/lib/pipeline/gates";
 import { ensurePrecision } from "@/lib/research/backfill";
-import { TIER_LABEL, confidenceWord } from "@/lib/research/precision";
+import { confidenceWord } from "@/lib/research/precision";
+import { EvidenceStatus } from "@/components/kit/evidence-status";
+import { sourceWord } from "@/lib/evidence-status";
 import type { SellerProfile } from "@/lib/seller/types";
 import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
-import { Badge, Card, Empty, FieldBadge, ago, date } from "@/components/ui";
+import { Card, Empty, FieldBadge, ago, date } from "@/components/ui";
 import { correctFactAction, flagFactAction } from "../../actions";
 import { checkFactAction, keepFactAction, researchQuestionAction } from "./research-actions";
 
-const TIER_COLOR: Record<string, string> = { team: "var(--success)", official: "var(--success)", provider: "var(--success)", press: "var(--info)", news: "var(--info)", company_site: "var(--muted)", careers: "var(--muted)", review_site: "var(--muted)", web: "var(--warning)", mock: "var(--muted)" };
 const confColor = (c: number) => (c >= 75 ? "var(--success)" : c >= 50 ? "var(--info)" : "var(--warning)");
 const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 const groupKey = (e: Evidence) => `${e.key}|${(e.value ?? e.claim).toLowerCase()}`;
@@ -69,12 +70,11 @@ export async function ResearchSummary({ account, sp, unknowns, usedInEmail }: {
     <Card
       title="What we know"
       sub={<><Link href={`/accounts/${account.id}?tab=research`} className="hover:underline">Sources and method</Link></>}
-      action={<span className={`rs-level rs-${level.toLowerCase()}`} title="Strong: at least 2 confirmed facts, average confidence 65+, at most 1 open question">{level}</span>}
+      action={<span className={`rs-level rs-${level.toLowerCase()}`} title="Strong: at least 2 confirmed facts from strong sources, at most 1 open question">{level}</span>}
     >
       <div className="rs-stats">
         <span><b className="tnum">{usable.length}</b> fact{usable.length === 1 ? "" : "s"}</span>
         <span><b className="tnum">{verified}</b> confirmed</span>
-        <span><b className="tnum">{usable.length ? avg : "—"}</b> average confidence</span>
         <span><b className="tnum">{unknowns.length}</b> open question{unknowns.length === 1 ? "" : "s"}</span>
         {conflicts.length > 0 && <span className="rs-warn"><b className="tnum">{new Set(conflicts.map((c) => c.key)).size}</b> disagreement{new Set(conflicts.map((c) => c.key)).size === 1 ? "" : "s"}</span>}
       </div>
@@ -82,7 +82,7 @@ export async function ResearchSummary({ account, sp, unknowns, usedInEmail }: {
       {whyNow && (
         <div className="rs-why">
           <Sparkles size={15} aria-hidden />
-          <span><b>Why now:</b> {whyNow.claim} <span className="muted">· {whyNow.eventDate ? monthYear(whyNow.eventDate) : date(whyNow.publishedAt)} · confidence {whyNow.confidence ?? "—"}</span></span>
+          <span><b>Why now:</b> {whyNow.claim} <span className="muted">· {whyNow.eventDate ? monthYear(whyNow.eventDate) : date(whyNow.publishedAt)}</span> <EvidenceStatus status={whyNow.status} /></span>
         </div>
       )}
 
@@ -96,7 +96,7 @@ export async function ResearchSummary({ account, sp, unknowns, usedInEmail }: {
                 {conflicts.filter((c) => c.key === key).map((c) => (
                   <div key={c.id} className="rs-cside">
                     <p>{c.claim}</p>
-                    <p className="rs-meta"><Badge color={TIER_COLOR[c.sourceType] ?? "var(--muted)"}>{TIER_LABEL[c.sourceType] ?? c.sourceType}</Badge> <a href={c.sourceUrl} target="_blank" rel="noreferrer">{c.publisher ?? c.sourceUrl}</a> · {date(c.publishedAt)}</p>
+                    <p className="rs-meta"><a href={c.sourceUrl} target="_blank" rel="noreferrer">{c.publisher ?? c.sourceUrl}</a> · {sourceWord(c.sourceType)} · {date(c.publishedAt)}</p>
                     <ActionButton action={keepFactAction.bind(null, c.id)} className="btn btn-secondary btn-sm" confirm="Keep this version? The other is retired and never used.">Keep this one</ActionButton>
                   </div>
                 ))}
@@ -141,9 +141,9 @@ function FactRow({ e, label, reports, used }: { e: Evidence; label: string; repo
       <div className="flex flex-wrap items-start justify-between gap-2">
         <span className="min-w-[12rem] flex-1 text-sm rs-claim">{e.claim}</span>
         <span className="flex shrink-0 items-center gap-1.5">
-          <span className="rs-conf" title={`Confidence ${c} of 100: source strength, independent sources, page read in full, exact quote and age`}>
+          <span className="rs-conf" title="How sure we are: source strength, independent sources, page read in full, exact quote and age">
             <span className="rs-bar"><span style={{ width: `${c}%`, background: confColor(c) }} /></span>
-            <span className="tnum">{confidenceWord(c)} {c}</span>
+            <span>{confidenceWord(c)}</span>
           </span>
           <FieldBadge status={e.status as FieldStatus} />
           <ActionButton action={checkFactAction.bind(null, e.id)} className={`btn btn-ghost btn-sm${e.checkedAt ? " rs-checked" : ""}`} title={e.checkedAt ? `Checked by ${e.checkedBy ?? "the team"} · click to undo` : "Looks right: you checked it against the source"}><Check size={13} /></ActionButton>
@@ -170,8 +170,7 @@ function FactRow({ e, label, reports, used }: { e: Evidence; label: string; repo
       </div>
       <div className="ev-meta">
         <span className="ev-key">{label}</span>
-        <Badge color={TIER_COLOR[e.sourceType] ?? "var(--muted)"}>{TIER_LABEL[e.sourceType] ?? e.sourceType}</Badge>
-        {e.sourceType === "team" ? <span>{e.publisher ? `Corrected by ${e.publisher.split("@")[0]}` : "Corrected by the team"}</span> : <a href={e.sourceUrl} target="_blank" rel="noreferrer">{host}</a>}
+        {e.sourceType === "team" ? <span>{e.publisher ? `Corrected by ${e.publisher.split("@")[0]}` : "Corrected by the team"}</span> : <><a href={e.sourceUrl} target="_blank" rel="noreferrer">{host}</a><span>{sourceWord(e.sourceType)}</span></>}
         <span title={e.pageDate && e.eventDate ? `Page published ${date(e.pageDate)}` : undefined}>{when} · {ago(e.publishedAt)}</span>
         <span>{reports >= 2 ? `${reports} independent sources` : "1 source"}</span>
         {!e.fullText && e.sourceType !== "team" && <span title="Only the search snippet could be read, not the full page">snippet only</span>}
