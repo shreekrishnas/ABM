@@ -88,16 +88,16 @@ describe("2. Find companies", () => {
 });
 
 describe("3. Long tasks don't hold up the app", () => {
-  it("Run pipeline answers at once and another section opens straight away", async () => {
+  it("Research again › Continue (the pipeline run) answers at once and another section opens straight away", async () => {
     const p = await open("/accounts");
     await p.locator(".dir-table tbody a.dir-co").first().click();
     await p.waitForSelector(".peek-drawer");
     await p.locator("[data-peek-open]").click();
     await p.waitForURL(/\/accounts\/[^/?]+$/);
     const t = Date.now();
-    // Run pipeline sits in the page's ⋯ menu.
+    // The pipeline run sits in the page's ⋯ menu, under Research again › Continue.
     await p.locator(".pf-rh .pf-more > summary").first().click();
-    await p.getByRole("button", { name: /Run pipeline/ }).click();
+    await p.getByRole("button", { name: /^Continue/ }).click();
     await p.waitForSelector("text=/Started:|Already running|Live research is off/", { timeout: 10_000 });
     expect(Date.now() - t).toBeLessThan(5_000);
     const t2 = Date.now();
@@ -1058,6 +1058,56 @@ describe("17. Loading screens and the done check", () => {
     expect(await sk.evaluate((e: HTMLElement) => getComputedStyle(e).animationName)).toBe("none");
     expect(await sk.locator(".sk-bone").first().evaluate((e: HTMLElement) => getComputedStyle(e).animationName)).toBe("none");
     await p.locator(".rv2-queue").waitFor({ timeout: 15000 });
+    await p.close();
+  });
+});
+
+describe("18. A company record leads with what is true and one number", () => {
+  const openRecord = async () => {
+    const p = await open("/review");
+    await p.locator('.rv2-head a[href^="/accounts/"]').first().click();
+    await p.waitForURL(/\/accounts\/[^/?]+$/);
+    await p.locator(".rc-band").waitFor();
+    return p;
+  };
+  const inView = (p: Page, sel: string) => p.locator(sel).evaluateAll((els: Element[]) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
+
+  it("shows the summary band and at least three quote cards without scrolling at 1440 × 900", async () => {
+    const p = await openRecord();
+    expect(p.viewportSize()).toEqual({ width: 1440, height: 900 });
+    expect(await inView(p, ".rc-band")).toBe(1);
+    expect(await inView(p, ".rc-ev .rc-q")).toBeGreaterThanOrEqual(3);
+    await p.close();
+  });
+
+  it("shows one score number until 'How the score is built' is opened", async () => {
+    const p = await openRecord();
+    const numbers = () => p.locator(".rc-pri-v b, .rc-built .rc-sv b").evaluateAll((els: HTMLElement[]) => els.filter((e) => e.checkVisibility()).length);
+    expect(await numbers()).toBe(1);
+    expect(await p.locator(".rc-pri-d").textContent()).toMatch(/fit|signal|company/);
+    await p.locator(".rc-built > summary").click();
+    expect(await numbers()).toBeGreaterThanOrEqual(5);
+    expect(await p.locator(".rc-built .rc-sn").first().textContent()).toMatch(/^Intent \d+ · Fit \d+ · Value \d+ · Timing \d+$/);
+    expect(await p.locator(".rc-built .rc-fit").count(), "the fit breakdown moved in here").toBe(1);
+    await p.close();
+  });
+
+  it("every quote card links to its source in a new tab", async () => {
+    const p = await openRecord();
+    const links = await p.locator(".rc-q-m a").evaluateAll((els: HTMLAnchorElement[]) => els.map((a) => ({ href: a.href, target: a.target, rel: a.rel })));
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) expect(l).toMatchObject({ href: expect.stringMatching(/^https?:\/\//), target: "_blank", rel: "noreferrer" });
+    expect(await p.locator(".rc-ev header a").textContent()).toMatch(/^See all \d+ facts?$/);
+    await p.close();
+  });
+
+  it("has one main button, with both research options in More", async () => {
+    const p = await openRecord();
+    expect(await p.locator(".rc-band .pf-act > .btn-primary").count()).toBe(1);
+    await p.locator(".rc-band .pf-more > summary").click();
+    const menu = p.locator(".rc-band .pf-menu");
+    expect(await menu.locator(".rc-menu-h").textContent()).toBe("Research again");
+    expect(await menu.locator(".rc-menu-2").allTextContents()).toEqual([expect.stringMatching(/^Continue/), expect.stringMatching(/^Start over/)]);
     await p.close();
   });
 });

@@ -1671,3 +1671,46 @@ html { zoom: var(--zoom); }
 }
 @keyframes dnPop { from { transform: scale(0.6); opacity: 0; } }
 @keyframes dnDraw { from { stroke-dashoffset: 1; } }
+
+/* Company record (Fix 5): a summary band with one number, evidence first, the score behind a disclosure. */
+.rc-band { padding: 16px 24px; background: var(--surface); border: 1px solid var(--border); border-bottom-color: var(--border-2); border-radius: var(--r-lg); align-items: center; }
+.rc-band .pf-rh-id { gap: 6px; }
+.rc-band .pf-act { padding-top: 0; }
+.rc-pri { display: grid; gap: 2px; min-width: 170px; max-width: 260px; padding: 2px 18px; border-left: 1px solid var(--border-soft); }
+.rc-pri-l { font-size: var(--fs-12); font-weight: 600; color: var(--muted); }
+.rc-pri-v { display: inline-flex; align-items: baseline; gap: 8px; }
+.rc-pri-v b { font-size: var(--fs-28); font-weight: 600; line-height: 1.1; color: var(--text); }
+.rc-pri-v em { font-style: normal; font-size: var(--fs-13); font-weight: 600; color: var(--jade-2); }
+.rc-pri-d { font-size: var(--fs-13); line-height: 1.35; color: var(--text-2); }
+.pf-menu .rc-menu-h { padding: 6px 10px 2px; font-size: var(--fs-11-5); font-weight: 600; color: var(--muted); }
+.pf-menu .btn.rc-menu-2 { height: auto; padding: 7px 10px; align-items: flex-start; white-space: normal; }
+.pf-menu .btn.rc-menu-2 > svg { margin-top: 2px; flex: none; }
+.pf-menu .btn.rc-menu-2 small { display: block; padding: 2px 0 0; font-weight: 400; font-size: var(--fs-12); color: var(--muted); }
+.pf-menu:has(.rc-menu-2) { min-width: 280px; }
+
+.rc-ev-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rc-q { padding: 12px 16px; border: 1px solid var(--border-2); border-radius: var(--r-md); background: var(--surface); }
+.rc-q-t { margin: 0; font-size: var(--fs-14); line-height: 1.45; color: var(--text); }
+.pf-rail .rc-q-t { font-size: var(--fs-14); color: var(--text); }
+.rc-q-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0 0; font-size: var(--fs-12); color: var(--muted); }
+.pf-rail .rc-q-m { margin-top: 6px; font-size: var(--fs-12); color: var(--muted); }
+.rc-q-m a { display: inline-flex; align-items: center; gap: 3px; color: var(--jade-2); text-decoration: none; }
+.rc-q-m a:hover { text-decoration: underline; }
+.rc-q-s { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.rc-q-s.ok { color: var(--success); }
+.rc-q-s.warn { color: var(--olive-ink); }
+.rc-q-s.risk { color: var(--rose-ink); }
+.rc-q-s.muted { color: var(--muted); }
+.rc-ev-dis { margin-bottom: 12px; padding: 10px; border-radius: var(--r-md); background: var(--rose-soft); }
+.rc-ev-dis h3 { margin: 0 0 8px; font-size: var(--fs-12-5); font-weight: 600; color: var(--rose-ink); }
+.rc-ev-empty { display: grid; gap: 10px; justify-items: start; }
+
+.rc-built > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.rc-built > summary::-webkit-details-marker { display: none; }
+.rc-built > summary h2 { margin: 0; font-size: var(--fs-14); font-weight: 620; color: var(--text); }
+.rc-built > summary h2::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
+.rc-built[open] > summary h2::before { content: "▾"; }
+.rc-built > summary .muted { font-size: var(--fs-12); }
+.rc-built[open] > summary { margin-bottom: 10px; }
+.rc-built-w { margin-top: 8px; font-size: var(--fs-12); color: var(--muted); }
+.rc-q-short { color: var(--muted); }

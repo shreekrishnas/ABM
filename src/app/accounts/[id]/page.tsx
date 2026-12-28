@@ -10,7 +10,7 @@ import { PIPELINE_STATUS_LABEL, PROGRESS_LABEL } from "@/lib/stage-docs";
 import { ensureSellerPacks } from "@/lib/seller";
 import type { TwinSnapshot } from "@/lib/pipeline/stages/research";
 import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
-import { Avatar, Badge, Card, Empty, FieldBadge, Kpi, Meter, StageBadge, TabLinks, TierBadge, ago, date, money } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, FieldBadge, Kpi, Meter, StageBadge, TabLinks, ago, date, money } from "@/components/ui";
 import { addNoteAction, correctFactAction, flagFactAction, manualHandoffAction, reResearchAction, runAccountAction, unflagFactAction, updateAccountAction } from "../../actions";
 import { latestBrief } from "@/lib/brain/strategist";
 import { reviewLabel } from "@/lib/review-labels";
@@ -36,6 +36,9 @@ import { Glossary, VerdictPill } from "./at-a-glance";
 import { MoreMenu, NextCard, RailCard, RailRow, RecordGrid, Seg } from "@/components/layout/frame";
 import { glanceForOne } from "@/lib/accounts/glance";
 import { StakeholdersCard } from "./stakeholders-card";
+import { EvidenceCards } from "./evidence-cards";
+import { TIER_WORD, dollars, isSalesReady, orderFacts, primaryAction, priorityDrivers, type RecordFact } from "@/lib/record-view";
+import { researchAllowed } from "@/lib/admin/research-clients";
 
 const VIA_LABEL: Record<string, string> = { csv: "CSV upload", api: "the API", manual: "manual entry", lookalike: "Lookalikes", discovery: "a company search", website_visitor: "website visitors", market_scan: "the market scan" };
 
@@ -87,7 +90,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     );
   }
 
-  const [ledger, events, signals, users, brief, flagged, engines, glance] = await Promise.all([
+  const [ledger, events, signals, users, brief, flagged, engines, glance, factRows, researchOn] = await Promise.all([
     db.ledgerEntry.aggregate({ where: { accountId: id }, _sum: { amountMicros: true } }),
     tab === "pipeline" ? db.pipelineEvent.findMany({ where: { accountId: id }, orderBy: { createdAt: "desc" }, take: 300 }) : Promise.resolve([]),
     tab === "activity" || tab === "overview" ? db.signal.findMany({ where: { accountId: id }, orderBy: { occurredAt: "desc" }, take: 60, include: { contact: true } }) : Promise.resolve([]),
@@ -96,6 +99,12 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     db.evidence.findMany({ where: { accountId: id, flagged: true }, orderBy: { createdAt: "desc" } }),
     db.evidence.findMany({ where: { accountId: id }, select: { id: true, engine: true } }),
     glanceForOne(a),
+    db.evidence.findMany({
+      where: { accountId: id, supersededById: null, flagged: false },
+      select: { id: true, key: true, claim: true, value: true, quote: true, sourceUrl: true, sourceType: true, publishedAt: true, status: true, flagged: true, supersededById: true, retrievedAt: true, createdAt: true },
+      orderBy: { publishedAt: "desc" },
+    }),
+    researchAllowed(a.sellerId),
   ]);
   const engineOf = new Map(engines.map((e) => [e.id, e.engine]));
   const flaggedIds = new Set(flagged.map((f) => f.id));
@@ -136,13 +145,27 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const ELIG_TONE = { ok: "jade", warn: "olive", risk: "rose", muted: "grey" } as const;
   const nextText = brief?.nextBestAction ?? glance?.next ?? null;
   const people = a.contacts.length;
+  // What the record leads with: the facts in reading order, the one main button, Priority's reasons.
+  const facts = orderFacts(factRows as RecordFact[]);
+  const usableFacts = factRows.filter((f) => f.status === "verified" || f.status === "probable");
+  const newestFactAt = usableFacts.reduce<Date | null>((m, f) => { const t = f.retrievedAt ?? f.createdAt; return !m || t > m ? t : m; }, null);
+  const primary = primaryAction({
+    draftReviewId: a.reviewItems.find((r) => r.type === "draft_approval")?.id ?? null,
+    pendingDrafts,
+    salesReady: isSalesReady(a, CONFIG.engagement.stages.MQA),
+    usableFacts: usableFacts.length,
+    newestFactAt,
+    researchOn,
+  });
+  const draftReview = a.reviewItems.find((r) => r.type === "draft_approval");
+  const drivers = priorityDrivers(a.priorityParts as Parameters<typeof priorityDrivers>[0]);
   const groups = new Set(a.contacts.map((c) => c.buyingRole ?? "unknown").filter((r) => r !== "unknown")).size;
 
   return (
     <div className="pf page-enter rc">
       <Crumbs items={[{ label: "Companies", href: "/accounts" }, { label: a.name, href: tab !== "overview" ? `/accounts/${a.id}` : undefined }, ...(tab !== "overview" ? [{ label: TAB_LABEL[tab] ?? tab }] : [])]} />
 
-      <header className="pf-rh">
+      <header className="pf-rh rc-band">
         <Avatar name={a.name} id={a.id} size={52} />
         <div className="pf-rh-id">
           <h1 className="pf-rh-name">{a.name}</h1>
@@ -155,7 +178,6 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           </div>
           <div className="pf-rh-chips">
             <StageBadge stage={a.stage} />
-            <TierBadge tier={a.tier} />
             {a.relationship !== "prospect" && <Badge color="var(--text-2)">{a.relationship}</Badge>}
             <span className="rc-chip">Owner {a.owner?.name ?? "unassigned"}</span>
             <span className={`rc-chip ${ELIG_TONE[elig.tone]}`} title={elig.why}>Outreach: {elig.label}</span>
@@ -163,15 +185,27 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           <ol className="pf-steps" aria-label={`Progress: ${stepNow}${stoppedAt ? `, stopped (${stoppedAt})` : ""}`}>
             {FLOW_STEPS.map((s, i) => <li key={s} className={i < stepIdx ? "done" : i === stepIdx ? (stoppedAt ? "stop" : "now") : undefined} title={i === stepIdx && stoppedAt ? stoppedAt : undefined}><i /><span>{s}</span></li>)}
           </ol>
-          <div className="pf-rh-origin" title="Who brought this company in, how, and who approved it">{originLine(a)}</div>
+        </div>
+        {/* One number before "How the score is built": Priority, its tier word and its two biggest reasons. */}
+        <div className="rc-pri" title="Priority (0–100) decides who comes first. How it is built is below, under the evidence.">
+          <span className="rc-pri-l">Priority</span>
+          <span className="rc-pri-v"><b className="tnum">{a.priorityScore ?? "—"}</b>{a.tier && TIER_WORD[a.tier] && <em>{TIER_WORD[a.tier]}</em>}</span>
+          <span className="rc-pri-d">{a.priorityScore != null && drivers.length ? drivers.join(", ") : "Scored after research"}</span>
         </div>
         <div className="pf-act">
-          <AddTaskButton target={{ accountId: a.id, label: a.name }} className="btn btn-secondary" />
+          {primary.kind === "approve" ? <Link href={draftReview ? `/review?type=draft_approval&pick=${draftReview.id}` : `/accounts/${a.id}?tab=outreach`} className="btn btn-primary">{primary.label}</Link>
+            : primary.kind === "handoff" ? <ActionButton action={manualHandoffAction.bind(null, a.id)} className="btn btn-primary" confirm="Hand this account to its owner now? Automated outreach will pause."><Handshake size={14} /> {primary.label}</ActionButton>
+            : primary.kind === "research" ? <ActionButton action={reResearchAction.bind(null, a.id)} className="btn btn-primary" title="Research again from scratch under the current rules, in the background"><RotateCcw size={14} /> {primary.label}</ActionButton>
+            : <AddTaskButton target={{ accountId: a.id, label: a.name }} className="btn btn-primary" />}
           <MoreMenu label="Company actions">
-            <ActionButton action={runAccountAction.bind(null, a.id, undefined)} className="btn" title="Continue from the next stage"><Play size={14} /> Run pipeline</ActionButton>
-            <ActionButton action={reResearchAction.bind(null, a.id)} className="btn" title="Research again from scratch under the current rules, in the background"><RotateCcw size={14} /> Re-research</ActionButton>
-            <hr />
-            <ActionButton action={manualHandoffAction.bind(null, a.id)} className="btn" confirm="Hand this account to its owner now? Automated outreach will pause."><Handshake size={14} /> Hand off to the owner</ActionButton>
+            {primary.kind !== "task" && <AddTaskButton target={{ accountId: a.id, label: a.name }} className="btn" />}
+            <div className="rc-menu-h">Research again</div>
+            <ActionButton action={runAccountAction.bind(null, a.id, undefined)} className="btn rc-menu-2"><Play size={14} /><span>Continue<small>Picks up from the next step and keeps what we have</small></span></ActionButton>
+            <ActionButton action={reResearchAction.bind(null, a.id)} className="btn rc-menu-2"><RotateCcw size={14} /><span>Start over<small>Researches from scratch under today&apos;s rules, in the background</small></span></ActionButton>
+            {primary.kind !== "handoff" && <>
+              <hr />
+              <ActionButton action={manualHandoffAction.bind(null, a.id)} className="btn" confirm="Hand this account to its owner now? Automated outreach will pause."><Handshake size={14} /> Hand off to the owner</ActionButton>
+            </>}
           </MoreMenu>
         </div>
       </header>
@@ -217,31 +251,36 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       {tab === "overview" && (
         <RecordGrid
           main={<>
+            <EvidenceCards accountId={a.id} facts={facts} researchOn={researchOn} />
+
             <section className="pf-rail rc-card" id="fit">
               <header><h2>Worth pursuing?</h2>{glance && <VerdictPill verdict={glance.verdict} />}</header>
               {glance?.verdict.why && <p>{glance.verdict.why}</p>}
               {brief && (brief.verdictWhy !== glance?.verdict.why || brief.painPoints[0]) && <p className="rc-sum">{brief.verdictWhy !== glance?.verdict.why && <><b>Account summary:</b> {brief.verdictWhy} </>}{brief.painPoints[0] ? <><b>Top pain:</b> {brief.painPoints[0].pain}</> : null}</p>}
-              <details className="rc-fit">
-                <summary>Fit {a.fitScore ?? "—"}/100 for {sp.name}{a.useCase ? ` · lead with ${sp.useCases.find((u) => u.key === a.useCase)?.name ?? a.useCase}` : ""} <span className="muted">({a.fitReasons.length} reason{a.fitReasons.length === 1 ? "" : "s"})</span></summary>
-                {a.fitReasons.length === 0 ? <span className="muted text-xs">Run the pipeline to score this account.</span> : (
-                  <ul className="grid gap-3">
-                    {a.fitReasons.map((r) => {
-                      const m = r.match(/^([^:]+): (unknown|(\d+)\/(\d+)) — (.*)$/);
-                      if (!m) return <li key={r} className="text-xs secondary">{r}</li>;
-                      const [, lbl, , got, max, why] = m;
-                      return (
-                        <li key={r}>
-                          <div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold" style={{ color: "var(--text-primary)" }}>{lbl}</span><span className="tnum muted">{got ? `${got}/${max}` : "unknown"}</span></div>
-                          {got && <Meter value={Number(got)} max={Number(max)} color={Number(got) / Number(max) >= 0.7 ? "var(--jade)" : Number(got) / Number(max) >= 0.4 ? "var(--olive)" : "var(--rose)"} />}
-                          <div className="muted mt-1 text-[0.72rem]">{why}</div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {a.useCase && <p className="secondary mt-3 rounded-xl px-3 py-2 text-xs" style={{ background: "var(--surface-card-header)" }}>{sp.useCases.find((u) => u.key === a.useCase)?.pains}</p>}
-              </details>
             </section>
+
+            <HeaderSignals account={a} brief={brief} intent={reading ? { score: reading.score, level: reading.level } : null} progress={{ step: stepIdx, steps: [...FLOW_STEPS], stopped: stoppedAt }} variant="built">
+                <details className="rc-fit" open>
+                  <summary>Fit {a.fitScore ?? "—"}/100 for {sp.name}{a.useCase ? ` · lead with ${sp.useCases.find((u) => u.key === a.useCase)?.name ?? a.useCase}` : ""} <span className="muted">({a.fitReasons.length} reason{a.fitReasons.length === 1 ? "" : "s"})</span></summary>
+                  {a.fitReasons.length === 0 ? <span className="muted text-xs">Run the pipeline to score this account.</span> : (
+                    <ul className="grid gap-3">
+                      {a.fitReasons.map((r) => {
+                        const m = r.match(/^([^:]+): (unknown|(\d+)\/(\d+)) — (.*)$/);
+                        if (!m) return <li key={r} className="text-xs secondary">{r}</li>;
+                        const [, lbl, , got, max, why] = m;
+                        return (
+                          <li key={r}>
+                            <div className="mb-1 flex justify-between gap-2 text-xs"><span className="font-semibold" style={{ color: "var(--text-primary)" }}>{lbl}</span><span className="tnum muted">{got ? `${got}/${max}` : "unknown"}</span></div>
+                            {got && <Meter value={Number(got)} max={Number(max)} color={Number(got) / Number(max) >= 0.7 ? "var(--jade)" : Number(got) / Number(max) >= 0.4 ? "var(--olive)" : "var(--rose)"} />}
+                            <div className="muted mt-1 text-[0.72rem]">{why}</div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {a.useCase && <p className="secondary mt-3 rounded-xl px-3 py-2 text-xs" style={{ background: "var(--surface-card-header)" }}>{sp.useCases.find((u) => u.key === a.useCase)?.pains}</p>}
+                </details>
+            </HeaderSignals>
 
             <section className="pf-rail rc-card">
               <header><h2>Why now</h2>{reading && <span className="ch-chips">{reading.families.map((f) => <FamilyChip key={f} family={f} />)}</span>}</header>
@@ -262,8 +301,6 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
             </section>
           </>}
           rail={<>
-            <HeaderSignals account={a} brief={brief} intent={reading ? { score: reading.score, level: reading.level } : null} progress={{ step: stepIdx, steps: [...FLOW_STEPS], stopped: stoppedAt }} variant="rail" />
-
             <RailCard title="Who to contact" action={<Link href={`/accounts/${a.id}?tab=people`} className="td2-link">Buying group</Link>}>
               {glance?.contact ? <p><Link href={`/people/${glance.contact.id}`} className="rc-strong">{glance.contact.name}</Link><br /><span className="muted">{[glance.contact.title, glance.contact.role].filter(Boolean).join(" · ")}</span></p> : <p className="muted">Not found yet</p>}
               <RailRow label="People found">{people}</RailRow>
@@ -288,7 +325,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
                   {a.reviewItems.map((r) => <Link key={r.id} href={`/review?type=${r.type}&pick=${r.id}`} className="rc-link"><Flag size={12} aria-hidden /> {reviewLabel(r.type)}</Link>)}
                 </div>
               )}
-              <RailRow label="Research spend">{money(spent)} of {money(cap)}</RailRow>
+              <RailRow label="Research spend">{dollars(spent)} of {money(cap)}</RailRow>
+              <p className="pf-rh-origin" title="Who brought this company in, how, and who approved it">{originLine(a)}</p>
             </RailCard>
 
             <RailCard title="Owner & settings">
