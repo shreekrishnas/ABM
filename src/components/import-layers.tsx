@@ -88,7 +88,7 @@ export async function SuggestionReview({ origin, seed, emptyText }: { origin: Or
       <div className="min-w-0">
         <div className="truncate font-semibold" style={{ color: "var(--text-primary)" }}>{r.name}</div>
         <div className="muted truncate text-xs">{[r.domain, r.industry, r.country ?? "country unknown", r.employees != null ? `${r.employees.toLocaleString()} employees` : "size unknown"].filter(Boolean).join(" · ")}</div>
-        {r.reason && <div className="text-xs" style={{ color: "var(--intent-hot)" }}>{r.reason}</div>}
+        {r.reason && <div className="text-xs" style={{ color: "var(--danger)" }}>{r.reason}</div>}
         {origin === "lookalike" && (() => {
           const sim = similarity(r.seedProfile as SeedProfile | null, r);
           return sim.traits.length ? (

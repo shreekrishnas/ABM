@@ -925,7 +925,7 @@ a.rc-s:hover .rc-sl { color: var(--jade-2); }
 .rc-sl .ch-ring { width: 20px; height: 20px; }
 .rc-sv { text-align: right; font-size: var(--fs-15); color: var(--text); }
 .rc-sv small { margin-left: 3px; font-size: var(--fs-11-5); color: var(--muted); }
-.rc-sv.hot b { color: var(--rose-ink); }
+.rc-sv.hot b { color: var(--intent-hot); }
 .rc-sn { grid-column: 1 / -1; font-size: var(--fs-12); color: var(--muted); }
 .rc .aag-gloss { margin: 0; }
 .rc .pf-rec-main > .card, .rc .pf-rec-rail > .card { margin: 0; }
@@ -1714,3 +1714,18 @@ html { zoom: var(--zoom); }
 .rc-built[open] > summary { margin-bottom: 10px; }
 .rc-built-w { margin-top: 8px; font-size: var(--fs-12); color: var(--muted); }
 .rc-q-short { color: var(--muted); }
+
+/* Fix 7: intent colours. Hot is the act colour (solid green with a flame), warm is olive, quiet is plain
+   grey text. Rose and danger never mean intent. */
+.intent.hot { color: var(--on-accent); background: var(--pill); }
+.intent.warm { color: var(--olive-ink); background: var(--olive-soft); }
+.intent.cold { color: var(--muted); background: transparent; padding-left: 0; padding-right: 0; }
+.intent.cold .dot { box-shadow: none; }
+
+/* Fix 7: one mark for how sure a fact is. Icon and word, no fill. */
+.ev-st { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 500; line-height: 1.3; white-space: nowrap; vertical-align: middle; }
+.ev-st > svg { flex: none; }
+.ev-st.confirmed { color: var(--jade-2); }
+.ev-st.unconfirmed { color: var(--olive-ink); }
+.ev-st.disputed { color: var(--rose-ink); }
+.ev-st.out_of_date { color: var(--muted); }

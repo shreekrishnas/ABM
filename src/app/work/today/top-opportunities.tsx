@@ -6,7 +6,7 @@ import { nextBestAction, priorityFor, type PriorityParts } from "@/lib/brain/pri
 import { Avatar } from "@/components/ui";
 import { whyNowReasons, whyNowShort } from "@/lib/why-now";
 import { Badge, DataTable, EmptyState, type Column } from "@/components/kit";
-import type { IntentLevel } from "@/components/v2";
+import { IntentPill, type IntentLevel } from "@/components/v2";
 
 const DAY = 86_400_000;
 type Reading = { score: number; level: IntentLevel; whyNow: string | null };
@@ -91,7 +91,7 @@ export async function TopOpportunities({ now, compact }: { now: Date; compact?: 
     { key: "p", header: "Priority", align: "right", cell: ({ a, parts }) => (
       <span title={parts ? `Weights: intent ${parts.weights.intent}%, fit ${parts.weights.fit}%, value ${parts.weights.value}%, timing ${parts.weights.timing}%` : undefined}><b className="tnum">{a.priorityScore}</b>{parts && <span className="td2-s tnum">I {parts.intent} · F {parts.fit} · V {parts.value} · T {parts.timing}</span>}</span>
     ) },
-    { key: "i", header: "Intent", cell: ({ r }) => (r ? <Badge tone={r.level === "hot" ? "danger" : r.level === "warm" ? "warning" : "info"}>{r.level[0].toUpperCase() + r.level.slice(1)} · {Math.round(r.score)}</Badge> : <span className="td2-s">—</span>) },
+    { key: "i", header: "Intent", cell: ({ r }) => (r ? <IntentPill level={r.level} score={Math.round(r.score)} /> : <span className="td2-s">—</span>) },
     { key: "w", header: "Why", priority: 2, cell: ({ r }) => <span className="td2-why">{whyNowReasons(r?.whyNow).join(" · ") || "No converging signals yet"}</span> },
     { key: "n", header: "Next best action", cell: ({ action, href }) => <span className="td2-next"><Link href={href} className="btn btn-secondary btn-sm">{action.text}</Link><span className="td2-s">{action.why}</span></span> },
   ];

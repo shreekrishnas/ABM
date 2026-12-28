@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, Info, XCircle } from "lucide-react";
+import { EvidenceStatus } from "./evidence-status";
 
 export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 
@@ -8,17 +8,7 @@ export function Badge({ tone = "neutral", icon, children }: { tone?: Tone; icon?
   return <span className={`k-badge ${tone}`}>{icon}{children}</span>;
 }
 
-const CONF: Record<string, { tone: Tone; label: string; Icon: typeof Info }> = {
-  verified: { tone: "success", label: "Verified", Icon: CheckCircle2 },
-  probable: { tone: "warning", label: "Single source", Icon: AlertTriangle },
-  conflicting: { tone: "danger", label: "Disputed", Icon: XCircle },
-  stale: { tone: "neutral", label: "Dated", Icon: CircleDashed },
-  unknown: { tone: "neutral", label: "Unchecked", Icon: CircleDashed },
-  invalid: { tone: "danger", label: "Wrong", Icon: XCircle },
-};
-
-/** How sure we are of a fact: icon + word + colour, never colour alone. */
+/** How sure we are of a fact: now the one EvidenceStatus mark (kept under this name for existing uses). */
 export function ConfidenceTag({ status }: { status: string }) {
-  const c = CONF[status] ?? CONF.unknown;
-  return <Badge tone={c.tone} icon={<c.Icon size={12} aria-hidden />}>{c.label}</Badge>;
+  return <EvidenceStatus status={status} />;
 }

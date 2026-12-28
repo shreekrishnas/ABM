@@ -1,7 +1,7 @@
 // v2 building blocks (docs/DESIGN.md): action-first rows, intent pill, stepper, hero.
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Flame } from "lucide-react";
 
 export type IntentLevel = "hot" | "warm" | "cold";
 const INTENT_VAR: Record<IntentLevel, string> = { hot: "var(--intent-hot)", warm: "var(--intent-warm)", cold: "var(--intent-cold)" };
@@ -9,8 +9,8 @@ const INTENT_WORD: Record<IntentLevel, string> = { hot: "Hot", warm: "Warm", col
 
 export function IntentPill({ level, score, title }: { level: IntentLevel; score?: number; title?: string }) {
   return (
-    <span className="intent" title={title} style={{ ["--c" as string]: INTENT_VAR[level] }}>
-      <span className="dot" />
+    <span className={`intent ${level}`} title={title} style={{ ["--c" as string]: INTENT_VAR[level] }}>
+      {level === "hot" ? <Flame size={12} aria-hidden /> : <span className="dot" />}
       {INTENT_WORD[level]}{score != null && <span className="tnum" style={{ opacity: 0.75 }}>· {score}</span>}
     </span>
   );

@@ -255,7 +255,7 @@ details.more[open] > summary::before { transform: rotate(90deg); }
 .flow-stepper .dot { position: relative; z-index: 1; width: 18px; height: 18px; border-radius: 9999px; display: grid; place-items: center; background: var(--surface-card); border: 2px solid var(--border-default); color: var(--on-accent); }
 .flow-stepper li.done .dot { background: var(--accent-indigo); border-color: var(--accent-indigo); }
 .flow-stepper li.now .dot { border-color: var(--accent-indigo); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-indigo) 20%, transparent); }
-.flow-stepper li.stopped .dot { border-color: var(--intent-hot); background: var(--intent-hot); }
+.flow-stepper li.stopped .dot { border-color: var(--danger); background: var(--danger); }
 .flow-stepper .lbl { font-size: 0.64rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .flow-stepper li.now .lbl, .flow-stepper li.stopped .lbl { color: var(--text-primary); font-weight: 700; }
 

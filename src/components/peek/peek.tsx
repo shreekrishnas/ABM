@@ -53,7 +53,7 @@ export async function CompanyPeek({ id, close }: { id: string; close: string }) 
         {r && <IntentPill level={r.level} score={r.score} />}
         {a.priorityScore != null && <span className="chip" title={pp ? `intent ${pp.intent} · fit ${pp.fit} · value ${pp.value} · timing ${pp.timing}` : undefined}>Priority {a.priorityScore}</span>}
       </div>
-      {a.disqualifyReason && <p className="mt-3 text-xs" style={{ color: "var(--intent-hot)" }}>{a.disqualifyReason}</p>}
+      {a.disqualifyReason && <p className="mt-3 text-xs" style={{ color: "var(--danger)" }}>{a.disqualifyReason}</p>}
       {r?.whyNow && <p className="secondary mt-3 text-sm"><b style={{ color: "var(--text-primary)" }}>Why now: </b>{r.whyNow}</p>}
       {r?.families?.length ? <div className="mt-2 flex flex-wrap gap-1.5">{r.families.slice(0, 5).map((f) => <FamilyChip key={f} family={f} />)}</div> : null}
       {(drafts > 0 || visits.total > 0) && (

@@ -38,7 +38,7 @@
   --glow-1: rgba(18, 156, 119, 0.06); --glow-2: rgba(29, 36, 32, 0.04);
   --sheen: rgba(255, 255, 255, 0.9); --skeleton: #ECEDE7;
   --stage-bar-1: var(--jade); --stage-bar-2: var(--mint); --step-line-1: var(--mint); --step-line-2: var(--sage); --step-blocked: var(--rose);
-  --intent-hot: var(--rose-ink); --intent-warm: var(--lilac-ink); --intent-cold: var(--faint);
+  --intent-hot: var(--pill); --intent-warm: var(--olive-ink); --intent-cold: var(--muted); /* hot is the act colour, never danger */
   --ok: var(--jade-2); --wait: var(--lilac-ink); --stop: var(--rose-ink);
   --fam-trigger: var(--jade); --fam-conversation: var(--lilac); --fam-programme: var(--jade-2); --fam-hiring: var(--mint);
   --fam-leadership: var(--lilac-ink); --fam-engagement: var(--rose); --fam-negative: var(--rose-ink);
@@ -253,10 +253,10 @@ a.layer-card:hover { border-color: var(--border-2) !important; }
 .dir-chips button { color: var(--accent); background: var(--accent-subtle); border-radius: var(--r-full); }
 
 /* ── Status: always colour plus text ── */
-.dir-intent.hot { color: var(--danger); background: var(--danger-bg); }
-.dir-intent.warm { color: var(--warning); background: var(--warning-bg); }
-.dir-intent.cool { color: var(--info); background: var(--info-bg); }
-.ch-v.hot b, .ch-v.hot small { color: var(--danger); }
+.dir-intent.hot { color: var(--on-accent); background: var(--pill); }
+.dir-intent.warm { color: var(--olive-ink); background: var(--olive-soft); }
+.dir-intent.cool { color: var(--muted); background: transparent; }
+.ch-v.hot b, .ch-v.hot small { color: var(--intent-hot); }
 .ch-elig.ok .ch-v b { color: var(--success); }
 .ch-elig.warn .ch-v b { color: var(--warning); }
 .ch-elig.risk .ch-v b { color: var(--danger); }
@@ -781,9 +781,9 @@ a.layer-card:hover { background: var(--glass-hover) !important; transform: trans
 .lk-fit.mid b { color: var(--accent); }
 .lk-fit.lo b { color: var(--text-2); }
 .lk-ready { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-full); font-size: var(--fs-12); font-weight: var(--fw-medium); background: var(--subtle); color: var(--text-2); }
-.lk-ready.hot { background: var(--danger-bg); color: var(--danger); }
-.lk-ready.warm { background: var(--warning-bg); color: var(--warning); }
-.lk-ready.cold { background: var(--info-bg); color: var(--info); }
+.lk-ready.hot { background: var(--pill); color: var(--on-accent); }
+.lk-ready.warm { background: var(--olive-soft); color: var(--olive-ink); }
+.lk-ready.cold { background: transparent; color: var(--muted); }
 .lk-busy { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-12); color: var(--accent); }
 .lk-note { display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-13); color: var(--text-2); }
 .lk-note.ok { color: var(--success); }
@@ -1049,7 +1049,7 @@ a.vz-kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .ch-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .ch-ring .bg { stroke: color-mix(in srgb, var(--text) 10%, transparent); }
 .ch-ring .fg { stroke: var(--pill); }
-.ch-ring.hot .fg { stroke: var(--danger); }
+.ch-ring.hot .fg { stroke: var(--intent-hot); }
 .ch-strip .ch-v b { font-size: var(--fs-3xl); font-weight: 600; letter-spacing: -0.02em; }
 
 /* Home top row: same tinted cards as every other headline number */
@@ -1223,7 +1223,7 @@ h1, .vz-kpi-v, .vz-donut-v, .vz-spark-v { font-weight: 700; letter-spacing: -0.0
 .dir-co b { font-weight: 600; color: var(--text); }
 .dir-co small.mono { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
 .dir-tech span { background: var(--subtle); color: var(--text-2); border-radius: var(--r-xs); font-weight: 600; }
-.dir-intent { background: var(--info-bg); color: var(--info); border-radius: var(--r-full); min-width: 22px; text-align: center; font-weight: 600; }
+.dir-intent { background: transparent; color: var(--muted); border-radius: var(--r-full); min-width: 22px; text-align: center; font-weight: 600; }
 .dir-src { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 
 /* ── Tasks ── */
