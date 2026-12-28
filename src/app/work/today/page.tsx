@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
 import { nextAction } from "@/lib/journey/engine";
 import { STAGE_INFO } from "@/lib/journey/stages";
-import { ActionButton } from "@/components/client";
+import { ActionButton, DoneButton } from "@/components/client";
 import { Avatar } from "@/components/ui";
 import { FamilyChip, type IntentLevel } from "@/components/v2";
 import { Badge, Collapse, EmptyState, Glide } from "@/components/kit";
@@ -192,7 +192,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                     <Collapse group="tasks">
                     {tasks.map((t) => (
                       <li key={t.id}>
-                        <ActionButton action={setTaskStatusAction.bind(null, t.id, "done")} className="btn btn-ghost btn-icon btn-sm" title="Mark done"><Check size={16} /></ActionButton>
+                        <DoneButton action={setTaskStatusAction.bind(null, t.id, "done")}><Check size={16} /></DoneButton>
                         <div className="min-w-0 flex-1">
                           <div className="td2-t">{t.title}</div>
                           <div className="td2-s">{[t.contact?.fullName, t.account?.name].filter(Boolean).join(" · ") || "General"}{t.dueAt && t.dueAt < now ? " · overdue" : ""}</div>

@@ -1639,3 +1639,35 @@ html { zoom: var(--zoom); }
   .weekly-report .wr2-res > li { grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 8px 0; }
   .weekly-report .wr2-facts { font-size: var(--fs-12); gap: 2px; }
 }
+
+/* Loading screens shaped like their page (src/components/kit/skeleton.tsx). They fade in after a
+   short pause so a quick navigation shows nothing, and pulse gently while they wait. */
+.sk-bone { display: block; flex: none; max-width: 100%; background: var(--surface-track); border-radius: var(--r-xs); }
+.sk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: 16px 18px; }
+.sk-stack { display: grid; gap: 10px; align-content: start; }
+.sk-stack.sk-tight { gap: 6px; }
+.sk-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sk-tall { min-height: 420px; }
+.sk-tabs { padding-bottom: 12px; }
+.sk-table { padding: 0; overflow: hidden; }
+.sk-tr { display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(var(--sk-cols, 5), minmax(0, 1fr)); align-items: center; gap: 16px; padding: 14px 18px; border-top: 1px solid var(--border-soft); }
+.sk-tr.sk-th { border-top: 0; padding-block: 12px; }
+.sk-qi { padding-top: 10px; border-top: 1px solid var(--border-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .sk { animation: skIn 200ms ease-out 150ms backwards; }
+  .sk-bone { animation: skPulse 1.4s ease-in-out 350ms infinite; }
+}
+@keyframes skIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes skPulse { 50% { opacity: 0.55; } }
+
+/* "Mark done": a check draws in when clicked (DoneButton in components/client.tsx). Its resting
+   state is the finished check, so with reduced motion (no animation) it simply appears. */
+.dn-check circle { fill: var(--success); }
+.dn-check path { fill: none; stroke: var(--surface); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.dn-btn[data-done]:disabled { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .dn-check circle { animation: dnPop 180ms ease-out backwards; transform-origin: 50% 50%; }
+  .dn-check path { animation: dnDraw 250ms ease-out 60ms backwards; }
+}
+@keyframes dnPop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes dnDraw { from { stroke-dashoffset: 1; } }

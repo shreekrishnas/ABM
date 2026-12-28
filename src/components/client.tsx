@@ -73,6 +73,48 @@ export function ActionButton({ action, children, className = "btn btn-secondary"
   );
 }
 
+/** "Mark done": the check draws in (about 250 ms) the moment it's clicked, and stays while the
+ *  task saves, so you see which task finished before its row closes up. If saving fails, the
+ *  check goes away and the message says why. With reduced motion the check just appears. */
+export const DONE_DRAW_MS = 250;
+export function DoneButton({ action, className = "btn btn-ghost btn-icon btn-sm", title = "Mark done", children }: { action: () => Promise<ActionState>; className?: string; title?: string; children: ReactNode }) {
+  const [pending, start] = useTransition();
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`${className} dn-btn`}
+      disabled={pending || done}
+      title={title}
+      aria-label={title}
+      data-done={done ? "" : undefined}
+      onClick={() => {
+        setDone(true);
+        start(async () => {
+          const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          try {
+            // Let the check finish drawing before the list refreshes and the row closes up.
+            const [r] = await Promise.all([action(), new Promise((ok) => setTimeout(ok, still ? 0 : DONE_DRAW_MS))]);
+            toast(r);
+            if (r && !r.ok) setDone(false);
+          } catch (e) {
+            if (isRedirect(e)) throw e;
+            setDone(false);
+            toast({ ok: false, message: deniedMessage(e) ?? "Something went wrong — try again. If it keeps happening, the server or database may be down." });
+          }
+        });
+      }}
+    >
+      {done ? (
+        <svg className="dn-check" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <circle cx="10" cy="10" r="9" />
+          <path d="M6 10.4l2.7 2.6L14.2 7.4" pathLength={1} />
+        </svg>
+      ) : children}
+    </button>
+  );
+}
+
 /** Form wired to a server action with useActionState; shows the result as a toast. */
 /** `successHref`: where to go after a successful submit (Approvals moves on to the next item). */
 export function ActionForm({ action, children, className, resetOnSuccess = true, successHref }: { action: (s: ActionState, fd: FormData) => Promise<ActionState>; children: ReactNode; className?: string; resetOnSuccess?: boolean; successHref?: string }) {

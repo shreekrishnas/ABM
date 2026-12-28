@@ -973,3 +973,91 @@ describe("16. Approvals grouped by reason", () => {
     await p.close();
   });
 });
+
+describe("17. Loading screens and the done check", () => {
+  // Hold the server's answers back, so what shows while a page or a save is on its way can be seen.
+  // Only the page itself is held back: the loading screen was already fetched ahead with the link,
+  // as it is in use (where the server also sends it first, before the page).
+  const slowRsc = (p: Page, ms: number) => p.route("**/*", async (route: any) => {
+    const h = route.request().headers();
+    if (h["rsc"] && !h["next-router-prefetch"]) await new Promise((r) => setTimeout(r, ms));
+    await route.continue();
+  });
+  const slowActions = (p: Page, ms: number) => p.route("**/*", async (route: any) => {
+    if (route.request().headers()["next-action"]) await new Promise((r) => setTimeout(r, ms));
+    await route.continue();
+  });
+
+  it("Approvals loads behind a screen shaped like it, which fades in and then gives way to the page", async () => {
+    const p = await open("/accounts");
+    await slowRsc(p, 1500);
+    await p.locator('aside a[href="/review"]').first().click();
+    const sk = p.locator('.sk[aria-label="Loading Approvals"]');
+    await sk.waitFor({ timeout: 5000 });
+    expect(await sk.locator(".rv2-grid.three").count()).toBe(1);
+    expect(await sk.evaluate((e: HTMLElement) => getComputedStyle(e).animationName)).toBe("skIn");
+    await p.locator(".rv2-queue").waitFor({ timeout: 15000 });
+    expect(await p.locator(".sk").count()).toBe(0);
+    await p.close();
+  });
+
+  it("a company record loads behind a screen shaped like a record", async () => {
+    const p = await open("/review");
+    await slowRsc(p, 1500);
+    // Watch every loading screen that shows on the way: only the record shape may appear.
+    await p.evaluate(() => {
+      const w = window as unknown as { __sk: string[] }; w.__sk = [];
+      const tick = () => { document.querySelectorAll(".sk").forEach((e) => w.__sk.push(e.getAttribute("aria-label") ?? "")); if (!document.querySelector(".pf-rh h1, .pf-rh .page-title")) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    await p.locator('.rv2-head a[href^="/accounts/"]').first().click();
+    const sk = p.locator('.sk[aria-label="Loading company"]');
+    await sk.waitFor({ timeout: 5000 });
+    expect(await sk.locator(".pf-rec-rail").count()).toBe(1);
+    await p.locator(".pf-rh .page-title, .pf-rh h1").first().waitFor({ timeout: 15000 });
+    expect([...new Set(await p.evaluate(() => (window as unknown as { __sk: string[] }).__sk))]).toEqual(["Loading company"]);
+    await p.close();
+  });
+
+  it("marking a task done draws the check at once and keeps it while it saves", async () => {
+    const p = await open("/crm/tasks");
+    await slowActions(p, 800);
+    const row = p.locator("li.tk-row").first();
+    const id = await row.locator('input[name="ids"]').getAttribute("value");
+    const btn = row.getByRole("button", { name: "Mark done" });
+    await btn.click();
+    const check = row.locator(".dn-check");
+    await check.waitFor({ timeout: 1000 });
+    expect(await btn.isDisabled(), "can't be clicked twice").toBe(true);
+    expect(await check.locator("path").evaluate((e: SVGElement) => getComputedStyle(e).animationName)).toBe("dnDraw");
+    await p.waitForTimeout(400);
+    expect(await check.locator("path").evaluate((e: SVGElement) => getComputedStyle(e).strokeDashoffset), "fully drawn").toBe("0px");
+    await p.locator(`input[name="ids"][value="${id}"]`).waitFor({ state: "detached", timeout: 15_000 });
+    await p.close();
+  });
+
+  it("with reduced motion the check just appears", async () => {
+    const p = await open("/work/today?q=tasks");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await slowActions(p, 600);
+    await p.locator(".td2-tasks li").first().getByRole("button", { name: "Mark done" }).click();
+    const path = p.locator(".td2-tasks .dn-check path").first();
+    await path.waitFor({ timeout: 1000 });
+    expect(await path.evaluate((e: SVGElement) => ({ a: getComputedStyle(e).animationName, o: getComputedStyle(e).strokeDashoffset }))).toEqual({ a: "none", o: "0px" });
+    await p.waitForTimeout(1500); // let the save finish before the page closes
+    await p.close();
+  });
+
+  it("with reduced motion loading screens neither fade nor pulse", async () => {
+    const p = await open("/accounts");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await slowRsc(p, 1500);
+    await p.locator('aside a[href="/review"]').first().click();
+    const sk = p.locator(".sk").first();
+    await sk.waitFor({ timeout: 5000 });
+    expect(await sk.evaluate((e: HTMLElement) => getComputedStyle(e).animationName)).toBe("none");
+    expect(await sk.locator(".sk-bone").first().evaluate((e: HTMLElement) => getComputedStyle(e).animationName)).toBe("none");
+    await p.locator(".rv2-queue").waitFor({ timeout: 15000 });
+    await p.close();
+  });
+});

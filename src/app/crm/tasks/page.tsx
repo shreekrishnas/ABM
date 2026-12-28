@@ -2,7 +2,7 @@ import Link from "next/link";
 import { peopleInView } from "@/lib/people";
 import { CheckCircle2, Circle, ListTodo, Phone, Plus, Timer, UserPlus as Linkedin } from "lucide-react";
 import { db } from "@/lib/db";
-import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
+import { ActionButton, ActionForm, DoneButton, Modal, SubmitButton } from "@/components/client";
 import { Badge, Card, Empty, ago, cx, date } from "@/components/ui";
 import { Page, PageHead, Pager, Seg, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { Collapse } from "@/components/kit";
@@ -109,9 +109,13 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                   {heading && <div className={`tk-h${heading === "Overdue" ? " bad" : ""}`}>{heading}</div>}
                   <div className="flex items-start gap-3 px-5 py-3.5">
                   {t.status !== "done" && <input type="checkbox" name="ids" value={t.id} aria-label={`Select ${t.title}`} className="mt-1.5" />}
-                  <ActionButton action={setTaskStatusAction.bind(null, t.id, t.status === "done" ? "todo" : "done")} className="btn btn-icon -mt-1.5 h-8 w-8" title={t.status === "done" ? "Reopen" : "Mark done"}>
-                    {t.status === "done" ? <CheckCircle2 size={18} style={{ color: "var(--success)" }} /> : <Circle size={18} />}
-                  </ActionButton>
+                  {t.status === "done" ? (
+                    <ActionButton action={setTaskStatusAction.bind(null, t.id, "todo")} className="btn btn-icon -mt-1.5 h-8 w-8" title="Reopen">
+                      <CheckCircle2 size={18} style={{ color: "var(--success)" }} />
+                    </ActionButton>
+                  ) : (
+                    <DoneButton action={setTaskStatusAction.bind(null, t.id, "done")} className="btn btn-icon -mt-1.5 h-8 w-8"><Circle size={18} /></DoneButton>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className={cx("text-sm font-semibold", t.status === "done" && "line-through opacity-60")} style={{ color: "var(--text-primary)" }}>{t.title}</div>
                     {t.body && <div className="secondary mt-0.5 line-clamp-2 text-xs">{t.body}</div>}

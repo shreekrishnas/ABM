@@ -722,8 +722,8 @@ p, .co-why { text-wrap: pretty; }
 /* Entrances: settle in, staggered */
 @media (prefers-reduced-motion: no-preference) {
   /* backwards: hidden through its delay, then gone once played (see .page-enter above) */
-  .page-enter > * { animation: polishIn 420ms cubic-bezier(.2,.7,.2,1) backwards; }
-  .page-enter > :nth-child(2) { animation-delay: 40ms; } .page-enter > :nth-child(3) { animation-delay: 80ms; } .page-enter > :nth-child(4) { animation-delay: 120ms; }
+  .page-enter > * { animation: polishIn 240ms cubic-bezier(.2,.7,.2,1) backwards; }
+  .page-enter > :nth-child(2) { animation-delay: 30ms; } .page-enter > :nth-child(3) { animation-delay: 60ms; } .page-enter > :nth-child(4) { animation-delay: 90ms; }
 }
 @keyframes polishIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -766,11 +766,11 @@ p, .co-why { text-wrap: pretty; }
 .palette, .glass-modal, .peek-drawer {
   box-shadow: var(--specular), var(--l3-shadow) !important; border-radius: 1.75rem !important; }
 .peek-drawer { border-radius: 1.75rem 0 0 1.75rem !important; }
-.sh-body > * { transition: transform 480ms var(--ease-spatial), opacity 480ms var(--ease-spatial); transform-origin: 50% 0; }
+.sh-body > * { transition: transform 240ms var(--ease-spatial), opacity 240ms var(--ease-spatial); transform-origin: 50% 0; }
 body:has(.overlay, .palette-backdrop) .sh-body > * { transform: scale(0.985); opacity: 0.92; }
 @media (prefers-reduced-motion: no-preference) {
-  .palette, .glass-modal { animation: spatialIn 420ms var(--ease-spatial) both; }
-  .peek-drawer { animation: spatialSlide 460ms var(--ease-spatial) both; }
+  .palette, .glass-modal { animation: spatialIn 240ms var(--ease-spatial) both; }
+  .peek-drawer { animation: spatialSlide 260ms var(--ease-spatial) both; }
 }
 @keyframes spatialIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes spatialSlide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
