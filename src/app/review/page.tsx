@@ -14,6 +14,8 @@ import { approveRejectionAction, keepCompanyAction, moreResearchAction, recheckW
 import { DecideButton, DecisionKeys, KeyNav } from "./decide";
 import { BodyEditor } from "./body-editor";
 import { ApproveDraft } from "./approve-draft";
+import { GroupHead, GroupKeys } from "./group-actions";
+import { groupByReason } from "@/lib/review-groups";
 import { claimMatches, compareClaim, factStatusWord, type ClaimMatch, type DraftClaim } from "@/lib/outreach/claim-match";
 import { wordLimit } from "@/lib/outreach/weak-points";
 import { reviewLabel } from "@/lib/review-labels";
@@ -29,7 +31,7 @@ const toneOf = (t: ReviewType) => (DANGER.has(t) ? "rose" : t === "draft_approva
 const DAY = 86_400_000;
 const ageLabel = (d: Date) => { const days = Math.floor((Date.now() - d.getTime()) / DAY); return days >= 1 ? `${days}d` : ago(d).replace(/ ago$/, ""); };
 
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ type?: string; kind?: string; status?: string; view?: string; pick?: string }> }) {
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ type?: string; kind?: string; status?: string; view?: string; pick?: string; list?: string }> }) {
   const sp = await searchParams;
   // ?type= takes one type or a comma list (each tile's own list); ?kind= is the Checks / Sign-offs grouping.
   const kind = sp.kind === "exception" || sp.kind === "approval" ? sp.kind : undefined;
@@ -56,6 +58,16 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     const picked = await db.reviewItem.findFirst({ where: { id: sp.pick, ...statusWhere, ...typeWhere }, include });
     if (picked) items.unshift(picked);
   }
+  // Waiting items are grouped by reason unless "One by one" is chosen. Groups count everything
+  // waiting in this filter (a group action covers all of it); the list keeps the queue's order
+  // inside each group, and J / K follow the list as shown.
+  const grouped = !decided && sp.list !== "one";
+  const waitingAll = grouped ? await db.reviewItem.findMany({ where: { status: "open", ...typeWhere }, orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }], take: 500, select: { id: true, type: true, reason: true, account: { select: { name: true } }, contact: { select: { fullName: true } } } }) : [];
+  const groups = groupByReason(waitingAll);
+  if (grouped) {
+    const pos = new Map(groups.flatMap((g, gi) => g.items.map((it, ii) => [it.id, gi * 10_000 + ii] as const)));
+    items.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
+  }
   const draftIds = items.map((i) => i.draftId).filter(Boolean) as string[];
   const drafts = await db.draft.findMany({ where: { id: { in: draftIds } } });
   const evidenceIds = drafts.flatMap((d) => (d.claims as { factIds: string[] }[]).flatMap((c) => c.factIds));
@@ -73,7 +85,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     db.reviewItem.count({ where: { ...base, createdAt: { gte: threeAgo, lt: dayStart } } }),
     db.reviewItem.count({ where: { ...base, createdAt: { lt: threeAgo } } }),
   ]);
-  const href = (q: Record<string, string | undefined>) => `/review?${new URLSearchParams(Object.entries({ type: sp.type, kind, status: decided ? "decided" : undefined, ...q }).filter(([, v]) => v) as [string, string][])}`;
+  const href = (q: Record<string, string | undefined>) => `/review?${new URLSearchParams(Object.entries({ type: sp.type, kind, status: decided ? "decided" : undefined, list: sp.list === "one" ? "one" : undefined, ...q }).filter(([, v]) => v) as [string, string][])}`;
   const idx = Math.max(0, items.findIndex((i) => i.id === sp.pick));
   const r = items[idx];
   const prev = idx > 0 ? href({ pick: items[idx - 1].id }) : undefined;
@@ -91,7 +103,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const same = (ts: ReviewType[]) => typeList.length > 0 && typeList.length === ts.length && ts.every((t) => typeList.includes(t));
   // The finer "Type" menu: All, the Checks / Sign-offs grouping, then each type that has something waiting.
   const typeLabel = typeList.length ? typeList.map((t) => reviewLabel(t)).join(" + ") : kind ? DECISION_FILTER_LABEL[kind] : "All types";
-  const keep = (q: Record<string, string>) => `/review?${new URLSearchParams({ ...q, ...(decided ? { status: "decided" } : {}) })}`;
+  const keep = (q: Record<string, string>) => `/review?${new URLSearchParams({ ...q, ...(decided ? { status: "decided" } : {}), ...(sp.list === "one" ? { list: "one" } : {}) })}`;
   const elsewhere = [
     companies > 0 && { href: "/discover", label: "Companies to approve", n: companies },
     lookalikes > 0 && { href: "/import/lookalikes?view=review", label: "Lookalikes to review", n: lookalikes },
@@ -103,6 +115,18 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const draftClaims = (Array.isArray(draft?.claims) ? draft.claims : []) as unknown as DraftClaim[];
   const quotesOf = (c: DraftClaim) => (c.factIds ?? []).map((id) => evById.get(id)?.quote);
   const matched = claimMatches(draftClaims, (id) => evById.get(id)?.quote);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const itemLink = (it: (typeof items)[number]) => {
+    const old = !decided && Date.now() - it.createdAt.getTime() > 3 * DAY;
+    return (
+      <Link key={it.id} href={href({ pick: it.id })} scroll={false} className={`dz-item pf-li ${toneOf(it.type)}${it.id === r?.id ? " on" : ""}`} aria-current={it.id === r?.id ? "true" : undefined}>
+        <span className="pf-li-k">{reviewLabel(it.type)}</span>
+        <span className="pf-li-t"><span>{[it.contact?.fullName, it.account?.name].filter(Boolean).join(" · ") || reviewLabel(it.type)}</span><span className={`pf-li-age${old ? " old" : ""}`}>{ageLabel(decided && it.resolvedAt ? it.resolvedAt : it.createdAt)}</span></span>
+        <span className="pf-li-s">{it.reason}</span>
+        {it.dueAt && it.dueAt < new Date() && !decided && <span className="dz-over">Overdue · due {date(it.dueAt)}</span>}
+      </Link>
+    );
+  };
 
   return (
     <Page className="rv2">
@@ -127,6 +151,12 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           { key: "d", label: "Recently decided", n: decidedCount, href: href({ status: "decided", pick: undefined }), on: decided, title: "Decided in the last 14 days, read-only" },
         ]} />
       }>
+        {!decided && (
+          <ViewTabs label="List" items={[
+            { key: "g", label: "By reason", href: href({ list: undefined, pick: undefined }), on: sp.list !== "one", title: "Same type and reason together; rule-outs and people checks can be decided as a group" },
+            { key: "o", label: "One by one", href: href({ list: "one", pick: undefined }), on: sp.list === "one" },
+          ]} />
+        )}
         <PickMenu label="Type" current={typeLabel} on={!!types}>
           <Link href={keep({})} aria-current={!types ? "true" : undefined}>All types <span className="tnum">{total}</span></Link>
           <Link href={keep({ kind: "exception" })} title={DECISION_FILTER_HELP.exception} aria-current={kind === "exception" && !typeList.length ? "true" : undefined}>{DECISION_FILTER_LABEL.exception} <span className="tnum">{waiting.checks}</span></Link>
@@ -149,26 +179,27 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <div className={`rv2-grid${isEmail ? " three" : ""}`}>
           <KeyNav prev={prev} next={after} />
           {!decided && <DecisionKeys />}
+          {grouped && <GroupKeys />}
 
           <nav className="rv2-queue" aria-label="Decisions">
             <div className="rv2-qhead">
               <span className="tnum">{idx + 1} of {items.length}{items.length === 50 ? "+" : ""}</span>
               {!decided && <AgeBar today={aToday} few={aFew} old={aOld} />}
             </div>
-            {/* A decided item closes up when it leaves; another filter or view swaps the list at once. */}
-            <Collapse group={[sp.type ?? "", kind ?? "", decided ? "decided" : ""].join("|")}>
-            {items.map((it) => {
-              const old = !decided && Date.now() - it.createdAt.getTime() > 3 * DAY;
+            {grouped ? groups.map((g) => {
+              const shown = g.items.flatMap((x) => byId.get(x.id) ?? []);
+              const names = g.items.map((x) => (g.type === "identity_conflict" ? [x.contact?.fullName, x.account?.name] : [x.account?.name ?? x.contact?.fullName]).filter(Boolean).join(" · ") || reviewLabel(g.type));
               return (
-                <Link key={it.id} href={href({ pick: it.id })} scroll={false} className={`dz-item pf-li ${toneOf(it.type)}${it.id === r?.id ? " on" : ""}`} aria-current={it.id === r?.id ? "true" : undefined}>
-                  <span className="pf-li-k">{reviewLabel(it.type)}</span>
-                  <span className="pf-li-t"><span>{[it.contact?.fullName, it.account?.name].filter(Boolean).join(" · ") || reviewLabel(it.type)}</span><span className={`pf-li-age${old ? " old" : ""}`}>{ageLabel(decided && it.resolvedAt ? it.resolvedAt : it.createdAt)}</span></span>
-                  <span className="pf-li-s">{it.reason}</span>
-                  {it.dueAt && it.dueAt < new Date() && !decided && <span className="dz-over">Overdue · due {date(it.dueAt)}</span>}
-                </Link>
+                <section key={g.key} className="rv2-group" data-group={g.key} data-current={r && g.items.some((x) => x.id === r.id) ? "" : undefined} aria-label={`${g.reason ?? reviewLabel(g.type)}, ${g.items.length}`}>
+                  <GroupHead kind={g.reason ? reviewLabel(g.type) : ""} reason={g.reason ?? reviewLabel(g.type)} ids={g.items.map((x) => x.id)} names={names} actions={g.actions} />
+                  <Collapse group={[g.key, sp.type ?? "", kind ?? ""].join("|")}>{shown.map(itemLink)}</Collapse>
+                  {g.items.length > shown.length && <p className="rv2-gmore">and {g.items.length - shown.length} more, listed once these are decided</p>}
+                </section>
               );
-            })}
-            </Collapse>
+            }) : (
+            /* A decided item closes up when it leaves; another filter or view swaps the list at once. */
+            <Collapse group={[sp.type ?? "", kind ?? "", decided ? "decided" : ""].join("|")}>{items.map(itemLink)}</Collapse>
+            )}
             {elsewhere.length > 0 && <Elsewhere items={elsewhere} />}
           </nav>
 

@@ -136,6 +136,7 @@ export async function sendApprovedAction(): Promise<ActionState> {
 // ── Review ──
 
 import { recordDraftDecision } from "@/lib/agent/approvals";
+import { batchResult, decisionFits, type GroupDecision } from "@/lib/review-groups";
 export async function reviewDraftAction(_: ActionState, fd: FormData): Promise<ActionState> {
   await logAction("email.review", { draftId: str(fd, "draftId"), detail: str(fd, "decision") });
   const p = z.object({ draftId: z.string(), decision: z.enum(["approve", "reject"]), subject: z.string().min(1).max(200), body: z.string().min(1).max(5000), note: z.string().max(500).optional() }).safeParse({
@@ -221,8 +222,8 @@ export async function resolveReviewAction(id: string, resolution: "resolved" | "
 }
 
 /** Human decision on an identity conflict: confirm the person (fields become verified) or drop them. */
-export async function resolveIdentityAction(reviewId: string, decision: "confirm" | "drop"): Promise<ActionState> {
-  await logAction("person.identity", { reviewId, detail: decision });
+export async function resolveIdentityAction(reviewId: string, decision: "confirm" | "drop", note?: string): Promise<ActionState> {
+  await logAction("person.identity", { reviewId, detail: note ? `${decision} · ${note}` : decision });
   const r = await db.reviewItem.findUnique({ where: { id: reviewId } });
   if (!r?.contactId) return { ok: false, message: "Review item has no contact" };
   if (decision === "confirm") {
@@ -231,7 +232,7 @@ export async function resolveIdentityAction(reviewId: string, decision: "confirm
   } else {
     await db.contact.update({ where: { id: r.contactId }, data: { state: "do_not_contact" } });
   }
-  await db.reviewItem.update({ where: { id: reviewId }, data: { status: "resolved", resolution: decision === "confirm" ? "Identity confirmed by reviewer" : "Contact dropped", resolvedAt: new Date() } });
+  await db.reviewItem.update({ where: { id: reviewId }, data: { status: "resolved", resolution: `${decision === "confirm" ? "Identity confirmed by reviewer" : "Contact dropped"}${note ? ` · ${note}` : ""}`, resolvedAt: new Date() } });
   if (r.accountId && decision === "confirm") {
     // The company carries on from the people step with this person (roles, email check, readiness, drafting).
     await db.account.updateMany({ where: { id: r.accountId, pipelineStatus: { notIn: ["running", "queued"] } }, data: { pipelineStatus: "queued", queuedFromStage: 8, nextRetryAt: null } });
@@ -916,8 +917,8 @@ export async function resumeOutreachAction(accountId: string): Promise<ActionSta
 // ── Possible blockers: a person decides (never the AI on its own) ──
 
 /** Keep the company: the bad news is set aside (kept for the record) and research carries on from readiness. */
-export async function keepCompanyAction(reviewId: string): Promise<ActionState> {
-  await logAction("company.keep", { reviewId });
+export async function keepCompanyAction(reviewId: string, note?: string): Promise<ActionState> {
+  await logAction("company.keep", { reviewId, detail: note });
   const r = await db.reviewItem.findUnique({ where: { id: reviewId } });
   if (!r?.accountId) return { ok: false, message: "This decision has no company" };
   const me = await (await import("@/lib/me")).getMe();
@@ -926,7 +927,7 @@ export async function keepCompanyAction(reviewId: string): Promise<ActionState> 
   // relationship): the "Kept" decision stops that rule from pausing the company again; carry on from fit.
   const badNews = r.type === "possible_blocker" || gate === "blocker";
   if (badNews) await db.evidence.updateMany({ where: { accountId: r.accountId, isNegative: true, flagged: false }, data: { flagged: true, flagReason: `Not a blocker: kept by ${me?.name ?? "a person"}` } });
-  await db.reviewItem.update({ where: { id: reviewId }, data: { status: "resolved", resolution: `Kept by ${me?.email ?? "a person"}`, resolvedAt: new Date() } });
+  await db.reviewItem.update({ where: { id: reviewId }, data: { status: "resolved", resolution: `Kept by ${me?.email ?? "a person"}${note ? ` · ${note}` : ""}`, resolvedAt: new Date() } });
   await db.account.update({ where: { id: r.accountId }, data: { pipelineStatus: "queued", queuedFromStage: badNews ? 10 : 3, nextRetryAt: null, disqualifyReason: null } });
   await startBackgroundQueue();
   refresh("/review", "/", `/accounts/${r.accountId}`);
@@ -934,13 +935,13 @@ export async function keepCompanyAction(reviewId: string): Promise<ActionState> 
 }
 
 /** Approve the rejection: the company is ruled out; the record and its evidence stay. */
-export async function approveRejectionAction(reviewId: string): Promise<ActionState> {
-  await logAction("company.reject", { reviewId });
+export async function approveRejectionAction(reviewId: string, note?: string): Promise<ActionState> {
+  await logAction("company.reject", { reviewId, detail: note });
   const r = await db.reviewItem.findUnique({ where: { id: reviewId } });
   if (!r?.accountId) return { ok: false, message: "This decision has no company" };
   const me = await (await import("@/lib/me")).getMe();
   await db.account.update({ where: { id: r.accountId }, data: { stage: "DISQUALIFIED", disqualifyReason: `${r.reason.replace(/, reported by one source only, needs a person to check/, "")} (confirmed by ${me?.name ?? "a person"})`, pipelineStatus: "idle" } });
-  await db.reviewItem.update({ where: { id: reviewId }, data: { status: "resolved", resolution: `Rejection approved by ${me?.email ?? "a person"}`, resolvedAt: new Date() } });
+  await db.reviewItem.update({ where: { id: reviewId }, data: { status: "resolved", resolution: `Rejection approved by ${me?.email ?? "a person"}${note ? ` · ${note}` : ""}`, resolvedAt: new Date() } });
   refresh("/review", "/", `/accounts/${r.accountId}`);
   return { ok: true, message: "Ruled out. The company and its evidence are kept for the record" };
 }
@@ -954,4 +955,38 @@ export async function moreResearchAction(reviewId: string): Promise<ActionState>
   await startBackgroundQueue();
   refresh("/review", `/accounts/${r.accountId}`);
   return { ok: true, message: "Researching again; a new decision appears if the blocker still stands" };
+}
+
+/**
+ * Decide a whole group on Approvals (same type, same reason) by running the single-item decision
+ * once per item, each noted "Batch: <reason>". Items someone already decided are skipped and named.
+ */
+export async function decideGroupAction(ids: string[], decision: GroupDecision, reason: string): Promise<ActionState> {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 500 || ids.some((id) => typeof id !== "string")) return { ok: false, message: "Nothing to decide" };
+  if (!["reject", "keep", "drop", "confirm"].includes(decision)) return { ok: false, message: "Unknown decision" };
+  const note = `Batch: ${String(reason ?? "").slice(0, 120)}`;
+  const items = await db.reviewItem.findMany({ where: { id: { in: ids } }, select: { id: true, type: true, status: true, resolution: true } });
+  const { ActionDenied } = await import("@/lib/roles");
+  let done = 0, failed = 0;
+  const skipped: { resolution: string | null }[] = [];
+  for (const it of items) {
+    if (it.status !== "open") { skipped.push(it); continue; }
+    if (!decisionFits(decision, it.type)) { failed++; continue; }
+    try {
+      const r = decision === "reject" ? await approveRejectionAction(it.id, note)
+        : decision === "keep" ? await keepCompanyAction(it.id, note)
+        : await resolveIdentityAction(it.id, decision, note);
+      if (r?.ok) done++; else failed++;
+    } catch (e) {
+      // A role that may not decide is refused on the first item: say so instead of trying the rest.
+      if (!done && e instanceof ActionDenied) return { ok: false, message: e.message };
+      failed++;
+    }
+  }
+  // Who decided the skipped ones: the email in their decision text, as the person's name.
+  const emails = [...new Set(skipped.flatMap((s) => s.resolution?.match(/\bby ([^\s@]+@[^\s·]+)/)?.[1] ?? []))];
+  const users = emails.length ? await db.user.findMany({ where: { email: { in: emails } }, select: { name: true, email: true } }) : [];
+  const deciders = emails.map((e) => users.find((u) => u.email === e)?.name || e);
+  refresh("/review", "/");
+  return { ok: done > 0 || failed === 0, message: batchResult(decision, { done, skipped: skipped.length, deciders, failed }) };
 }

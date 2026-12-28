@@ -932,3 +932,44 @@ describe("15. Page entrances leave nothing behind", () => {
     await p.close();
   });
 });
+
+describe("16. Approvals grouped by reason", () => {
+  const group = (p: Page, reason: string) => p.locator(".rv2-group", { has: p.locator(".rv2-gt", { hasText: reason }) });
+  const heads = (p: Page) => p.locator(".rv2-gt").allTextContents();
+
+  it("groups waiting items by type and reason, with group decisions only for rule-outs and people", async () => {
+    const p = await open("/review");
+    expect(await heads(p)).toEqual(expect.arrayContaining(["Outside target countries 9", "Too small 4", "Acquired 3", "Competitor 1"]));
+    expect(await group(p, "Outside target countries").locator(".rv2-ghead button").allTextContents()).toEqual(["Rule out all 9 ⇧R", "Keep all 9 ⇧A"]);
+    expect(await group(p, "Email to approve").locator(".rv2-ghead button").count(), "emails are decided one at a time").toBe(0);
+    expect(await group(p, "Competitor").locator(".rv2-ghead button").count(), "a group of one is decided in the pane").toBe(0);
+    await p.getByRole("link", { name: "One by one" }).click();
+    await p.waitForURL(/list=one/);
+    expect(await p.locator(".rv2-group").count()).toBe(0);
+    await p.close();
+  });
+
+  it("lists who a group decision applies to, and Undo leaves every item waiting", async () => {
+    const p = await open("/review");
+    const g = group(p, "Acquired");
+    await g.locator("button", { hasText: "Rule out all 3" }).click();
+    expect(await g.locator(".rv2-gwho li").count()).toBe(3);
+    expect(await p.locator(".k-toast").textContent()).toContain("3 companies ruled out");
+    await p.locator(".k-toast-undo").click();
+    await p.waitForTimeout(9000); // past the 8 seconds: nothing was sent
+    await p.reload({ waitUntil: "networkidle" });
+    expect(await heads(p)).toContain("Acquired 3");
+    await p.close();
+  });
+
+  it("Shift+R rules out the group you are in once the 8 seconds pass, and says what happened", async () => {
+    const p = await open("/review");
+    await group(p, "Too small").locator(".dz-item").first().focus();
+    await p.keyboard.press("Shift+R");
+    expect(await p.locator(".k-toast").textContent()).toContain("4 companies ruled out");
+    await p.locator("[role=status]", { hasText: "4 ruled out" }).waitFor({ timeout: 15000 });
+    await p.waitForTimeout(500);
+    expect(await heads(p)).not.toContain("Too small 4");
+    await p.close();
+  });
+});
