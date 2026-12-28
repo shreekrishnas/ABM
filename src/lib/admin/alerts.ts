@@ -95,6 +95,8 @@ export async function chainAlerts(now = new Date()): Promise<SystemAlert[]> {
   const outcome = /^→ \S+ ([a-z_]+)/.exec(note)?.[1] ?? "";
   const toQueue = !missing.length && note.startsWith("→ queue ");
   const coveredHere = /ran one slice here instead/.test(note);
+  // The daily check worked the queue itself and found nothing to do: nothing was held up.
+  if (!missing.length && toQueue && coveredHere && /: 0 done, 0 waiting$/.test(note)) return [];
   const fix =
     outcome === "protected" ? "Vercel deployment protection blocked the app calling itself. Set APP_URL to the public production address, or turn on Protection Bypass for Automation (Settings → Deployment Protection) and redeploy."
     : outcome === "loop" ? "The hosting platform refuses the app calling itself again at the end of the daily check (five calls in a row). The last step now works one slice of the queue itself, and the queue carries on while people use the app. Nothing to change unless this keeps the queue from moving."
@@ -112,11 +114,17 @@ export async function chainAlerts(now = new Date()): Promise<SystemAlert[]> {
 /**
  * Companies waiting in the research queue with nothing researched for a day: say why. While AI is
  * paused that is expected (and the alert says so, with how to resume); otherwise the queue is stuck.
+ * Only companies the queue is meant to work count: those of active clients with live research on.
+ * A client with research switched off (or paused, or archived) keeps its companies queued on
+ * purpose, so they are not a problem and raise no alert.
  */
 export async function queueAlerts(now = new Date()): Promise<SystemAlert[]> {
-  const waiting = await baseDb.account.count({ where: { pipelineStatus: "queued", mergedIntoId: null } });
+  const [{ researchOnIds }, { stoppedClientIds }] = await Promise.all([import("@/lib/admin/research-clients"), import("@/lib/admin/client-status")]);
+  const [on, stopped] = await Promise.all([researchOnIds(), stoppedClientIds()]);
+  const workable = on.filter((id) => !stopped.includes(id));
+  const waiting = await baseDb.account.count({ where: { pipelineStatus: "queued", mergedIntoId: null, sellerId: { in: workable } } });
   if (!waiting) return [];
-  const last = await baseDb.account.findFirst({ where: { lastRunAt: { not: null } }, orderBy: { lastRunAt: "desc" }, select: { lastRunAt: true } });
+  const last = await baseDb.account.findFirst({ where: { lastRunAt: { not: null }, sellerId: { in: workable } }, orderBy: { lastRunAt: "desc" }, select: { lastRunAt: true } });
   if (last?.lastRunAt && now.getTime() - last.lastRunAt.getTime() < DAY) return [];
   const { aiPause } = await import("@/lib/admin/ai-pause");
   const paused = await aiPause();

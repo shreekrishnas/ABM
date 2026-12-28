@@ -19,6 +19,7 @@ import { ingestRows } from "@/lib/pipeline/ingest";
 import { setAdapters } from "@/lib/adapters";
 import { createMockAdapters } from "@/lib/adapters/mock";
 import { setAiPaused } from "@/lib/admin/ai-pause";
+import { setResearchAllowed } from "@/lib/admin/research-clients";
 import { recordRun } from "@/lib/admin/ops";
 import { recordError } from "@/lib/admin/errors";
 import { chainAlerts, queueAlerts } from "@/lib/admin/alerts";
@@ -179,5 +180,26 @@ describe("the research-queue alert names the cause", () => {
     expect(stuck).toMatchObject({ key: "queue_waiting", tone: "bad", title: "The research queue isn't moving: 2 companies waiting" });
     await db.account.updateMany({ data: { lastRunAt: new Date() } });
     expect(await queueAlerts()).toEqual([]);
+  });
+
+  it("companies of a client with research switched off wait on purpose: no alert, however long", async () => {
+    await queueCompanies(2);
+    const ids = (await db.account.findMany({ select: { sellerId: true }, distinct: ["sellerId"] })).map((a) => a.sellerId);
+    expect(ids.length).toBe(1);
+    await db.account.updateMany({ data: { lastRunAt: null } });
+    expect((await queueAlerts())[0], "research on: the queue is stuck").toMatchObject({ key: "queue_waiting", tone: "bad" });
+    await setResearchAllowed(ids[0], false, "ops@trilliantdigital.com");
+    try {
+      expect(await queueAlerts()).toEqual([]);
+      // And the daily check's own slice, which then finds nothing waiting, raises no hand-off alert.
+      await baseDb.runLog.create({ data: { job: "Daily check", startedAt: new Date(Date.now() - 2 * 3_600_000), ok: true } });
+      for (const st of ["intel", "intent", "market", "agent"]) await baseDb.runLog.create({ data: { job: `Daily check · ${st}`, startedAt: new Date(Date.now() - 3_600_000), ok: true } });
+      await baseDb.runLog.create({ data: { job: "Daily check · handoff", ok: false, startedAt: new Date(Date.now() - 3_000_000), note: "→ queue loop 508 host=abm.test attempts=1 run=run_x: The hosting platform refused another call of the app to itself (loop protection); ran one slice here instead: 0 done, 0 waiting" } });
+      expect(await chainAlerts()).toEqual([]);
+      await baseDb.runLog.create({ data: { job: "Daily check · handoff", ok: false, startedAt: new Date(Date.now() - 2_000_000), note: "→ queue loop 508 host=abm.test attempts=1 run=run_y: refused; ran one slice here instead: 3 done, 4 waiting" } });
+      expect((await chainAlerts())[0], "companies still waiting after the slice: shown").toMatchObject({ key: "chain_broken", tone: "warn" });
+    } finally {
+      await setResearchAllowed(ids[0], true, "ops@trilliantdigital.com");
+    }
   });
 });

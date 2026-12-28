@@ -142,14 +142,15 @@ describe("daily chain through the tick route", () => {
     expect(calls).toBe(2);
     expect((await outcomes()).find((r) => r.job === "Daily check · handoff")?.note).toMatch(/→ intel network host=abm\.test attempts=2/);
   }, 20_000);
-  it("when the platform refuses the queue hand-off (508, the production failure), the last step does a slice itself and the alert says why", async () => {
+  it("when the platform refuses the queue hand-off (508, the production failure), the last step does a slice itself; with nothing waiting there is no alert", async () => {
     queueAnswer = { ok: false, outcome: "loop", status: 508, detail: "The hosting platform refused another call of the app to itself (loop protection)" };
     await cron(); await drainAfter();
     expect(ran).toEqual(["core", "intel", "intent", "market", "agent"]);
     const note = (await outcomes()).find((r) => r.job === "Daily check · handoff")?.note ?? "";
     expect(note).toMatch(/^→ queue loop 508 host=abm\.test attempts=1 run=run_[a-z0-9]+: .*loop protection\); ran one slice here instead: \d+ done, \d+ waiting/);
-    const [alert] = await chainAlerts(new Date(Date.now() + 60 * 60_000));
-    expect(alert.title).toMatch(/research queue/i);
-    expect(alert.fix).toMatch(/loop|in a row/i);
+    // The queue was empty here, so the slice found nothing to do and nothing was held up. (With
+    // companies still waiting the alert shows: tests/queue-reliability.test.ts.)
+    expect(note).toMatch(/: 0 done, 0 waiting$/);
+    expect(await chainAlerts(new Date(Date.now() + 60 * 60_000))).toEqual([]);
   });
 });
