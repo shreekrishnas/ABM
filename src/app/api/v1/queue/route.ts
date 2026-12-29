@@ -1,12 +1,12 @@
 import { after } from "next/server";
 import { authorize, json } from "@/lib/api";
-import { runIdFrom } from "@/lib/pipeline/handoff";
-import { drainOnce, kickDrain, queueStatus, requeueCutOffRuns, shouldContinue } from "@/lib/queue/drain";
+import { logStage, runIdFrom } from "@/lib/pipeline/handoff";
+import { drainOnce, keepWorkingMs, queueStatus, requeueCutOffRuns, shouldContinue, startDrain } from "@/lib/queue/drain";
 
 // Background queue. POST starts (or continues) the drain chain: it answers 202 right away (only
 // quick counts before answering, so the caller never times out waiting), then after responding
-// puts back companies whose run was cut off, works through one slice, and calls itself again while
-// work is left. GET reports the queue. Same auth as the scheduler.
+// puts back companies whose run was cut off, works slices for up to two minutes, and calls itself
+// again while work is left. GET reports the queue. Same auth as the scheduler.
 
 // One company can take a few minutes of live research; a 60s limit cut runs off mid-company.
 export const maxDuration = 300;
@@ -29,8 +29,17 @@ export async function POST(req: Request) {
     const runId = req.headers.get("x-abm-run-id") ? runIdFrom(req) : undefined;
     after(async () => {
       await requeueCutOffRuns();
-      const r = await drainOnce({ runId });
-      if (shouldContinue(r)) await kickDrain(origin, runId);
+      // Work slices back to back while this request has time, then hand off. The hosting platform
+      // refuses the app's fifth call to itself in a row, so one company per call stopped the queue
+      // after four companies; several per call keeps it going much longer.
+      const started = Date.now();
+      let r = await drainOnce({ runId });
+      while (shouldContinue(r) && Date.now() - started < keepWorkingMs()) r = await drainOnce({ runId });
+      if (!shouldContinue(r)) return;
+      const h = await startDrain(origin, runId);
+      // A refused hand-off used to stop the queue without a trace. Say why; the next page anyone
+      // opens restarts it (see watchQueue).
+      if (!h.ok) logStage({ step: "queue", state: "handoff_refused", outcome: h.outcome, status: h.status, remaining: r.remaining, ...(h.detail ? { detail: h.detail.slice(0, 160) } : {}) });
     });
     return json({ status: "started", queued: status.queued }, 202);
   } catch (e) {

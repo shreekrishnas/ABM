@@ -23,10 +23,16 @@ export async function tablesWithoutAccess(): Promise<string[]> {
 
 /** A queue with work waiting, no worker on it and no run for 10 minutes has stopped. */
 export const STUCK_AFTER_MS = 10 * 60_000;
+/**
+ * Sooner when its last slice made progress and left companies ready to run: the chain was cut
+ * (the hosting platform refuses the app's fifth call to itself in a row), not waiting on purpose.
+ */
+export const CUT_OFF_AFTER_MS = 2 * 60_000;
 export async function queueHealth(now = new Date()) {
   const q = await queueStatus(now);
   const idleFor = q.lastRunAt ? now.getTime() - q.lastRunAt.getTime() : Infinity;
-  return { ...q, stuck: q.queued > 0 && !q.working && idleFor > STUCK_AFTER_MS };
+  const cutOff = (q.lastProcessed ?? 0) > 0 && (q.lastRemaining ?? 0) > 0 && idleFor > CUT_OFF_AFTER_MS;
+  return { ...q, stuck: q.queued > 0 && !q.working && (idleFor > STUCK_AFTER_MS || cutOff) };
 }
 
 /** Research and lookup spend per account: last 30 days and all time, in dollars. */
