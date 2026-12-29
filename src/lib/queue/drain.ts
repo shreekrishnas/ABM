@@ -92,6 +92,18 @@ export async function drainOnce(opts: { budgetMs?: number; holder?: string; runI
   }
 }
 
+/**
+ * How long one queue request keeps starting new slices before handing off (maxDuration is 300 s).
+ * A company that starts near the end can take a minute or two of live research, so stop starting
+ * new ones well before the limit.
+ */
+export const KEEP_WORKING_MS = 120_000;
+/** QUEUE_KEEP_WORKING_MS shortens it (capped at the default, so it can't outrun maxDuration). */
+export function keepWorkingMs() {
+  const v = Number(process.env.QUEUE_KEEP_WORKING_MS);
+  return Number.isFinite(v) && v > 0 ? Math.min(v, KEEP_WORKING_MS) : KEEP_WORKING_MS;
+}
+
 /** Should the chain call itself again? Only when there is work left and the slice made progress. */
 export function shouldContinue(r: DrainResult) {
   return r.status === "drained" && r.remaining > 0 && r.processed > 0;
@@ -144,5 +156,6 @@ export async function queueStatus(now = new Date()) {
     working: Boolean(lease && lease.expiresAt > now),
     lastRunAt: lease?.lastRunAt ?? null,
     lastProcessed: last?.processed ?? null,
+    lastRemaining: last?.remaining ?? null,
   };
 }

@@ -10,7 +10,7 @@ const pending: (() => unknown)[] = [];
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => { pending.push(fn); } }));
 vi.mock("@/lib/queue/drain", async (orig) => {
   const real = await orig<typeof import("@/lib/queue/drain")>();
-  return { ...real, queueStatus: vi.fn(real.queueStatus) };
+  return { ...real, queueStatus: vi.fn(real.queueStatus), drainOnce: vi.fn(real.drainOnce) };
 });
 
 import { db } from "@/lib/db";
@@ -114,6 +114,79 @@ describe("starting the queue: the answer is read like any hand-off", () => {
     answer(202, JSON.stringify({ status: "started" }), "application/json");
     expect(await startDrain("https://abm.test")).toMatchObject({ ok: true, outcome: "accepted", status: 202 });
     expect(await startDrain("")).toMatchObject({ ok: false, detail: expect.stringMatching(/APP_URL/) });
+  });
+});
+
+describe("one queue request keeps working before it hands off (the platform refuses a fifth self-call)", () => {
+  const withEnv = async (k: string, v: string, fn: () => Promise<void>) => {
+    const old = process.env[k];
+    process.env[k] = v;
+    try { await fn(); } finally { if (old === undefined) delete process.env[k]; else process.env[k] = old; }
+  };
+  let calls = 0;
+  const refuse = () => { calls = 0; globalThis.fetch = (async () => { calls++; return new Response("INFINITE_LOOP_DETECTED", { status: 508 }); }) as typeof fetch; };
+  // Stand-in slices of one company each, so the test doesn't depend on how fast a company runs.
+  const slices = (...remaining: number[]) => {
+    for (const n of remaining) vi.mocked(drainOnce).mockImplementationOnce(async () => { await new Promise((r) => setTimeout(r, 5)); return { status: "drained", processed: 1, remaining: n, reason: null }; });
+  };
+
+  it("works slice after slice in the same request until the queue is empty, with no hand-off", async () => {
+    await queueCompanies(1);
+    refuse();
+    vi.mocked(drainOnce).mockClear();
+    slices(2, 1, 0);
+    expect((await post()).status).toBe(202);
+    await runAfter();
+    expect(drainOnce).toHaveBeenCalledTimes(3);
+    expect(calls).toBe(0);
+  });
+
+  it("when its time is up it hands off; a refused hand-off is logged with the reason instead of stopping silently", async () => {
+    await queueCompanies(1);
+    refuse();
+    vi.mocked(drainOnce).mockClear();
+    slices(2);
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      await withEnv("QUEUE_KEEP_WORKING_MS", "1", async () => {
+        await post();
+        await runAfter();
+      });
+      expect(drainOnce).toHaveBeenCalledTimes(1);
+      expect(calls).toBe(1);
+      const refused = log.mock.calls.map((c) => String(c[0])).find((l) => l.includes("handoff_refused"));
+      expect(refused && JSON.parse(refused)).toMatchObject({ step: "queue", state: "handoff_refused", outcome: "loop", status: 508, remaining: 2 });
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("a slice that does nothing ends the request without a hand-off", async () => {
+    await queueCompanies(1);
+    refuse();
+    vi.mocked(drainOnce).mockClear();
+    vi.mocked(drainOnce).mockResolvedValueOnce({ status: "drained", processed: 0, remaining: 1, reason: "nothing ready to run" });
+    await post();
+    await runAfter();
+    expect(drainOnce).toHaveBeenCalledTimes(1);
+    expect(calls).toBe(0);
+  });
+
+  it("a queue cut off with companies ready to run counts as stopped after 2 minutes, not 10, so the next page restarts it", async () => {
+    const { queueHealth } = await import("@/lib/admin/health");
+    await queueCompanies(2);
+    const at = (minAgo: number, processed: number, remaining: number) => {
+      const v = { holder: "x", expiresAt: new Date(0), lastRunAt: new Date(Date.now() - minAgo * 60_000), lastResult: { processed, remaining } };
+      return baseDb.jobLease.upsert({ where: { name: QUEUE_LEASE }, create: { name: QUEUE_LEASE, ...v }, update: v });
+    };
+    await at(3, 1, 2);
+    expect((await queueHealth()).stuck).toBe(true);
+    await at(1, 1, 2);
+    expect((await queueHealth()).stuck).toBe(false); // may still be between two slices
+    await at(3, 0, 2);
+    expect((await queueHealth()).stuck).toBe(false); // nothing ready to run (retry wait, research off): the 10-minute rule
+    await at(11, 0, 2);
+    expect((await queueHealth()).stuck).toBe(true);
   });
 });
 
