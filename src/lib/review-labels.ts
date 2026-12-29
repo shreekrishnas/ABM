@@ -1,7 +1,7 @@
 // Plain-word labels for every code value people can see. One dictionary, so no screen ever
 // shows a raw code like "possible_blocker". Records are complete on purpose: a new value
 // fails the type check until it gets a label.
-import type { BuyingRole, BuyingStage, ContactState, ReadinessOutcome, ReviewType } from "@prisma/client";
+import type { BuyingRole, ContactState, ReadinessOutcome, ReviewType } from "@prisma/client";
 
 export const REVIEW_TYPE_LABEL: Record<ReviewType, string> = {
   draft_approval: "Email to approve",
@@ -19,11 +19,6 @@ export const REVIEW_TYPE_LABEL: Record<ReviewType, string> = {
   possible_blocker: "Possible blocker",
   proposed_rejection: "Rule out this company?",
   other: "Suggestion or other",
-};
-
-export const STAGE_LABEL: Record<BuyingStage, string> = {
-  UNAWARE: "Not yet aware", AWARE: "Aware", ENGAGED: "Engaged", MQA: "Ready for sales", OPPORTUNITY: "Opportunity",
-  CUSTOMER: "Customer", WATCH: "Watching", DISQUALIFIED: "Ruled out", RECYCLED: "Back in research",
 };
 
 export const ROLE_LABEL: Record<BuyingRole, string> = {

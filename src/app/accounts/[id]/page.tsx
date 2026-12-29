@@ -23,6 +23,7 @@ import { WhyThisEmail } from "@/components/why-this-email";
 import type { DraftBrief } from "@/lib/outreach/brief";
 import { Crumbs } from "@/components/shell/Crumbs";
 import { FLOW_STEPS, accountStep } from "@/components/peek/stepper";
+import { stoppedWhy } from "@/lib/company-stage";
 const TAB_LABEL: Record<string, string> = { research: "Research", intake: "Imported data", people: "Buying group", outreach: "Outreach", activity: "Activity", crm: "Deals & tasks", pipeline: "Audit trail" };
 import { WebVisitsCard } from "@/components/web-visits";
 import { AddTaskButton } from "@/components/shell/QuickTask";
@@ -138,9 +139,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
 
   // The journey bar, the outreach chip and the one "Next step" shown on every tab.
   const pendingDrafts = drafts.filter((d) => d.status === "pending_review").length;
-  const stepNow = accountStep(a, { drafts: pendingDrafts, handoff: a.stage === "MQA" || a.stage === "OPPORTUNITY" });
+  const stepNow = accountStep(a);
   const stepIdx = FLOW_STEPS.indexOf(stepNow);
-  const stoppedAt = a.pipelineStatus === "blocked" ? a.disqualifyReason ?? "Stopped at a check" : null;
+  const stoppedAt = stoppedWhy(a);
   const elig = await eligibility(a, new Date());
   const ELIG_TONE = { ok: "jade", warn: "olive", risk: "rose", muted: "grey" } as const;
   const nextText = brief?.nextBestAction ?? glance?.next ?? null;
@@ -177,7 +178,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
             {a.linkedinUrl && <a href={a.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn<ExternalLink size={11} /></a>}
           </div>
           <div className="pf-rh-chips">
-            <StageBadge stage={a.stage} />
+            <StageBadge a={a} />
             {a.relationship !== "prospect" && <Badge color="var(--text-2)">{a.relationship}</Badge>}
             <span className="rc-chip">Owner {a.owner?.name ?? "unassigned"}</span>
             <span className={`rc-chip ${ELIG_TONE[elig.tone]}`} title={elig.why}>Outreach: {elig.label}</span>

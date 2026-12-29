@@ -24,7 +24,7 @@ function signalWord(type: string) {
   return WORD[type] ?? humanize(type).replace(/^./, (c) => c.toUpperCase());
 }
 
-type Sig = { id: string; accountId: string; account: { name: string; stage: string; owner: { name: string } | null }; contact: { id: string; fullName: string } | null; type: string; detail: string | null; points: number; occurredAt: Date; anonymous: boolean };
+type Sig = { id: string; accountId: string; account: { name: string; stage: string; pipelineStage: number; outreachPausedUntil: Date | null; owner: { name: string } | null }; contact: { id: string; fullName: string } | null; type: string; detail: string | null; points: number; occurredAt: Date; anonymous: boolean };
 
 /**
  * The 50 most active companies in the window (ranked in the database), with their signals.
@@ -38,9 +38,9 @@ async function recentForTopCompanies(since: Date, scope: Prisma.SignalWhereInput
 
 /** One entry per company: total points, kinds of activity, who, and the signals themselves. */
 function groupByCompany(signals: Sig[]) {
-  const by = new Map<string, { accountId: string; name: string; stage: string; owner: string | null; points: number; last: Date; anonymous: number; people: string[]; kinds: Map<string, number>; items: Sig[] }>();
+  const by = new Map<string, { accountId: string; name: string; stage: string; pipelineStage: number; outreachPausedUntil: Date | null; owner: string | null; points: number; last: Date; anonymous: number; people: string[]; kinds: Map<string, number>; items: Sig[] }>();
   for (const s of signals) {
-    const g = by.get(s.accountId) ?? { accountId: s.accountId, name: s.account.name, stage: s.account.stage, owner: s.account.owner?.name ?? null, points: 0, last: s.occurredAt, anonymous: 0, people: [] as string[], kinds: new Map<string, number>(), items: [] as Sig[] };
+    const g = by.get(s.accountId) ?? { accountId: s.accountId, name: s.account.name, stage: s.account.stage, pipelineStage: s.account.pipelineStage, outreachPausedUntil: s.account.outreachPausedUntil, owner: s.account.owner?.name ?? null, points: 0, last: s.occurredAt, anonymous: 0, people: [] as string[], kinds: new Map<string, number>(), items: [] as Sig[] };
     g.points += s.points;
     if (s.occurredAt > g.last) g.last = s.occurredAt;
     if (s.anonymous || !s.contact) g.anonymous++;
@@ -137,7 +137,7 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
                     <tr key={a.id} data-row-select={peekHref("/signals", keep, "a", a.id)} data-selected={peek === `a_${a.id}` ? "" : undefined}>
                       <td><Link href={peekHref("/signals", keep, "a", a.id)} scroll={false} className="dir-co"><span className="min-w-0"><b>{a.name}</b><small>{[a.domain, a.industry?.toLowerCase()].filter(Boolean).join(" · ")}</small></span></Link></td>
                       <td><span className="dir-intent hot">{Math.round(a.intentScore)}</span></td>
-                      <td><StageBadge stage={a.stage} /></td>
+                      <td><StageBadge a={a} /></td>
                       <td className="dir-own">{a.owner?.name ?? <span className="muted">No owner</span>}</td>
                       <td className="muted nowrap">{ago(a.updatedAt)}</td>
                       <td className="nowrap"><AddTaskButton target={{ accountId: a.id, label: a.name, title: `Follow up: ${a.name} intent is surging`, origin: "signal" }} className="br-icon"><ListTodo size={15} /></AddTaskButton></td>
@@ -161,7 +161,7 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
                     <span className="sg-co"><Link href={peekHref("/signals", keep, "a", g.accountId)} scroll={false}>{g.name}</Link><small>{g.people.length ? g.people.slice(0, 3).join(", ") + (g.people.length > 3 ? ` +${g.people.length - 3}` : "") : "No named person"}{g.anonymous ? ` · ${g.anonymous} anonymous` : ""}</small></span>
                     <span className="sg-kinds">{g.kinds.slice(0, 4).map(([k, n]) => <span key={k}>{signalWord(k)}{n > 1 ? ` ×${n}` : ""}</span>)}</span>
                     <span className="sg-pts tnum">+{g.points}</span>
-                    <span className="sg-stage"><StageBadge stage={g.stage as never} /></span>
+                    <span className="sg-stage"><StageBadge a={g} /></span>
                     <span className="sg-own">{g.owner ?? <span className="muted">No owner</span>}</span>
                     <span className="sg-when">{ago(g.last)}</span>
                   </summary>
@@ -194,7 +194,7 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
                     <td>{signalWord(s.type)}{s.detail && <small className="sg-detail">{s.detail}</small>}</td>
                     <td className="nowrap">{s.contact ? <Link href={peekHref("/signals", keep, "p", s.contact.id)} scroll={false} className="hover:underline">{s.contact.fullName}</Link> : <span className="muted">anonymous · counts half</span>}</td>
                     <td className="tnum text-right">+{s.points}</td>
-                    <td><StageBadge stage={s.account.stage} /></td>
+                    <td><StageBadge a={s.account} /></td>
                     <td className="dir-own">{s.account.owner?.name ?? <span className="muted">No owner</span>}</td>
                     <td className="muted nowrap">{ago(s.occurredAt)}</td>
                     <td><AddTaskButton target={{ accountId: s.accountId, contactId: s.contact?.id, label: s.contact?.fullName ?? s.account.name, title: `Follow up: ${signalWord(s.type).toLowerCase()}${s.contact ? ` by ${s.contact.fullName}` : ""}`, origin: "signal" }} className="br-icon"><ListTodo size={15} /></AddTaskButton></td>

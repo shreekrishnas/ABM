@@ -141,7 +141,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
               <header className="ho-h">
                 <Avatar name={h.account.name} id={h.account.id} size={40} />
                 <div className="min-w-0">
-                  <div className="ho-h-t"><Link href={`/accounts/${h.accountId}`}>{h.account.name}</Link><StageBadge stage={h.account.stage} /><span className="ho-trig">{TRIGGER_LABEL[h.trigger] ?? humanize(h.trigger)}</span></div>
+                  <div className="ho-h-t"><Link href={`/accounts/${h.accountId}`}>{h.account.name}</Link><StageBadge a={h.account} /><span className="ho-trig">{TRIGGER_LABEL[h.trigger] ?? humanize(h.trigger)}</span></div>
                   <small>To {h.owner?.name ?? "the unassigned queue"} · {ago(h.createdAt)}{h.escalatedAt ? " · escalated to a manager" : ""}</small>
                 </div>
                 {h.blocked && <Badge color="var(--danger)">Held: briefing failed a fact check</Badge>}

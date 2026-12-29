@@ -1,4 +1,5 @@
 import { humanize } from "@/lib/labels";
+import { COMPANY_STAGES, STAGE_NAME, stageWhere, type CompanyStage } from "@/lib/company-stage";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { ArrowRight, Eye, FileSpreadsheet, Radar, Sparkles } from "lucide-react";
@@ -37,9 +38,12 @@ const STATUS_CHIP: Record<Status, string> = { Researching: "l", "Awaiting approv
 const AV = ["j", "l", "r"] as const;
 const avTone = (id: string) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return AV[Math.abs(h) % AV.length]; };
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-const STAGE_ORDER = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER", "WATCH", "RECYCLED", "DISQUALIFIED"];
-const STAGE_WORD: Record<string, string> = { UNAWARE: "Not contacted", AWARE: "Aware", ENGAGED: "Engaged", MQA: "Ready for sales", OPPORTUNITY: "Opportunity", CUSTOMER: "Customer", WATCH: "Watching", DISQUALIFIED: "Ruled out", RECYCLED: "Recycled" };
-const STAGE_COLOR: Record<string, string> = { UNAWARE: "var(--sage)", AWARE: "var(--sage-2)", ENGAGED: "var(--mint)", MQA: "var(--jade)", OPPORTUNITY: "var(--jade-2)", CUSTOMER: "var(--jade-2)", WATCH: "var(--lilac)", RECYCLED: "var(--lilac)", DISQUALIFIED: "var(--rose)" };
+// Bar colours for "Companies by stage": sage to jade as companies move, olive and rose for side states.
+const STAGE_COLOR: Record<CompanyStage, string> = {
+  new: "var(--sage)", qualified: "var(--sage)", researched: "var(--sage-2)", ready: "var(--sage-2)", contacted: "var(--mint)",
+  engaged: "var(--mint)", sales_ready: "var(--jade)", opportunity: "var(--jade-2)", customer: "var(--jade-2)",
+  paused: "var(--olive)", watching: "var(--olive)", ruled_out: "var(--rose)",
+};
 
 function greeting(d: Date) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" }).format(d));
@@ -85,7 +89,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
   ]);
   const baseP = Promise.all([
     db.account.count({ where: { mergedIntoId: null } }),
-    db.account.groupBy({ by: ["stage"], where: { mergedIntoId: null }, _count: true }),
+    // One count per stage, by the rule every screen uses (src/lib/company-stage.ts).
+    Promise.all(COMPANY_STAGES.map(async (s) => ({ key: s, n: await db.account.count({ where: { AND: [{ mergedIntoId: null }, stageWhere(s)] } }) }))),
     db.account.findMany({
       where: { mergedIntoId: null, ...(since ? { updatedAt: { gte: since } } : {}) },
       orderBy: { updatedAt: "desc" },
@@ -152,7 +157,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
   const weekMax = Math.max(1, ...weeks.map((w) => w.n), weekAvg) * 1.15;
 
   const [companies, byStage, recent] = await baseP;
-  const stages = STAGE_ORDER.map((k) => ({ key: k, label: STAGE_WORD[k], n: byStage.find((b) => b.stage === k)?._count ?? 0, color: STAGE_COLOR[k] })).filter((x) => x.n > 0);
+  const stages = byStage.map((b) => ({ key: b.key, label: STAGE_NAME[b.key], n: b.n, color: STAGE_COLOR[b.key] })).filter((x) => x.n > 0);
   const stageTotal = Math.max(1, sum(stages.map((x) => x.n)));
   const stageMax = Math.max(1, ...stages.map((x) => x.n));
 

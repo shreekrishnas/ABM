@@ -1991,3 +1991,12 @@ a.jv-stat:hover { border-color: var(--border-2); }
 .jv-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .jv-retry { display: inline-flex; align-items: center; gap: 4px; }
 .jv-thinking { font-variant-numeric: tabular-nums; }
+
+/* Fix 9: nine stage names on the progress bars. On the record a long name wraps onto a second line
+   instead of being cut off or running into the next one; in the narrow preview only the current
+   stage is named (every dot keeps its name as a tooltip). */
+ol.pf-steps li span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; font-size: var(--fs-11); padding-right: 4px; }
+ol.pf-steps { align-items: flex-start; }
+.peek-drawer ol.flow-stepper li:not(.now):not(.stopped) .lbl { visibility: hidden; }
+.peek-drawer ol.flow-stepper li.now .lbl, .peek-drawer ol.flow-stepper li.stopped .lbl { overflow: visible; max-width: none; position: relative; z-index: 1; }
+.peek-drawer .flow-stepper li:last-child.now .lbl, .peek-drawer .flow-stepper li:last-child.stopped .lbl { align-self: flex-end; }

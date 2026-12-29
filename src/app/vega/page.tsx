@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STAGE_NAME, companyStage } from "@/lib/company-stage";
 import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
 import { unscoped, withScope } from "@/lib/scope";
@@ -70,6 +71,8 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
   const history = sp.conv ? await loadVegaConversation(client.id, sp.conv) : null;
   const href = (q: Record<string, string | undefined>) => `/vega?${new URLSearchParams(Object.entries({ c: client.id, ...q }).filter(([, v]) => v) as [string, string][])}`;
   const acc = overview?.found ? overview.account! : null;
+  // The stage in the one list of names (the overview tool's answer stays as it is).
+  const accStage = acc ? await withScope(scope, () => db.account.findUnique({ where: { id: acc.id }, select: { stage: true, pipelineStage: true, outreachPausedUntil: true } })) : null;
   // The right rail: one tab at a time. A company picked for the chat opens its tab.
   const TABS = [["approvals", "Approvals"], ["company", "Company"], ["autonomy", "Autonomy"], ["activity", "Activity"]] as const;
   const tab = (TABS.map((t) => t[0]) as string[]).includes(sp.t ?? "") ? sp.t! : sp.a ? "company" : "approvals";
@@ -117,7 +120,7 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
             ) : (
               <div className="jv-acc">
                 <Link href={`/accounts/${acc.id}`} className="jv-acc-name">{acc.name}</Link>
-                <div className="muted text-xs">{acc.domain ?? "no website"} · {humanize(acc.stage)}{acc.tier ? ` · ${acc.tier}` : ""}</div>
+                <div className="muted text-xs">{acc.domain ?? "no website"} · {accStage ? STAGE_NAME[companyStage(accStage)] : humanize(acc.stage)}{acc.tier ? ` · ${acc.tier}` : ""}</div>
                 <div className="jv-scores">
                   <span><b className="tnum">{acc.priorityScore ?? "—"}</b>Priority</span>
                   <span><b className="tnum">{acc.fitScore ?? "—"}</b>Fit</span>

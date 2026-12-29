@@ -11,7 +11,7 @@ export const BUILT_IN: Record<string, { name: string; query: string }[]> = {
     { name: "Customers", query: "rel=customer" },
   ],
   people: [
-    { name: "Not contacted", query: "stage=not_contacted" },
+    { name: "To contact", query: "stage=not_contacted" },
     { name: "Talking", query: "lane=talking" },
     { name: "Meetings", query: "lane=meeting" },
   ],

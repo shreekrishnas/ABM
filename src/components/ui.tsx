@@ -1,11 +1,12 @@
 import { TIER_LABEL, tierLabel } from "@/lib/tier-label";
+import { STAGE_NAME, STAGE_TONE, companyStage, type StageInput } from "@/lib/company-stage";
 import { Glide } from "@/components/kit/glide";
 import { EvidenceStatus } from "@/components/kit/evidence-status";
 // Server-safe UI primitives that follow docs/DESIGN-reference.md.
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { TabMore } from "./tab-more";
-import type { BuyingStage, FieldStatus, Tier } from "@prisma/client";
+import type { FieldStatus, Tier } from "@prisma/client";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -29,21 +30,11 @@ export function hexA(hex: string, a: number) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
-export const STAGE_STYLE: Record<BuyingStage, { color: string; label: string }> = {
-  UNAWARE: { color: "var(--muted)", label: "Unaware" },
-  AWARE: { color: "var(--chart-6)", label: "Aware" },
-  ENGAGED: { color: "var(--chart-2)", label: "Engaged" },
-  MQA: { color: "var(--info)", label: "Sales-ready" },
-  OPPORTUNITY: { color: "var(--accent)", label: "Opportunity" },
-  CUSTOMER: { color: "var(--success)", label: "Customer" },
-  WATCH: { color: "var(--warning)", label: "Watch" },
-  DISQUALIFIED: { color: "var(--danger)", label: "Disqualified" },
-  RECYCLED: { color: "var(--sage-2)", label: "Back in research" },
-};
 
-export function StageBadge({ stage }: { stage: BuyingStage }) {
-  const s = STAGE_STYLE[stage];
-  return <Badge color={s.color} dot>{s.label}</Badge>;
+/** The company's stage, in the one list of names used everywhere (src/lib/company-stage.ts). */
+export function StageBadge({ a }: { a: StageInput }) {
+  const s = companyStage(a);
+  return <Badge color={STAGE_TONE[s]} dot>{STAGE_NAME[s]}</Badge>;
 }
 
 export const TIER_COLOR: Record<Tier, string> = { T1: "var(--chart-1)", T2: "var(--chart-2)", T3: "var(--chart-3)" };

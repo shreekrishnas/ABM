@@ -7,6 +7,7 @@ import { STAGE_INFO } from "@/lib/journey/stages";
 import { Avatar, TierBadge, ago } from "@/components/ui";
 import { FamilyChip, IntentPill, type IntentLevel } from "@/components/v2";
 import { PipelineStepper, accountStep } from "./stepper";
+import { stoppedWhy } from "@/lib/company-stage";
 import { reviewLabel } from "@/lib/review-labels";
 import { decisionKind } from "@/lib/decisions";
 
@@ -38,16 +39,15 @@ export async function CompanyPeek({ id, close }: { id: string; close: string }) 
     include: { contacts: { where: { mergedIntoId: null }, take: 6, orderBy: { createdAt: "asc" }, select: { id: true, fullName: true, titleNormalized: true, title: true, email: true } }, _count: { select: { contacts: true } } },
   });
   if (!a) return null;
-  const [drafts, handoff, visits] = await Promise.all([
+  const [drafts, visits] = await Promise.all([
     db.draft.count({ where: { status: "pending_review", contact: { accountId: id } } }),
-    db.handoff.findFirst({ where: { accountId: id }, select: { acknowledgedAt: true } }),
     visitSummary({ accountId: id }),
   ]);
   const r = a.intentReading as unknown as Reading | null;
   const pp = a.priorityParts as unknown as PriorityParts | null;
   return (
     <Shell title={a.name} sub={[a.domain, a.industry, a.employees != null ? `${a.employees.toLocaleString()} employees` : null].filter(Boolean).join(" · ")} lead={<Avatar name={a.name} id={a.id} size={38} />} close={close} open={`/accounts/${a.id}`}>
-      <PipelineStepper current={accountStep(a, { drafts, handoff: Boolean(handoff) })} />
+      <PipelineStepper current={accountStep(a)} stopped={stoppedWhy(a)} />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <TierBadge tier={a.tier} />
         {r && <IntentPill level={r.level} score={r.score} />}

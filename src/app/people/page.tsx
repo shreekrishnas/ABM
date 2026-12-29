@@ -7,7 +7,7 @@ import { SavedViews } from "@/components/saved-views";
 import { BUILT_IN, savedViews } from "@/lib/views";
 import { getMe } from "@/lib/me";
 import { peopleInView } from "@/lib/people";
-import { JourneyBoard, LANES, type BoardCard } from "./journey-board";
+import { JourneyBoard, LANES, laneById, type BoardCard } from "./journey-board";
 import { db } from "@/lib/db";
 import { JOURNEY_STAGES, STAGE_INFO, stageLabel, CLOSED } from "@/lib/journey/stages";
 import { eligibleToCall, nextAction } from "@/lib/journey/engine";
@@ -34,7 +34,7 @@ function peopleWhere(sp: SP) {
   const and: Prisma.ContactWhereInput[] = [{ mergedIntoId: null }];
   if (sp.q) and.push({ OR: [{ fullName: { contains: sp.q, mode: "insensitive" } }, { email: { contains: sp.q, mode: "insensitive" } }, { title: { contains: sp.q, mode: "insensitive" } }, { account: { name: { contains: sp.q, mode: "insensitive" } } }] });
   // A board lane ("Show all") covers several stages.
-  const lane = LANES.find((l) => l.id === sp.lane);
+  const lane = laneById(sp.lane);
   if (scoped || stage || lane) and.push({ journeys: { some: { ...scope, ...(stage ? { stage } : lane ? { stage: { in: lane.stages } } : {}) } } });
   if (sp.call === "yes") and.push({ phone: { not: null }, state: { notIn: ["suppressed", "do_not_contact"] }, account: { doNotContact: false }, journeys: { some: { ...scope, stage: { notIn: NOT_CALLABLE } } } });
   if (sp.call === "no") and.push({ OR: [{ phone: null }, { state: { in: ["suppressed", "do_not_contact"] } }, { account: { doNotContact: true } }, { journeys: { none: { ...scope, stage: { notIn: NOT_CALLABLE } } } }] });

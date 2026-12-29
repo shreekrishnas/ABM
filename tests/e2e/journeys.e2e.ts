@@ -1180,3 +1180,52 @@ describe("21. Vega says plainly when it can't answer", () => {
     await p.close();
   });
 });
+
+describe("22. One list of company stages", () => {
+  const NAMES = ["New", "Qualified", "Researched", "Ready to contact", "Contacted", "Engaged", "Sales-ready", "Opportunity", "Customer", "Paused", "Watching", "Ruled out"];
+
+  it("the Companies stage filter lists exactly the nine stages and three side states", async () => {
+    const p = await open("/accounts?owner=any");
+    const opts = await p.locator('select[aria-label="Stage"] option').allInnerTexts();
+    expect(opts[0]).toBe("Any stage");
+    expect(opts.slice(1).map((o: string) => o.replace(/ \(\d+\)$/, ""))).toEqual(NAMES);
+    await p.close();
+  });
+
+  it("a company shows the same stage word on Companies, its record and its preview, and the filter finds it", async () => {
+    const p = await open("/accounts?owner=any");
+    const row = p.locator("table tbody tr[data-row-select]").first();
+    const word = (await row.locator(".badge:has(.dot)").first().innerText()).trim();
+    expect(NAMES).toContain(word);
+    const peek = (await row.getAttribute("data-row-select"))!;
+    const id = /peek=a_([^&]+)/.exec(peek)![1];
+
+    const rec = await open(`/accounts/${id}`);
+    expect((await rec.locator(".pf-rh-chips .badge:has(.dot)").first().innerText()).trim()).toBe(word);
+    const step = (await rec.locator(".pf-steps li.now span, .pf-steps li.stop span").first().innerText()).trim();
+    if (!["Paused", "Watching", "Ruled out"].includes(word)) expect(step).toBe(word);
+    expect(await rec.locator(".pf-steps li").count()).toBe(9);
+    await rec.close();
+
+    const pk = await open(peek);
+    const now = (await pk.locator(".peek-drawer .flow-stepper li.now .lbl, .peek-drawer .flow-stepper li.stopped .lbl").first().innerText()).trim();
+    if (!["Paused", "Watching", "Ruled out"].includes(word)) expect(now).toBe(word);
+    await pk.close();
+
+    const label = (await p.locator('select[aria-label="Stage"] option').allInnerTexts()).find((o: string) => o.replace(/ \(\d+\)$/, "") === word)!;
+    await p.locator('select[aria-label="Stage"]').selectOption({ label });
+    await p.waitForURL(/[?&]stage=/);
+    await p.waitForLoadState("networkidle");
+    const shown = await p.locator("table tbody tr[data-row-select] .badge:has(.dot)").allInnerTexts();
+    expect(shown.length).toBeGreaterThan(0);
+    expect(new Set(shown.map((s: string) => s.trim()))).toEqual(new Set([word]));
+    await p.close();
+  });
+
+  it("the People board has five columns", async () => {
+    const p = await open("/people?view=board");
+    const labels = await p.locator(".jb > [aria-label]").evaluateAll((els: Element[]) => els.map((e) => (e.getAttribute("aria-label") ?? "").split(":")[0]));
+    expect(labels).toEqual(["To contact", "Invited", "Talking", "Meeting", "Closed"]);
+    await p.close();
+  });
+});

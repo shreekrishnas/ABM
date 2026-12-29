@@ -1,6 +1,7 @@
 // The Companies list filters, shared by the page and its export so both return the same companies.
 import type { Prisma } from "@prisma/client";
 import { flowStepWhere } from "@/lib/flow-steps";
+import { stageFilter } from "@/lib/company-stage";
 
 export const SIZES = [
   { value: "1-200", label: "1–200", min: 1, max: 200 },
@@ -9,7 +10,6 @@ export const SIZES = [
   { value: "5001-20000", label: "5,001–20,000", min: 5001, max: 20000 },
   { value: "20001+", label: "20,000+", min: 20001, max: undefined },
 ];
-export const STAGES = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER", "WATCH", "DISQUALIFIED"] as const;
 
 export type SP = Record<string, string | undefined>;
 
@@ -29,7 +29,8 @@ export function accountWhere(sp: SP): Prisma.AccountWhereInput {
   if (sp.tier === "T1" || sp.tier === "T2" || sp.tier === "T3") and.push({ tier: sp.tier });
   // Stopped: waiting for a person's step (a decision, more research, people, or a re-run).
   if (sp.progress === "stopped") and.push({ pipelineStatus: { in: ["blocked", "error"] } });
-  if (sp.stage && (STAGES as readonly string[]).includes(sp.stage)) and.push({ stage: sp.stage as (typeof STAGES)[number] });
+  const stage = stageFilter(sp.stage);
+  if (stage) and.push(stage);
   if (sp.owner === "none") and.push({ ownerId: null });
   else if (sp.owner) and.push({ ownerId: sp.owner });
   if (sp.hot === "1") and.push({ intentReading: { path: ["level"], equals: "hot" } });

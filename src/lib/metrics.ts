@@ -23,13 +23,13 @@ const defs = [
   { key: "waiting_for_you", label: "Waiting for you", define: "Everything on the Approvals page that only a person can settle: checks (the right person, conflicting facts, a company to rule out) and sign-offs (emails to approve, refreshed drafts, replies that need a person). Same number as the Engage badge, Today and Vega.", href: "/review" },
   { key: "overdue", label: "Overdue", define: "Open tasks past their due date, and hand-offs past the response time", href: "/crm/tasks" },
   // Company flow steps (nested: each counts companies that also passed every step before it)
-  { key: "flow_imported", label: "Imported", define: "Every company in the workspace", href: "/accounts" },
+  { key: "flow_imported", label: "New", define: "Every company in the workspace", href: "/accounts" },
   { key: "flow_qualified", label: "Qualified", define: "Passed targeting and fit", href: "/accounts" },
   { key: "flow_researched", label: "Researched", define: "Has a sourced research brief", href: "/accounts" },
-  { key: "flow_contactable", label: "Contactable", define: "At least one person passed readiness (verified, lawful, not suppressed)", href: "/accounts/coverage" },
+  { key: "flow_contactable", label: "Ready to contact", define: "At least one person passed readiness (verified, lawful, not suppressed)", href: "/accounts/coverage" },
   { key: "flow_contacted", label: "Contacted", define: "An email was delivered, or a LinkedIn step was logged", href: "/outreach" },
   { key: "flow_engaged", label: "Engaged", define: "A person replied or engaged (LinkedIn: only what was logged)", href: "/accounts/coverage" },
-  { key: "flow_handoff", label: "Handed to sales", define: "A hand-off was created", href: "/handoffs" },
+  { key: "flow_handoff", label: "Sales-ready", define: "A hand-off was created", href: "/handoffs" },
   { key: "flow_opportunity", label: "Opportunity", define: "An opportunity record exists", href: "/crm/opportunities" },
   // Today
   { key: "decisions_today", label: "Decisions", define: "Open decisions that aren't email approvals (identity, blockers, conflicts). Today lists the 5 oldest; all are in Approvals", href: "/review" },

@@ -22,8 +22,15 @@ describe("Companies list filters behind Home's numbers", () => {
     expect(and({ added: "17/11/2026" }).some((c) => "createdAt" in c)).toBe(false);
   });
 
-  it("?stage= still filters by buying stage", () => {
-    expect(and({ stage: "ENGAGED" })).toContainEqual({ stage: "ENGAGED" });
+  it("?stage= filters by the stage shown; old stored values still work", async () => {
+    // New names and the old value they replace filter the same companies (Fix 9).
+    for (const [now, old] of [["engaged", "ENGAGED"], ["sales_ready", "MQA"], ["ruled_out", "DISQUALIFIED"]] as const) {
+      expect(await db.account.count({ where: accountWhere({ stage: old }) }), old).toBe(await db.account.count({ where: accountWhere({ stage: now }) }));
+      expect(and({ stage: now }).length).toBe(and({}).length + 1);
+    }
+    // "Unaware" spans several stages, so an old link to it keeps filtering by the stored value.
+    expect(and({ stage: "UNAWARE" })).toContainEqual({ stage: "UNAWARE" });
+    expect(and({ stage: "nonsense" }).length).toBe(and({}).length);
   });
 
   it("each flow filter counts the same companies as Home's funnel", async () => {

@@ -2,7 +2,8 @@ import { tierLabel } from "@/lib/tier-label";
 import { peopleInView } from "@/lib/people";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
-import { SIZES, STAGES, accountWhere, type SP } from "@/lib/accounts/filters";
+import { SIZES, accountWhere, type SP } from "@/lib/accounts/filters";
+import { COMPANY_STAGES, LEGACY_NAME, LEGACY_TO_STAGE, STAGE_NAME, isLegacyStage, stagePickValue, stageWhere } from "@/lib/company-stage";
 import { SavedViews } from "@/components/saved-views";
 import { BUILT_IN, savedViews } from "@/lib/views";
 import { getMe } from "@/lib/me";
@@ -63,6 +64,11 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const technologies = [...techCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 150);
 
   const meId = (await whoAmIHere()).id;
+  // Nine stages, then the three side states. An old link to "Unaware" or "Recycled" adds its own entry.
+  const stageOptions: { value: string; label: string }[] = [
+    ...COMPANY_STAGES.map((s) => ({ value: s as string, label: STAGE_NAME[s] })),
+    ...(isLegacyStage(sp.stage) && !LEGACY_TO_STAGE[sp.stage] ? [{ value: sp.stage, label: LEGACY_NAME[sp.stage] ?? sp.stage }] : []),
+  ];
   const filters: FilterDef[] = [
     { key: "industry", label: "Industry", any: "Any industry", options: industries.map((i) => ({ value: i.industry!, label: label(i.industry!), n: i._count })) },
     { key: "tech", label: "Technology", any: "Any technology", options: technologies.map(([t, n]) => ({ value: t, label: t, n })) },
@@ -72,7 +78,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     { key: "campaign", label: "LinkedIn campaign", any: "Any campaign", options: campaigns.map((c) => ({ value: c.id, label: c.name })) },
     { key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "No owner" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] },
     { key: "tier", label: "Priority", any: "Any priority", options: ["T1", "T2", "T3"].map((t) => ({ value: t, label: tierLabel(t) })) },
-    { key: "stage", label: "Status", any: "Any status", options: STAGES.map((s) => ({ value: s, label: label(s) })) },
+    { key: "stage", label: "Stage", any: "Any stage", options: stageOptions },
     { key: "list", label: "Import list", any: "Any list", options: batches.map((b) => ({ value: b.id, label: b.filename })) },
     { key: "progress", label: "Progress", any: "Any progress", options: [{ value: "stopped", label: "Stopped: needs a step" }] },
   ];
@@ -99,15 +105,15 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     db.account.count({ where }),
     db.account.findMany({
       where, orderBy: [orderBy, { name: "asc" }], skip: (page - 1) * PAGE, take: PAGE,
-      select: { id: true, name: true, domain: true, industry: true, employees: true, technologies: true, intentScore: true, priorityScore: true, tier: true, stage: true, pipelineStatus: true, lastError: true, source: true, city: true, country: true, lastImportBatchId: true, updatedAt: true, owner: { select: { name: true } }, _count: { select: { contacts: { where: { mergedIntoId: null } } } } },
+      select: { id: true, name: true, domain: true, industry: true, employees: true, technologies: true, intentScore: true, priorityScore: true, tier: true, stage: true, pipelineStage: true, outreachPausedUntil: true, pipelineStatus: true, lastError: true, source: true, city: true, country: true, lastImportBatchId: true, updatedAt: true, owner: { select: { name: true } }, _count: { select: { contacts: { where: { mergedIntoId: null } } } } },
     }),
-    db.account.groupBy({ by: ["stage"], where: accountWhere({ ...eff, stage: undefined }), _count: true }),
+    // One count per stage, by the same rule the list filters with (nine stages, then three side states).
+    Promise.all(COMPANY_STAGES.map(async (s) => [s, await db.account.count({ where: { AND: [accountWhere({ ...eff, stage: undefined }), stageWhere(s)] } })] as const)),
   ]);
   // Stopped companies on this page, with why (each one needs a person's step).
   const { STOPPED_STATUSES, stopReasons } = await import("@/lib/accounts/stop");
   const stopped = await stopReasons(rows.filter((r) => STOPPED_STATUSES.includes(r.pipelineStatus)));
-  const stageN = new Map(stageRows.map((r) => [r.stage as string, r._count]));
-  const stageAll = stageRows.reduce((a, r) => a + r._count, 0);
+  const stageN = new Map<string, number>(stageRows);
   const keep = { ...sp, peek: undefined };
   const mapRows = view === "map" ? await db.account.findMany({ where, select: { id: true, name: true, tier: true, fitScore: true, intentReading: true }, take: 300 }) : [];
   const batchName = new Map(batches.map((b) => [b.id, b.filename]));
@@ -115,7 +121,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
 
   const chips = filters.flatMap((f) => (sp[f.key] && sp[f.key] !== "any" ? [{ key: f.key, label: `${f.label}: ${f.options.find((o) => o.value === sp[f.key])?.label ?? sp[f.key]}` }] : []));
   if (minIntent > 0) chips.push({ key: "intent", label: `Intent ≥ ${minIntent}` });
-  const FLOW_WORD: Record<string, string> = { imported: "Imported", qualified: "Qualified", researched: "Researched", contactable: "Contactable", contacted: "Contacted", engaged: "Engaged", handoff: "Handed to sales", opportunity: "Opportunity" };
+  const FLOW_WORD: Record<string, string> = { imported: "New", qualified: "Qualified", researched: "Researched", contactable: "Ready to contact", contacted: "Contacted", engaged: "Engaged", handoff: "Sales-ready", opportunity: "Opportunity" };
   if (sp.flow && FLOW_WORD[sp.flow]) chips.push({ key: "flow", label: `Reached: ${FLOW_WORD[sp.flow]}` });
   if (sp.added) chips.push({ key: "added", label: `Added on ${sp.added}` });
   if (q) chips.push({ key: "q", label: `Search: ${q}` });
@@ -177,7 +183,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         <SearchField placeholder="Search company or domain" />
         <QuickSelect f={filters.find((f) => f.key === "owner")!} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
         <QuickSelect f={filters.find((f) => f.key === "tier")!} />
-        <QuickSelect f={{ ...filters.find((f) => f.key === "stage")!, options: STAGES.map((st) => ({ value: st, label: label(st), n: stageN.get(st) ?? 0 })) }} />
+        <QuickSelect f={{ ...filters.find((f) => f.key === "stage")!, options: stageOptions.map((o) => ({ ...o, n: stageN.get(o.value) })) }} value={stagePickValue(sp.stage)} />
         <span className="pf-bar2-r">
           <span className="pf-count tnum">{total.toLocaleString()} {total === 1 ? "company" : "companies"}</span>
           <Seg label="Show as" items={[{ key: "table", label: <><Table2 size={13} /> Table</>, href: href({ view: undefined, peek: undefined }), on: view === "table" }, { key: "map", label: <><MapIcon size={13} /> Map</>, href: href({ view: "map", page: undefined, peek: undefined }), on: view === "map" }]} />
@@ -236,7 +242,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                           </Link>
                         </td>
                         <td className="nowrap"><TierBadge tier={r.tier} />{r.priorityScore != null && <span className="dir-pri tnum">{r.priorityScore}</span>}</td>
-                        <td><StageBadge stage={r.stage} /></td>
+                        <td><StageBadge a={r} /></td>
                         <td><span className={`dir-intent ${intent >= 70 ? "hot" : intent >= 40 ? "warm" : intent > 0 ? "cool" : ""}`}>{intent}</span></td>
                         <td className="dir-own">{r.owner?.name ?? <span className="muted">No owner</span>}</td>
                         {allCols && <td className="tnum">{r.employees ? r.employees.toLocaleString() : <span className="muted">—</span>}</td>}

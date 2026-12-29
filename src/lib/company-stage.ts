@@ -35,7 +35,7 @@ const QUALIFIED = 4, RESEARCHED = 7, READY = 10, CONTACTED = 12, SALES = 13;
 /** Buying stages that say nothing yet about progress: progress comes from the pipeline step. */
 const EARLY = ["UNAWARE", "RECYCLED"] as const;
 
-export type StageInput = { stage: string; pipelineStage?: number | null; outreachPausedUntil?: Date | string | null };
+export type StageInput = { stage: string; pipelineStage: number | null; outreachPausedUntil: Date | string | null };
 
 /** The company's stage, as shown everywhere. */
 export function companyStage(a: StageInput, now: Date = new Date()): CompanyStage {
@@ -52,6 +52,27 @@ export function companyStage(a: StageInput, now: Date = new Date()): CompanyStag
   if (step >= RESEARCHED) return "researched";
   if (step >= QUALIFIED) return "qualified";
   return "new";
+}
+
+/** How far the company has got among the nine stages, setting a side state aside (for the progress bar). */
+export function progressStage(a: StageInput, now: Date = new Date()): (typeof PROGRESS)[number] {
+  const s = companyStage({ ...a, stage: a.stage === "DISQUALIFIED" || a.stage === "WATCH" ? "UNAWARE" : a.stage, outreachPausedUntil: null }, now);
+  return s as (typeof PROGRESS)[number];
+}
+
+/** The side state the company is in, if any (Paused, Watching or Ruled out). */
+export function sideState(a: StageInput, now: Date = new Date()): (typeof SIDE)[number] | null {
+  const s = companyStage(a, now);
+  return isSide(s) ? (s as (typeof SIDE)[number]) : null;
+}
+
+/** For the progress bar: why the company has stopped where it is, or null when it is moving. */
+export function stoppedWhy(a: StageInput & { pipelineStatus?: string | null; disqualifyReason?: string | null; outreachPauseReason?: string | null }, now: Date = new Date()): string | null {
+  const side = sideState(a, now);
+  if (side === "ruled_out") return `Ruled out${a.disqualifyReason ? `: ${a.disqualifyReason}` : ""}`;
+  if (side === "paused") return `Paused${a.outreachPauseReason ? `: ${a.outreachPauseReason}` : ""}`;
+  if (side === "watching") return "Watching: waiting for a better moment";
+  return a.pipelineStatus === "blocked" ? "Stopped at a check" : null;
 }
 
 /** The same rule as a database filter, so the Companies list filters and counts by the words it shows. */
@@ -75,5 +96,31 @@ export function stageWhere(s: CompanyStage, now: Date = new Date()): Prisma.Acco
   }
 }
 
-/** Old Companies links used the stored buying stage (?stage=AWARE). They keep working. */
+/**
+ * Old Companies links used the stored buying stage (?stage=AWARE). They keep working: most map to
+ * one of the new stages; "Unaware" and "Recycled" span several, so they keep filtering by the
+ * stored value, under a name that says what they are.
+ */
 export const LEGACY_STAGES = ["UNAWARE", "AWARE", "ENGAGED", "MQA", "OPPORTUNITY", "CUSTOMER", "WATCH", "DISQUALIFIED", "RECYCLED"] as const;
+export type LegacyStage = (typeof LEGACY_STAGES)[number];
+export const LEGACY_TO_STAGE: Record<LegacyStage, CompanyStage | null> = {
+  UNAWARE: null, RECYCLED: null, AWARE: "contacted", ENGAGED: "engaged", MQA: "sales_ready",
+  OPPORTUNITY: "opportunity", CUSTOMER: "customer", WATCH: "watching", DISQUALIFIED: "ruled_out",
+};
+export const LEGACY_NAME: Partial<Record<LegacyStage, string>> = { UNAWARE: "Not contacted yet", RECYCLED: "Back in research" };
+export const isLegacyStage = (s: string | undefined | null): s is LegacyStage => !!s && (LEGACY_STAGES as readonly string[]).includes(s);
+
+/** The Companies filter for a ?stage= value, new or old; undefined when it isn't one. */
+export function stageFilter(v: string | undefined | null, now: Date = new Date()): Prisma.AccountWhereInput | undefined {
+  if (isCompanyStage(v)) return stageWhere(v, now);
+  if (!isLegacyStage(v)) return undefined;
+  const mapped = LEGACY_TO_STAGE[v];
+  return mapped ? stageWhere(mapped, now) : { stage: v };
+}
+
+/** What the stage picker shows for a ?stage= value: the new stage it means, or the old value itself. */
+export function stagePickValue(v: string | undefined | null): string {
+  if (!v) return "";
+  if (isLegacyStage(v)) return LEGACY_TO_STAGE[v] ?? v;
+  return v;
+}
