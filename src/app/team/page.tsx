@@ -34,6 +34,7 @@ import { SampleLoader } from "./sample-loader";
 import { ROLES, ROLE_LABEL, ROLE_HELP } from "@/lib/roles";
 import { AddClient, ClientChip, RowMenu } from "./people-controls";
 import { reResearchAllAction } from "@/app/actions";
+import { plural } from "@/lib/plain-text";
 
 export const metadata = { title: "Team & Access" };
 
@@ -297,7 +298,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
       )}
       <Card title="AI spending" help="Pausing stops all OpenRouter use: no company research runs (they stay queued), scheduled AI jobs are skipped, and AI buttons say it is paused. Searches that need the AI stop with it.">
         {aiPaused
-          ? <p className="tm-warn">Paused by an admin {ago(aiPaused.since)}. {q.queued} companies are waiting.</p>
+          ? <p className="tm-warn">Paused by an admin {ago(aiPaused.since)}. {q.queued === 1 ? "1 company is" : `${plural(q.queued, "company")} are`} waiting.</p>
           : <p className="tm-ok">AI is running.</p>}
         <ActionButton action={setAiPausedAction.bind(null, !aiPaused)} className={aiPaused ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"} confirm={aiPaused ? undefined : "Pause all AI spending? Research stops until you resume."}>
           {aiPaused ? "Resume AI" : "Pause AI"}
@@ -330,7 +331,7 @@ async function SystemTab({ health, clients }: { health: Awaited<ReturnType<typeo
                   <td className="strong">{clientName.get(g.clientId) ?? g.clientId}</td>
                   <td>{g.reason.length > 140 ? `${g.reason.slice(0, 140)}…` : g.reason}</td>
                   <td className="r tnum">{g.count}</td>
-                  <td className="r">{/^(Rejection proposed|Identity confidence)|human review|a person approves/i.test(g.reason) ? <Link href="/review" className="vz-link">Decide on Approvals</Link> : <ActionButton action={retryStoppedAction.bind(null, g.clientId, g.key)} className="btn btn-secondary btn-sm" confirm={`Queue these ${g.count} companies again? ${aiPaused ? "AI is paused, so they wait until you resume it." : "This uses research credits."}`}>Retry {g.count}</ActionButton>}</td>
+                  <td className="r">{/^(Rejection proposed|Identity confidence)|human review|a person approves/i.test(g.reason) ? <Link href="/review" className="vz-link">Decide on Approvals</Link> : <ActionButton action={retryStoppedAction.bind(null, g.clientId, g.key)} className="btn btn-secondary btn-sm" confirm={`Queue ${g.count === 1 ? "this company" : `these ${plural(g.count, "company")}`} again? ${aiPaused ? "AI is paused, so they wait until you resume it." : "This uses research credits."}`}>Retry {g.count}</ActionButton>}</td>
                 </tr>
               ))}</tbody>
             </table>

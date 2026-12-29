@@ -40,6 +40,7 @@ import { StakeholdersCard } from "./stakeholders-card";
 import { EvidenceCards } from "./evidence-cards";
 import { TIER_WORD, dollars, isSalesReady, orderFacts, primaryAction, priorityDrivers, type RecordFact } from "@/lib/record-view";
 import { researchAllowed } from "@/lib/admin/research-clients";
+import { formatDate, industryLabel, reasonText } from "@/lib/plain-text";
 
 const VIA_LABEL: Record<string, string> = { csv: "CSV upload", api: "the API", manual: "manual entry", lookalike: "Lookalikes", discovery: "a company search", website_visitor: "website visitors", market_scan: "the market scan" };
 
@@ -49,7 +50,7 @@ function originLine(a: { addedBy: string | null; addedVia: string | null; origin
   const who = a.addedBy ? `Added by ${a.addedBy}` : "Added";
   const what = a.originDetail ? ` (${a.originDetail})` : "";
   const approved = a.approvedBy && a.approvedBy !== a.addedBy ? ` · approved by ${a.approvedBy}` : a.approvedBy ? " · approved by them" : "";
-  return `${who} via ${via}${what} on ${a.createdAt.toISOString().slice(0, 10)}${approved}`;
+  return `${who} via ${via}${what} on ${formatDate(a.createdAt)}${approved}`;
 }
 
 // "Refresh" on the company profile researches in the request (a few searches and AI reads).
@@ -172,7 +173,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           <h1 className="pf-rh-name">{a.name}</h1>
           <div className="pf-rh-facts">
             {a.domain && <a href={`https://${a.domain}`} target="_blank" rel="noreferrer">{a.domain}<ExternalLink size={11} /></a>}
-            <span>{a.industry ?? "Industry unknown"}</span>
+            <span>{industryLabel(a.industry) || "Industry unknown"}</span>
             {[a.city, a.country].filter(Boolean).length > 0 && <span>{[a.city, a.country].filter(Boolean).join(", ")}</span>}
             {a.employees ? <span>{a.employees.toLocaleString()} employees</span> : null}
             {a.linkedinUrl && <a href={a.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn<ExternalLink size={11} /></a>}
@@ -573,7 +574,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
               {events.map((e) => (
                 <li key={e.id} className="tl-item" style={{ ["--tl" as string]: e.outcome === "block" ? "var(--olive)" : e.outcome === "error" ? "var(--rose-ink)" : e.outcome === "pass" ? "var(--jade)" : "var(--faint)" }}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm"><span className="mono muted mr-2">{e.step}</span><span className="secondary">{e.reason}</span></span>
+                    <span className="text-sm"><span className="mono muted mr-2">{e.step}</span><span className="secondary">{reasonText(e.reason ?? "")}</span></span>
                     <span className="mono muted whitespace-nowrap">s{e.stage} · {e.outcome} · {ago(e.createdAt)}</span>
                   </div>
                 </li>

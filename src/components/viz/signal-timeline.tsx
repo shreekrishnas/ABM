@@ -5,6 +5,7 @@
 // 30 days, which is what makes intent "hot". Hover for detail, click to open the source.
 
 import { useMemo, useState } from "react";
+import { formatDate } from "@/lib/plain-text";
 
 export interface TimelineItem { lane: string; label: string; at: string; strength: number; href?: string | null; negative?: boolean }
 const DAY = 86_400_000;
@@ -78,7 +79,7 @@ export function SignalTimeline({ items, lanes }: { items: TimelineItem[]; lanes:
         </svg>
         {hover && (
           <div className="chart-tip viz-tip" style={{ left: Math.min(hover.x + 14, 700), top: hover.y + 10 }}>
-            <div className="muted text-[11px]">{lanes.find((l) => l.key === hover.it.lane)?.label} · {new Date(hover.it.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+            <div className="muted text-[11px]">{lanes.find((l) => l.key === hover.it.lane)?.label} · {formatDate(hover.it.at)}</div>
             <div className="font-semibold">{hover.it.label}</div>
             {hover.it.href && <div className="muted text-[11px]">Click to open {hover.it.href.startsWith("/") ? "" : "the source"}</div>}
           </div>

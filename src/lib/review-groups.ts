@@ -3,6 +3,7 @@
 // Pure: no database, so the page, the batch action and the tests share it.
 
 import type { ReviewType } from "@prisma/client";
+import { fieldLabel } from "@/lib/plain-text";
 
 /** What a group action does to each item: the existing single-item decisions. */
 export type GroupDecision = "reject" | "keep" | "drop" | "confirm";
@@ -29,7 +30,6 @@ type Groupable = { id: string; type: ReviewType; reason: string; payload?: unkno
 
 const RULE_OUT = new Set<ReviewType>(["proposed_rejection", "possible_blocker"]);
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const human = (s: string) => cap(s.replace(/_/g, " ").trim());
 
 /**
  * The reason category already written into an item's reason. Every reason is written by code in a
@@ -37,7 +37,7 @@ const human = (s: string) => cap(s.replace(/_/g, " ").trim());
  * "Outside target countries (IN; must be …)" → "Outside target countries",
  * "Possible blocker: Acquired, reported by one source only…" → "Acquired",
  * "Arnab: Email unknown; No lawful basis for region" → "Email unknown; No lawful basis for region",
- * "partner_network: sources disagree" → "Partner network".
+ * "partner_network: sources disagree" → "Partner network size".
  */
 export function reasonCategory(type: ReviewType, reason: string): string | null {
   const r = (reason ?? "").trim();
@@ -58,7 +58,7 @@ export function reasonCategory(type: ReviewType, reason: string): string | null 
     }
     case "contradiction": {
       const field = r.match(/^([\w.-]+):\s*sources disagree/i);
-      return field ? human(field[1]) : head || null;
+      return field ? fieldLabel(field[1]) : head || null;
     }
     // Emails and replies each have their own reason: grouped by type, decided one at a time.
     case "draft_approval":

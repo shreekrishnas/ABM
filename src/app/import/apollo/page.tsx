@@ -14,12 +14,13 @@ import { fetchApolloVisitorsAction } from "@/app/discover/actions";
 import { companyFacts, customerCheck, earliestVisit, listVisitorCompanies, parseRange, revenueText, visitorFreshness } from "@/lib/web/visitor-prospects";
 import { VisitorsTable, type VisitorRow } from "./visitors-table";
 import { checkApolloAction } from "./actions";
+import { formatDate } from "@/lib/plain-text";
 
 export const metadata = { title: "Website visitors" };
 export const maxDuration = 300;
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
-const short = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const short = (d: Date) => formatDate(d);
 
 export default async function ApolloImportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; view?: string }> }) {
   await ensureSellerPacks();

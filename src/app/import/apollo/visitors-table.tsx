@@ -9,6 +9,7 @@ import { Check, ChevronDown, ChevronRight, Download, Loader2, Plus, Sparkles, Up
 import { toast } from "@/components/client";
 import { enrichVisitorsAction, importVisitorsAction, previewVisitorImportAction } from "./actions";
 import type { ImportPreviewItem } from "@/lib/web/visitor-prospects";
+import { plural } from "@/lib/plain-text";
 
 export interface VisitorRow {
   key: string;
@@ -68,7 +69,7 @@ export function VisitorsTable({ rows, range }: { rows: VisitorRow[]; range: { fr
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="secondary text-sm">{selected.size ? `${selected.size} of ${rows.length} selected` : `${rows.length} companies`}</span>
+        <span className="secondary text-sm">{selected.size ? `${selected.size} of ${rows.length} selected` : plural(rows.length, "company")}</span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="btn btn-secondary" disabled={!keys.length || busy} onClick={() => enrich(false)} title="Find 1–2 people in your target roles at each selected company">
             {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} Enrich with Apollo
@@ -77,7 +78,7 @@ export function VisitorsTable({ rows, range }: { rows: VisitorRow[]; range: { fr
             <Download size={15} /> Download Excel
           </button>
           <button className="btn btn-primary" disabled={!keys.length || busy} onClick={openImport}>
-            <Upload size={15} /> Add Selected to ABM Pipeline
+            <Upload size={15} /> Add selected to pipeline
           </button>
         </div>
       </div>
@@ -126,11 +127,11 @@ export function VisitorsTable({ rows, range }: { rows: VisitorRow[]; range: { fr
                     <td className="text-sm">
                       {r.inPipeline ? (
                         <>
-                          <button className="btn btn-secondary btn-sm" disabled aria-disabled="true"><Check size={14} /> Added to Pipeline</button>
+                          <button className="btn btn-secondary btn-sm" disabled aria-disabled="true"><Check size={14} /> Added to pipeline</button>
                           <div className="secondary mt-1 text-xs">{r.importedAt ? `Added ${r.importedAt}` : "In your pipeline"}</div>
                         </>
                       ) : (
-                        <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => addOne(r.key)} aria-label={`Add to Pipeline: ${r.name}`}><Plus size={14} /> Add to Pipeline</button>
+                        <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => addOne(r.key)} aria-label={`Add to pipeline: ${r.name}`}><Plus size={14} /> Add to pipeline</button>
                       )}
                     </td>
                   </tr>

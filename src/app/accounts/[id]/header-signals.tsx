@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
+import { formatDate } from "@/lib/plain-text";
 import type { Account, Evidence } from "@prisma/client";
 import { db } from "@/lib/db";
 import { CONFIG } from "@/lib/config";
@@ -65,7 +66,7 @@ export async function HeaderSignals({ account: a, brief, intent, progress, varia
   if (variant === "built") {
     return (
       <details className="pf-rail rc-built" title="Kept separate on purpose: fit says whether they match, intent whether now is the moment, engagement whether they respond, evidence how much we can prove.">
-        <summary><h2>How the score is built</h2><span className="muted">{brief ? `brief v${brief.version} · ` : ""}priority, fit, intent, engagement, evidence</span></summary>
+        <summary><h2>How the score is built</h2><span className="muted">{brief?.savedAt ? `Brief updated ${formatDate(brief.savedAt)} · ` : ""}priority, fit, intent, engagement, evidence</span></summary>
         <div className="rc-scores">{list}</div>
         {pp?.weights && <p className="rc-built-w">Priority weighs intent {pp.weights.intent}%, fit {pp.weights.fit}%, value {pp.weights.value}% and timing {pp.weights.timing}%.</p>}
         {children}
@@ -76,7 +77,7 @@ export async function HeaderSignals({ account: a, brief, intent, progress, varia
   if (variant === "rail") {
     return (
       <section className="pf-rail rc-scores" title="Kept separate on purpose: fit says whether they match, intent whether now is the moment, engagement whether they respond, evidence how much we can prove.">
-        <header><h2>Scores</h2>{brief && <span className="muted text-xs">brief v{brief.version}</span>}</header>
+        <header><h2>Scores</h2>{brief?.savedAt && <span className="muted text-xs">Brief updated {formatDate(brief.savedAt)}</span>}</header>
         {cells.map((c) => {
           const body = (
             <>

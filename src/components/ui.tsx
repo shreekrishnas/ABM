@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { TabMore } from "./tab-more";
 import type { FieldStatus, Tier } from "@prisma/client";
+import { formatDate } from "@/lib/plain-text";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -205,14 +206,13 @@ export function ago(d: Date | string | null | undefined) {
   const abs = Math.abs(s);
   const fmt = (v: number, u: string) => `${Math.round(v)}${u}`;
   const str = abs < 60 ? "just now" : abs < 3600 ? fmt(abs / 60, "m") : abs < 86400 ? fmt(abs / 3600, "h") : abs < 86400 * 30 ? fmt(abs / 86400, "d") : null;
-  // Older than a month: the date itself ("29 Sept", with the year when it isn't this year).
-  if (str === null) return t.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(t.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+  // Older than a month: the date itself, "1 Dec 2026".
+  if (str === null) return formatDate(t);
   if (str === "just now") return str;
   return s >= 0 ? `${str} ago` : `in ${str}`;
 }
 
+/** Every absolute date: "1 Dec 2026" (src/lib/plain-text.ts). */
 export function date(d: Date | string | null | undefined) {
-  if (!d) return "—";
-  const t = typeof d === "string" ? new Date(d) : d;
-  return t.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return formatDate(d);
 }

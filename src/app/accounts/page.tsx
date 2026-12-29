@@ -22,6 +22,8 @@ import { NewCompany } from "./new-company";
 import type { IntentLevel } from "@/components/v2";
 import { PeekPanel, closeHref, peekHref } from "@/components/peek/panel";
 import { ListKeys } from "@/components/peek/list-keys";
+import { humanize } from "@/lib/labels";
+import { datesInText, formatDate, formatDateTime, industryLabel } from "@/lib/plain-text";
 
 export const metadata = { title: "Companies" };
 
@@ -37,7 +39,6 @@ const SORTS = {
 } as const;
 type SortKey = keyof typeof SORTS;
 
-const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace(/_/g, " ");
 
 /** Every company in one filterable table (docs/design/redesign/02-accounts.md §1). */
 export default async function CompaniesPage({ searchParams }: { searchParams: Promise<SP & { cols?: string }> }) {
@@ -70,16 +71,16 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     ...(isLegacyStage(sp.stage) && !LEGACY_TO_STAGE[sp.stage] ? [{ value: sp.stage, label: LEGACY_NAME[sp.stage] ?? sp.stage }] : []),
   ];
   const filters: FilterDef[] = [
-    { key: "industry", label: "Industry", any: "Any industry", options: industries.map((i) => ({ value: i.industry!, label: label(i.industry!), n: i._count })) },
+    { key: "industry", label: "Industry", any: "Any industry", options: industries.map((i) => ({ value: i.industry!, label: industryLabel(i.industry!), n: i._count })) },
     { key: "tech", label: "Technology", any: "Any technology", options: technologies.map(([t, n]) => ({ value: t, label: t, n })) },
-    { key: "source", label: "Source", any: "Any source", options: sources.map((s) => ({ value: s.source, label: s.source, n: s._count })) },
+    { key: "source", label: "Source", any: "Any source", options: sources.map((s) => ({ value: s.source, label: /^[a-z]+([-_][a-z]+)+$/.test(s.source) ? humanize(s.source) : s.source, n: s._count })) },
     { key: "size", label: "Employees", any: "Any size", options: SIZES.map((s) => ({ value: s.value, label: s.label })) },
     { key: "country", label: "Location", any: "Anywhere", options: countries.map((c) => ({ value: c.country!, label: c.country!, n: c._count })) },
     { key: "campaign", label: "LinkedIn campaign", any: "Any campaign", options: campaigns.map((c) => ({ value: c.id, label: c.name })) },
     { key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "No owner" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] },
     { key: "tier", label: "Priority", any: "Any priority", options: ["T1", "T2", "T3"].map((t) => ({ value: t, label: tierLabel(t) })) },
     { key: "stage", label: "Stage", any: "Any stage", options: stageOptions },
-    { key: "list", label: "Import list", any: "Any list", options: batches.map((b) => ({ value: b.id, label: b.filename })) },
+    { key: "list", label: "Import list", any: "Any list", options: batches.map((b) => ({ value: b.id, label: datesInText(b.filename) })) },
     { key: "progress", label: "Progress", any: "Any progress", options: [{ value: "stopped", label: "Stopped: needs a step" }] },
   ];
 
@@ -236,7 +237,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                             <Avatar name={r.name} id={r.id} size={30} />
                             <span className="min-w-0">
                               <b>{r.name}</b>
-                              <small>{[r.domain, r.industry?.toLowerCase(), r.employees ? `${r.employees.toLocaleString()} people` : null].filter(Boolean).join(" · ") || "—"}</small>
+                              <small>{[r.domain, industryLabel(r.industry), r.employees ? `${r.employees.toLocaleString()} people` : null].filter(Boolean).join(" · ") || "—"}</small>
                               {stopped.has(r.id) && <small className="tm-warn dir-stop" title={stopped.get(r.id)}>Stopped: {(stopped.get(r.id) ?? "").slice(0, 60)}{(stopped.get(r.id) ?? "").length > 60 ? "…" : ""}</small>}
                             </span>
                           </Link>
@@ -258,7 +259,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                         )}
                         {allCols && <td className="dir-src dir-wide" title={src}>{src}</td>}
                         <td className="tnum">{r._count.contacts}</td>
-                        <td className="muted tnum" title={r.updatedAt.toLocaleString("en-GB")}>{r.updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
+                        <td className="muted tnum" title={formatDateTime(r.updatedAt)}>{formatDate(r.updatedAt)}</td>
                       </tr>
                     );
                   })}

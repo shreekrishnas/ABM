@@ -16,7 +16,7 @@ describe("why-now text", () => {
 describe("why-now reasons for display", async () => {
   const { whyNowReasons, whyNowShort } = await import("@/lib/why-now");
   it("splits reasons, writes dates plainly and drops dangling dashes", () => {
-    expect(whyNowReasons("acme selected an ERP partner (2026-09-10); and Asha replied on LinkedIn with Sender 1 —")).toEqual(["Acme selected an ERP partner (10 Sept)", "Asha replied on LinkedIn with Sender 1"]);
+    expect(whyNowReasons("acme selected an ERP partner (2026-09-10); and Asha replied on LinkedIn with Sender 1 —")).toEqual(["Acme selected an ERP partner (10 Sep 2026)", "Asha replied on LinkedIn with Sender 1"]);
     expect(whyNowShort("a; and b; and c")).toEqual({ first: "A", more: 2 });
     expect(whyNowReasons(null)).toEqual([]);
   });

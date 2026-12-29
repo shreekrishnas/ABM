@@ -59,6 +59,11 @@ export async function listRevisions(sellerId: string, take = 30) {
   return db.sellerPackRevision.findMany({ where: { sellerId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take, select: { id: true, version: true, changed: true, note: true, createdAt: true, pack: true } });
 }
 
+/** How many versions of a client's profile have been saved, for numbering them 1, 2, 3. */
+export async function countRevisions(sellerId: string) {
+  return db.sellerPackRevision.count({ where: { sellerId } });
+}
+
 /** How much work was done with a given pack version (facts and drafts carry it). */
 export async function versionUsage(sellerId: string, versions: string[]) {
   if (!versions.length) return new Map<string, { facts: number; drafts: number }>();

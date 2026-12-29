@@ -19,6 +19,7 @@ import { acknowledgeHandoff, recordOutcome, recordReply, recordSignal, s13Handof
 import { eraseContact } from "@/lib/pipeline/gdpr";
 import { decider, refresh, requestOrigin, startBackgroundQueue, str, logAction } from "@/lib/action-utils";
 import { kickDrain, queueStatus, requeueCutOffRuns } from "@/lib/queue/drain";
+import { formatDate } from "@/lib/plain-text";
 
 export type ActionState = { ok: boolean; message: string } | null;
 
@@ -419,7 +420,7 @@ export async function createTaskAction(_: ActionState, fd: FormData): Promise<Ac
   const assigneeId = str(fd, "assigneeId") ?? me?.id ?? null;
   await db.task.create({ data: { title: title.slice(0, 200), body: str(fd, "body")?.slice(0, 2000), accountId, contactId, assigneeId, origin, dueAt: due ? new Date(due) : null } });
   refresh("/crm/tasks", "/work/today", ...(accountId ? [`/accounts/${accountId}`] : []));
-  return { ok: true, message: `Task added${due ? ` for ${new Date(due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}` };
+  return { ok: true, message: `Task added${due ? ` for ${formatDate(due)}` : ""}` };
 }
 
 /** Make the signed-in user the owner of a company. */

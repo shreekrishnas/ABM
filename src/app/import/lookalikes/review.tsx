@@ -9,6 +9,8 @@ import { approveSuggestionsAction, rejectLookalikeAction, researchMoreAction } f
 import { RefreshWhileResearching } from "./refresh";
 import { Glide } from "@/components/kit/glide";
 import { EvidenceStatus } from "@/components/kit/evidence-status";
+import { industryLabel } from "@/lib/plain-text";
+import { seedNames } from "@/lib/discover/seed-names";
 
 const READINESS: Record<string, { label: string; tone: string; text: string }> = {
   ready: { label: "Ready", tone: "hot", text: "Recent, verified buying event tied to the offering" },
@@ -41,6 +43,7 @@ export async function LookalikeReview({ seed, view = "review", origin = "lookali
     orderBy: [{ fitScore: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
     take: 150,
   });
+  const seedName = await seedNames(sellerId, rows.map((r) => r.seed));
   const crit = lookalikeCriteria();
   const by = Object.fromEntries(VIEWS.map((v) => [v.key, rows.filter((r) => viewOf(r) === v.key)])) as Record<View, ProspectSuggestion[]>;
   const current: View = VIEWS.some((v) => v.key === view) ? (view as View) : "review";
@@ -68,13 +71,13 @@ export async function LookalikeReview({ seed, view = "review", origin = "lookali
       {list.length === 0 ? (
         <p className="lk-empty">{current === "review" && working ? "Researching…" : "Nothing here."}</p>
       ) : (
-        <ul className="lk-list">{list.map((r) => <LookalikeCard key={r.id} r={r} />)}</ul>
+        <ul className="lk-list">{list.map((r) => <LookalikeCard key={r.id} r={r} seedName={r.seed ? seedName.get(r.seed) : undefined} />)}</ul>
       )}
     </section>
   );
 }
 
-function LookalikeCard({ r }: { r: ProspectSuggestion }) {
+function LookalikeCard({ r, seedName }: { r: ProspectSuggestion; seedName?: string }) {
   const research = (r.research ?? null) as LookalikeResearch | null;
   const evidence = ((r.evidence ?? []) as unknown as LookalikeEvidence[]) ?? [];
   const verified = evidence.filter((e) => e.verified).length;
@@ -89,8 +92,8 @@ function LookalikeCard({ r }: { r: ProspectSuggestion }) {
       <header className="lk-top">
         <div className="min-w-0">
           <h3>{r.name}</h3>
-          <p className="lk-meta">{[r.domain, r.industry, r.country ?? "country unknown", r.employees != null ? `${r.employees.toLocaleString()} employees` : null].filter(Boolean).join(" · ")}</p>
-          {r.seed && r.origin === "lookalike" && <p className="lk-meta">Like {r.seed}</p>}
+          <p className="lk-meta">{[r.domain, industryLabel(r.industry), r.country ?? "country unknown", r.employees != null ? `${r.employees.toLocaleString()} employees` : null].filter(Boolean).join(" · ")}</p>
+          {r.seed && r.origin === "lookalike" && <p className="lk-meta">Like {seedName ?? r.seed}</p>}
           {r.requestedBy && <p className="lk-meta">Search started by {r.requestedBy}</p>}
         </div>
         <div className="lk-scores">

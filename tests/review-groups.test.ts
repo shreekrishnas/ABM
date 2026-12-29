@@ -15,7 +15,7 @@ describe("reasonCategory", () => {
     ["possible_blocker", "Possible blocker: Acquired, reported by one source only, needs a person to check", "Acquired"],
     ["identity_conflict", "Arnab: Email unknown; No lawful basis for region", "Email unknown; No lawful basis for region"],
     ["identity_conflict", "Pushpendra Singh: title doesn't match other sources", "Title doesn't match other sources"],
-    ["contradiction", "partner_network: sources disagree (2 values)", "Partner network"],
+    ["contradiction", "partner_network: sources disagree (2 values)", "Partner network size"],
     ["no_usable_person", "Ownership unclear and no eligible contacts", "Ownership unclear and no eligible contacts"],
   ] as const)("%s: %s", (type, reason, want) => expect(reasonCategory(type, reason)).toBe(want));
 

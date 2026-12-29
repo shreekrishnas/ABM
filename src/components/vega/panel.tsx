@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { ArrowUpRight, History, X } from "lucide-react";
 import { VegaChat } from "@/app/vega/chat";
 import { listVegaConversations, loadVegaConversation, vegaFocus, type VegaMessage } from "@/app/vega/actions";
+import { formatDate } from "@/lib/plain-text";
 
 export const VEGA_OPEN_EVENT = "vega:open";
 
@@ -104,7 +105,7 @@ export function VegaPanel({ clientId, clientName, status, extra, onClose }: { cl
             <button type="button" onClick={() => { setThread({ id: null, messages: [] }); setLinkConv(null); setShowHistory(false); }}>New conversation</button>
             {history.length === 0 ? <span className="muted text-xs">No earlier conversations for {clientName}.</span> : history.map((h) => (
               <button key={h.id} type="button" onClick={() => openThread(h.id)} aria-current={thread.id === h.id ? "true" : undefined}>
-                <span>{h.title}</span><small>{new Date(h.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small>
+                <span>{h.title}</span><small>{formatDate(h.updatedAt)}</small>
               </button>
             ))}
           </nav>

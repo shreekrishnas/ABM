@@ -8,11 +8,11 @@ import { tierLabel } from "@/lib/tier-label";
 import { Card, Empty } from "@/components/ui";
 import { Page, PageHead } from "@/components/layout/frame";
 import { PrintButton } from "./print-button";
+import { datesInText, formatDate, plural } from "@/lib/plain-text";
 
 export const metadata = { title: "Weekly report" };
 
 const TONE: Record<GlanceTone, string> = { good: "jade", maybe: "olive", weak: "grey", stop: "rose", none: "grey" };
-const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const FACTS_SHOWN = 3;
 
 type N = WeeklyReport["numbers"];
@@ -48,7 +48,6 @@ async function lastWeek(now: Date): Promise<Prev> {
   return { added, researched, visitors, emailsSent, replies, draftsWaiting: null };
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 /**
  * The summary sentence: built from this week's counts and the top account, with no AI.
@@ -75,7 +74,7 @@ export default async function WeeklyReportPage() {
     activeSellerId().then((id) => db.client.findUnique({ where: { id }, select: { name: true } }).catch(() => null)),
   ]);
   const n = report.numbers;
-  const period = `${day(report.from)} – ${day(report.to)} ${report.to.getFullYear()}`;
+  const period = `${formatDate(report.from)} – ${formatDate(report.to)}`;
 
   return (
     <Page label="Weekly report" className="weekly-report">
@@ -109,12 +108,12 @@ export default async function WeeklyReportPage() {
                     <Link href={`/accounts/${a.id}`}>{a.name}</Link>
                     <span className="wr2-meta"><i className={`wr2-dot ${TONE[a.glance.verdict.tone]}`} aria-hidden />{a.glance.verdict.label}{a.tier ? ` · ${tierLabel(a.tier)}` : ""}{a.priority != null ? ` · ${a.priority}` : ""}</span>
                   </span>
-                  <span className="wr2-cell" role="cell">{a.glance.whyNow ?? <span className="wr2-none">No buying signal found yet</span>}</span>
+                  <span className="wr2-cell" role="cell">{(a.glance.whyNow && datesInText(a.glance.whyNow)) ?? <span className="wr2-none">No buying signal found yet</span>}</span>
                   <span className="wr2-cell" role="cell">{a.glance.contact ? a.glance.contact.name : <span className="wr2-none">Not found yet</span>}</span>
                   <span className="wr2-cell" role="cell">{a.glance.next}</span>
                 </summary>
                 <dl className="wr2-full">
-                  <div><dt>Why now</dt><dd>{a.glance.whyNow ?? <span className="wr2-none">No buying signal found yet</span>}</dd></div>
+                  <div><dt>Why now</dt><dd>{(a.glance.whyNow && datesInText(a.glance.whyNow)) ?? <span className="wr2-none">No buying signal found yet</span>}</dd></div>
                   <div><dt>Who to contact</dt><dd>{a.glance.contact ? <>{a.glance.contact.name}{a.glance.contact.title && <span className="wr2-none"> · {a.glance.contact.title}</span>}</> : <span className="wr2-none">Not found yet</span>}</dd></div>
                   <div><dt>Next step</dt><dd>{a.glance.next}</dd></div>
                 </dl>
@@ -170,7 +169,7 @@ export default async function WeeklyReportPage() {
               {report.drafts.map((d) => (
                 <li key={d.id} className="wr2-dr">
                   <Link href={`/accounts/${d.accountId}?tab=outreach`} className="wr2-ln">{d.subject}</Link>
-                  <small>{d.person}{d.title ? `, ${d.title}` : ""} · {d.company} · since {day(d.createdAt)}</small>
+                  <small>{d.person}{d.title ? `, ${d.title}` : ""} · {d.company} · since {formatDate(d.createdAt)}</small>
                 </li>
               ))}
             </ul>
@@ -178,7 +177,7 @@ export default async function WeeklyReportPage() {
         </Card>
       </div>
 
-      <p className="wr2-foot">Made from the data in ABM on {day(report.to)} {report.to.getFullYear()}. Nothing is sent to anyone from this page.</p>
+      <p className="wr2-foot">Made from the data in ABM on {formatDate(report.to)}. Nothing is sent to anyone from this page.</p>
     </Page>
   );
 }

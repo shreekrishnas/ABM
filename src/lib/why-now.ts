@@ -1,7 +1,7 @@
 // "Why now" text for people: the reasons the brain joined with "; and ", one per item,
-// with ISO dates written as "1 Oct" and no dangling dashes.
+// with ISO dates written as "1 Oct 2026" and no dangling dashes.
 
-const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"];
+import { datesInText } from "@/lib/plain-text";
 
 export function whyNowReasons(text: string | null | undefined): string[] {
   if (!text) return [];
@@ -9,7 +9,7 @@ export function whyNowReasons(text: string | null | undefined): string[] {
     .split(/;\s*and\s+/)
     .map((r) =>
       r
-        .replace(/\((\d{4})-(\d{2})-(\d{2})\)/g, (_, _y: string, m: string, d: string) => `(${Number(d)} ${MONTH[Number(m) - 1] ?? m})`)
+        .replace(/\(\d{4}-\d{2}-\d{2}\)/g, (iso) => datesInText(iso))
         .replace(/\s*[—–-]\s*$/, "")
         .trim(),
     )

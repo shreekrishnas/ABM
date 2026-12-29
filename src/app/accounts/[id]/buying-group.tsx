@@ -5,6 +5,7 @@ import { CONFIG } from "@/lib/config";
 import { ActionButton } from "@/components/client";
 import { Badge, Card, date } from "@/components/ui";
 import { resumeOutreachAction } from "../../actions";
+import { plural } from "@/lib/plain-text";
 
 const ROLES = [
   { key: "decision_maker", label: "Decision maker" },
@@ -40,7 +41,7 @@ export async function BuyingGroupPlan({ accountId }: { accountId: string }) {
   const paused = account.outreachPausedUntil && account.outreachPausedUntil > now;
 
   return (
-    <Card title="Buying group plan" sub={`One plan for the company: ${CONFIG.coordination.roleOrder.map((r) => humanize(r)).join(" first, then ")} · at most ${CONFIG.coordination.maxEmailsPerAccountPerDay} email a day and ${CONFIG.coordination.maxNewPeoplePerWeek} new people a week`} className="mb-5">
+    <Card title="Buying group plan" sub={`One plan for the company: ${CONFIG.coordination.roleOrder.map((r) => humanize(r)).join(" first, then ")} · at most ${plural(CONFIG.coordination.maxEmailsPerAccountPerDay, "email")} a day and ${plural(CONFIG.coordination.maxNewPeoplePerWeek, "new person", "new people")} a week`} className="mb-5">
       {paused && (
         <div className="bg-banner mb-4">
           <div className="min-w-0"><b>Company outreach paused until {date(account.outreachPausedUntil!)}</b><div className="secondary text-xs">{account.outreachPauseReason}. Colleagues&apos; sequences are paused and unsent drafts were withdrawn.</div></div>

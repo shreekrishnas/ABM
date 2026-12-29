@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RecommendedApprovals, type RecItem } from "@/app/vega/approvals";
 import { Core, VEGA_OPEN_EVENT, VegaPanel } from "@/components/vega/panel";
+import { formatDateTime } from "@/lib/plain-text";
 
 export interface OrbAction { id: string; reason: string; status: string; at: string }
 
@@ -39,7 +40,7 @@ export function VegaOrb({ clientId, clientName, doneToday, waiting, actions, on,
           {actions.length > 0 && (
             <section className="jo-did" aria-label="What Vega did">
               <h3>What I did recently</h3>
-              <ul>{actions.map((a) => <li key={a.id} className={a.status}><span>{a.reason}</span><small>{a.status === "done" ? "done" : a.status} · {new Date(a.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></li>)}</ul>
+              <ul>{actions.map((a) => <li key={a.id} className={a.status}><span>{a.reason}</span><small>{a.status === "done" ? "done" : a.status} · {formatDateTime(a.at)}</small></li>)}</ul>
             </section>
           )}
           {recs.length > 0 && <div className="jo-rec"><RecommendedApprovals items={recs} /></div>}

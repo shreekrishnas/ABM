@@ -17,6 +17,7 @@ import { PERIODS, inPeriod, parsePeriod } from "@/lib/period";
 import { LinkedInPerformance } from "./linkedin-card";
 import { DraftingTab, pct, usd } from "./working";
 import { working } from "@/lib/insights/working";
+import { plural } from "@/lib/plain-text";
 
 export const metadata = { title: "What's working" };
 
@@ -112,8 +113,8 @@ async function OutreachTab({ when, days, words, now }: { when: { gte: Date } | u
     <>
       <Tiles label="Outreach results">
         <Tile label="Emails sent" value={messages.length} note={`in ${words}`} change={{ pct: change(sentWeek, sentPrev) }} href="/outreach?view=overview" />
-        <Tile label="Reply rate" value={pct(real.length, messages.length)} note={`${real.length} replies, out-of-office left out`} href="/outreach?f=replied" />
-        <Tile label="Positive replies" value={positive} tone={positive ? "jade" : undefined} note={`of ${real.length} replies`} />
+        <Tile label="Reply rate" value={pct(real.length, messages.length)} note={`${plural(real.length, "reply")}, out-of-office left out`} href="/outreach?f=replied" />
+        <Tile label="Positive replies" value={positive} tone={positive ? "jade" : undefined} note={`of ${plural(real.length, "reply")}`} />
         <Tile label="Bounced" value={messages.filter((m) => m.status === "bounced").length} note="Not delivered" href="/outreach?f=bounced" />
       </Tiles>
       <div className="ov-two wide">

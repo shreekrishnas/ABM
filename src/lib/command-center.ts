@@ -6,6 +6,7 @@ import { metric, type MetricKey } from "@/lib/metrics";
 import { waitingForYou, waitingNote } from "@/lib/decisions";
 
 import { FLOW_STEPS as STEPS, live } from "@/lib/flow-steps";
+import { formatDate } from "@/lib/plain-text";
 
 export interface Kpi { key: string; label: string; value: number; note: string; href: string; tone: "" | "warn" | "risk" | "up"; define: string }
 export interface FunnelStep { key: string; label: string; value: number; href: string; define: string }
@@ -75,7 +76,7 @@ export async function commandCenter(now = new Date()) {
   const attention: Attention[] = [
     ...overdueHandoffs.map((h): Attention => ({ kind: "Hand-off overdue", title: h.account.name, detail: "Sales hasn't responded within the agreed time", href: "/handoffs", at: h.ackDueAt ?? now, tone: "risk" })),
     ...refresh.map((r): Attention => ({ kind: r.type === "draft_refresh" ? "Needs a fresh version" : r.type === "retry_exhausted" ? "Research keeps failing" : r.type === "needs_human_reply" ? "Reply needs a person" : r.type === "bounce_breaker" ? "Sending stopped: bounces" : r.type === "possible_blocker" ? "Possible blocker: you decide" : "Rule out? You decide", title: r.account?.name ?? "All companies", detail: r.reason, href: `/review?type=${r.type}&pick=${r.id}`, at: r.createdAt, tone: r.type === "draft_refresh" ? "warn" : "risk" })),
-    ...atRiskPaused.map((a): Attention => ({ kind: "Outreach paused", title: a.name, detail: `${a.outreachPauseReason ?? "Paused"} · until ${a.outreachPausedUntil!.toISOString().slice(0, 10)}`, href: `/accounts/${a.id}?tab=people`, at: a.updatedAt, tone: "warn" })),
+    ...atRiskPaused.map((a): Attention => ({ kind: "Outreach paused", title: a.name, detail: `${a.outreachPauseReason ?? "Paused"} · until ${formatDate(a.outreachPausedUntil)}`, href: `/accounts/${a.id}?tab=people`, at: a.updatedAt, tone: "warn" })),
     ...atRiskError.map((a): Attention => ({ kind: "Research stopped on an error", title: a.name, detail: a.lastError ?? "Open the audit trail for the reason", href: `/accounts/${a.id}?tab=pipeline`, at: a.updatedAt, tone: "risk" })),
     ...overdueTasks.map((t): Attention => ({ kind: "Task overdue", title: t.title, detail: t.account?.name ?? "", href: "/crm/tasks", at: t.dueAt ?? now, tone: "info" })),
   ].sort((a, b) => (a.tone === b.tone ? b.at.getTime() - a.at.getTime() : a.tone === "risk" ? -1 : b.tone === "risk" ? 1 : a.tone === "warn" ? -1 : 1));

@@ -17,6 +17,7 @@ import { FamilyChip, IntentPill, SectionLabel, type IntentLevel } from "@/compon
 import { addSuggestionAction, decideSuggestionsAction, dismissSuggestionAction, scanMarketAction } from "@/app/discover/actions";
 import { RecommendedToday } from "./recommended";
 import { JobNote } from "@/components/job-note";
+import { formatDate, industryLabel } from "@/lib/plain-text";
 
 export const metadata = { title: "Market signals" };
 
@@ -31,7 +32,7 @@ const STATUS = ["new", "watching", "needs_check", "added", "dismissed", "exclude
 const STATUS_WORD: Record<string, string> = { new: "AI suggested", watching: "One signal so far", needs_check: "Size or country unknown", added: "Approved", dismissed: "Ignored", excluded: "Outside your rule" };
 
 type Source = { url: string; quote: string; at: string; trigger: string; reports?: number; newSinceIgnored?: boolean };
-const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const day = (d: Date) => formatDate(d);
 
 const ORIGINS = ["market", "lookalike", "website_visitor"] as const;
 const ORIGIN_WORD: Record<string, string> = { market: "News & hiring", lookalike: "Similar companies", website_visitor: "Website visitors" };
@@ -183,7 +184,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
                         {s.resurfacedAt && <span className="ds-mark warn" title="Previously ignored"><History size={12} /></span>}
                       </h3>
                       <div className="muted text-xs">
-                        {[s.domain, s.industry, s.country, s.employees != null ? `${s.employees.toLocaleString()} employees` : "size unknown"].filter(Boolean).join(" · ")}
+                        {[s.domain, industryLabel(s.industry), s.country, s.employees != null ? `${s.employees.toLocaleString()} employees` : "size unknown"].filter(Boolean).join(" · ")}
                       </div>
                       </div>
                     </div>

@@ -9,11 +9,12 @@ import { REJECT_REASONS, dailySettings, estimateDailyCost, istDate, type RecItem
 import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
 import { Card, Empty, ago } from "@/components/ui";
 import { rejectRecAction, researchRecAction, runDailyNowAction, snoozeRecAction } from "./daily-actions";
+import { formatDate, industryLabel } from "@/lib/plain-text";
 
 /** The quote adds nothing when it says what the signal line already says. */
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const same = (a: string, b: string) => { const x = norm(a), y = norm(b); return x === y || y.includes(x) || x.includes(y); };
-const short = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "undated");
+const short = (iso: string | null) => (iso ? formatDate(iso) : "undated");
 
 export async function RecommendedToday({ p, live }: { p: SellerProfile; live: boolean }) {
   const today = istDate();
@@ -52,7 +53,7 @@ export async function RecommendedToday({ p, live }: { p: SellerProfile; live: bo
                 <div className="rt-head">
                   {i.kind === "account" ? <Link href={`/accounts/${i.id}`} className="rt-name">{i.name}</Link> : <span className="rt-name">{i.name}</span>}
                   <span className={`rt-kind ${i.kind}`}>{i.kind === "account" ? "Held account" : "New company"}</span>
-                  <span className="rt-facts">{[i.industry, i.employees ? `${i.employees.toLocaleString()} employees` : null, i.country, i.domain].filter(Boolean).join(" · ")}</span>
+                  <span className="rt-facts">{[industryLabel(i.industry), i.employees ? `${i.employees.toLocaleString()} employees` : null, i.country, i.domain].filter(Boolean).join(" · ")}</span>
                   <span className="rt-score tnum" title="Fit, intent, how recent the newest signal is, and anything new since yesterday">Score {i.score}</span>
                 </div>
                 <p className="rt-why">{i.why}</p>

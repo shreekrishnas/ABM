@@ -15,6 +15,7 @@ import type { Prisma } from "@prisma/client";
 import { recordSignalAction } from "../actions";
 import { ListKeys } from "@/components/peek/list-keys";
 import { PeekPanel, peekHref } from "@/components/peek/panel";
+import { industryLabel } from "@/lib/plain-text";
 
 export const metadata = { title: "Signals" };
 
@@ -135,7 +136,7 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
                 <tbody>
                   {surging.map((a) => (
                     <tr key={a.id} data-row-select={peekHref("/signals", keep, "a", a.id)} data-selected={peek === `a_${a.id}` ? "" : undefined}>
-                      <td><Link href={peekHref("/signals", keep, "a", a.id)} scroll={false} className="dir-co"><span className="min-w-0"><b>{a.name}</b><small>{[a.domain, a.industry?.toLowerCase()].filter(Boolean).join(" · ")}</small></span></Link></td>
+                      <td><Link href={peekHref("/signals", keep, "a", a.id)} scroll={false} className="dir-co"><span className="min-w-0"><b>{a.name}</b><small>{[a.domain, industryLabel(a.industry)].filter(Boolean).join(" · ")}</small></span></Link></td>
                       <td><span className="dir-intent hot">{Math.round(a.intentScore)}</span></td>
                       <td><StageBadge a={a} /></td>
                       <td className="dir-own">{a.owner?.name ?? <span className="muted">No owner</span>}</td>

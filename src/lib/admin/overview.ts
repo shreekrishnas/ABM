@@ -3,6 +3,7 @@
 
 import { baseDb } from "@/lib/db-base";
 import { monthlyStatus } from "@/lib/budget";
+import { plural } from "@/lib/plain-text";
 
 const DAY = 86_400_000;
 
@@ -59,7 +60,7 @@ export async function clientOverview(now = new Date()): Promise<ClientRow[]> {
     if (row.capState === "over") row.issues.push("Monthly cap reached: research paused");
     else if (row.capState === "warn") row.issues.push(`${Math.round(((m?.share ?? 0) * 100))}% of monthly cap used`);
     if (row.errors) row.issues.push(`${row.errors} compan${row.errors === 1 ? "y" : "ies"} failed`);
-    if (row.companies && row.blocked / row.companies > 0.4) row.issues.push(`${row.blocked} of ${row.companies} companies stopped`);
+    if (row.companies && row.blocked / row.companies > 0.4) row.issues.push(`${row.blocked} of ${plural(row.companies, "company")} stopped`);
     if (row.waiting > 20) row.issues.push(`${row.waiting} approvals waiting`);
     if (!row.people) row.issues.push("Nobody assigned");
     if (row.companies && (!row.lastActivity || now.getTime() - row.lastActivity.getTime() > 7 * DAY)) row.issues.push("No activity for a week");

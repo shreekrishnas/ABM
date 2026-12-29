@@ -13,6 +13,7 @@ import { Page, PageHead, Seg, Tile, Tiles } from "@/components/layout/frame";
 import { BarList, StackBar } from "@/components/layout/bars";
 import { PERIODS, inPeriod, parsePeriod } from "@/lib/period";
 import { runAllAction, tickAction } from "../actions";
+import { plural, reasonText } from "@/lib/plain-text";
 
 export const metadata = { title: "Program overview" };
 
@@ -66,7 +67,7 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
   const target = stageGroups.filter((g) => !["DISQUALIFIED", "CUSTOMER"].includes(g.stage)).reduce((a, g) => a + g._count, 0);
   const days = Array.from({ length: chartDays }, (_, i) => {
     const d = new Date(Date.now() - (chartDays - 1 - i) * DAY);
-    return { key: d.toISOString().slice(0, 10), label: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }), value: 0 };
+    return { key: d.toISOString().slice(0, 10), label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), value: 0 };
   });
   const dayIdx = new Map(days.map((d, i) => [d.key, i]));
   for (const s of signals) {
@@ -113,8 +114,8 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
 
       <Chapter n={2} title="Engagement">
         <Tiles label="Engagement">
-          <Tile label="Reply rate" value={`${replyRate}%`} note={`${replies} replies to ${delivered} emails`} href="/outreach" />
-          <Tile label="Positive replies" value={positive} tone={positive ? "jade" : undefined} note={`of ${replies} replies`} href="/outreach?f=replied" />
+          <Tile label="Reply rate" value={`${replyRate}%`} note={`${plural(replies, "reply")} to ${plural(delivered, "email")}`} href="/outreach" />
+          <Tile label="Positive replies" value={positive} tone={positive ? "jade" : undefined} note={`of ${plural(replies, "reply")}`} href="/outreach?f=replied" />
           <Tile label="Engagement points" value={points.toLocaleString()} note={period.days ? `in ${period.words}` : "last 90 days"} href="/signals?owner=any" />
         </Tiles>
         <div className="ov-two wide">
@@ -148,7 +149,7 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
                 {events.map((e) => (
                   <li key={e.id}>
                     <i className={e.outcome === "block" ? "olive" : "jade"} aria-label={e.outcome === "block" ? "Stopped" : "Passed"} />
-                    <span className="ov-dt">{e.account ? <Link href={`/accounts/${e.account.id}`}>{e.account.name}</Link> : "System"}<span> · {e.reason}</span></span>
+                    <span className="ov-dt">{e.account ? <Link href={`/accounts/${e.account.id}`}>{e.account.name}</Link> : "System"}<span> · {reasonText(e.reason ?? "")}</span></span>
                     <span className="ov-dw">Step {e.stage} · {ago(e.createdAt)}</span>
                   </li>
                 ))}

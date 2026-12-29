@@ -16,6 +16,7 @@ import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { runAllAction, setTaskStatusAction } from "../../actions";
 import { TopOpportunities } from "./top-opportunities";
 import { whyNowReasons } from "@/lib/why-now";
+import { formatDate, formatDateTime, plural } from "@/lib/plain-text";
 
 export const metadata = { title: "Today" };
 
@@ -78,9 +79,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   // ── Do next: one ranked list across every pile ──
   const doneTask = (id: string) => <ActionButton action={setTaskStatusAction.bind(null, id, "done")} className="btn btn-secondary btn-sm" title="Mark this task done"><Check size={14} /> Done</ActionButton>;
   const steps: Step[] = [
-    ...tasks.filter((t) => t.dueAt && t.dueAt < now).map((t): Step => ({ key: `t${t.id}`, tone: "rose", kind: "Task overdue", title: t.title, sub: [[t.contact?.fullName, t.account?.name].filter(Boolean).join(" · ") || "General", t.dueAt ? `due ${t.dueAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · "), href: t.account ? `/accounts/${t.account.id}` : t.contact ? `/people/${t.contact.id}` : "/crm/tasks", act: "Open", inline: doneTask(t.id), at: 0 })),
+    ...tasks.filter((t) => t.dueAt && t.dueAt < now).map((t): Step => ({ key: `t${t.id}`, tone: "rose", kind: "Task overdue", title: t.title, sub: [[t.contact?.fullName, t.account?.name].filter(Boolean).join(" · ") || "General", t.dueAt ? `due ${formatDate(t.dueAt)}` : ""].filter(Boolean).join(" · "), href: t.account ? `/accounts/${t.account.id}` : t.contact ? `/people/${t.contact.id}` : "/crm/tasks", act: "Open", inline: doneTask(t.id), at: 0 })),
     ...replies.map((j): Step => ({ key: `r${j.id}`, tone: "jade", kind: `Reply · ${STAGE_INFO[j.stage].label}`, title: `${j.contact.fullName} · ${j.contact.account.name}`, sub: j.events[0]?.detail ? `“${j.events[0].detail.split(" · ")[0].slice(0, 120)}”` : `${STAGE_INFO[j.stage].label} on LinkedIn`, href: `/people/${j.contactId}`, act: REPLY_ACTION[j.stage] ?? "Answer", at: 1 })),
-    ...handoffs.map((h): Step => ({ key: `h${h.id}`, tone: h.ackDueAt && h.ackDueAt.getTime() - now.getTime() < 4 * 3_600_000 ? "rose" : "lilac", kind: "Hand-off to accept", title: h.account.name, sub: h.ackDueAt ? (h.ackDueAt < now ? "past its accept-by time" : `accept by ${h.ackDueAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`) : undefined, href: "/handoffs", act: "Open", at: 2 })),
+    ...handoffs.map((h): Step => ({ key: `h${h.id}`, tone: h.ackDueAt && h.ackDueAt.getTime() - now.getTime() < 4 * 3_600_000 ? "rose" : "lilac", kind: "Hand-off to accept", title: h.account.name, sub: h.ackDueAt ? (h.ackDueAt < now ? "past its accept-by time" : `accept by ${formatDateTime(h.ackDueAt)}`) : undefined, href: "/handoffs", act: "Open", at: 2 })),
     ...approvals.map((d): Step => ({ key: `a${d.id}`, tone: "jade", kind: "Email to approve", title: `${d.contact.fullName} · ${d.contact.account.name}`, sub: `“${d.subject}”`, href: `/review?type=draft_approval&pick=${d.reviewId}`, act: "Review", at: 3 })),
     ...dueFollowUps.slice(0, 8).map(({ j, n }): Step => ({ key: `f${j.id}`, tone: "lilac", kind: "Follow-up due", title: `${j.contact.fullName} · ${j.contact.account.name}`, sub: `${n.text} · ${j.sender.name}`, href: `/people/${j.contactId}`, act: "Do it", at: 4 })),
     ...tasks.filter((t) => !t.dueAt || t.dueAt >= now).map((t): Step => ({ key: `t${t.id}`, tone: "olive", kind: "Task due today", title: t.title, sub: [t.contact?.fullName, t.account?.name].filter(Boolean).join(" · ") || "General", href: t.account ? `/accounts/${t.account.id}` : t.contact ? `/people/${t.contact.id}` : "/crm/tasks", act: "Open", inline: doneTask(t.id), at: 5 })),
@@ -181,7 +182,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                     <Row key={d.id} href={`/review?type=draft_approval&pick=${d.reviewId}`} title={`${d.contact.fullName} · ${d.contact.account.name}`} sub={`“${d.subject}”${d.painPoint ? ` — ${d.painPoint}` : ""}`}
                       tags={d.rewrites ? <Badge tone="accent">Rewritten {d.rewrites}× by the brain</Badge> : undefined} action="Review" />
                   ))}
-                  {emailsCount > approvals.length && <Link href="/review?type=draft_approval" className="td3-more">All {emailsCount} emails to approve <ArrowRight size={14} /></Link>}
+                  {emailsCount > approvals.length && <Link href="/review?type=draft_approval" className="td3-more">All {plural(emailsCount, "email")} to approve <ArrowRight size={14} /></Link>}
                 </>)}
                 {pile === "followups" && (dueFollowUps.length === 0 ? <EmptyState title="No follow-ups due" /> : dueFollowUps.slice(0, 20).map(({ j, n }) => (
                   <Row key={j.id} href={`/people/${j.contactId}`} title={`${j.contact.fullName} · ${j.contact.account.name}`} sub={`${n.text} · ${j.sender.name}`} action="Do it" />

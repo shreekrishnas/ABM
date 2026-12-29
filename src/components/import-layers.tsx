@@ -10,6 +10,7 @@ import { ActionForm, SelectAll, SubmitButton } from "@/components/client";
 import { Card, ago } from "@/components/ui";
 import { similarity, type SeedProfile } from "@/lib/discover/similarity";
 import { approveSuggestionsAction } from "@/app/discover/actions";
+import { industryLabel } from "@/lib/plain-text";
 
 /** The seller's targeting rule in words, e.g. "IN, more than 999 employees". */
 export async function ruleText(): Promise<string | null> {
@@ -87,7 +88,7 @@ export async function SuggestionReview({ origin, seed, emptyText }: { origin: Or
       {pick && <input type="checkbox" name="ids" value={r.id} defaultChecked className="mt-1" aria-label={`Select ${r.name}`} />}
       <div className="min-w-0">
         <div className="truncate font-semibold" style={{ color: "var(--text-primary)" }}>{r.name}</div>
-        <div className="muted truncate text-xs">{[r.domain, r.industry, r.country ?? "country unknown", r.employees != null ? `${r.employees.toLocaleString()} employees` : "size unknown"].filter(Boolean).join(" · ")}</div>
+        <div className="muted truncate text-xs">{[r.domain, industryLabel(r.industry), r.country ?? "country unknown", r.employees != null ? `${r.employees.toLocaleString()} employees` : "size unknown"].filter(Boolean).join(" · ")}</div>
         {r.reason && <div className="text-xs" style={{ color: "var(--danger)" }}>{r.reason}</div>}
         {origin === "lookalike" && (() => {
           const sim = similarity(r.seedProfile as SeedProfile | null, r);

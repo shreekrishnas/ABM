@@ -8,6 +8,7 @@ import { EmptyNote, Seg, Tile, Tiles, Toolbar, ViewTabs } from "@/components/lay
 import { Card, HelpTip } from "@/components/ui";
 import { EVENT_LABEL, REPLY_CLASS_LABEL, STATUS_LABEL, lastSync, syncRunning, type EmailStatus, type EventType } from "@/lib/email/apollo-emails";
 import { syncApolloEmailsAction } from "./actions";
+import { formatDateTime } from "@/lib/plain-text";
 
 type SP = { view?: string; s?: string; st?: string; seq?: string; e?: string; pg?: string };
 const PER = 50;
@@ -49,7 +50,7 @@ function latest(e: { status: string; repliedAt: Date | null; clickedAt: Date | n
   return { label: STATUS_LABEL[s], tone: TONE[s] };
 }
 
-const fmt = (d: Date | null | undefined) => (d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "—");
+const fmt = (d: Date | null | undefined) => (d ? formatDateTime(d, "Asia/Kolkata") : "—");
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 
 export async function ApolloEmails({ sp, sellerId }: { sp: SP; sellerId: string | null }) {

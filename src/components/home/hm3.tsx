@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { plural } from "@/lib/plain-text";
 
 /** Smooth path through points already in 0..W / 0..H space (monotone, so it never overshoots). */
 function smooth(pts: [number, number][]) {
@@ -114,7 +115,7 @@ export function ActivityChart({ labels, added, sent, totals }: { labels: string[
       <div className="hm3-act" onMouseLeave={() => setHi(null)} onMouseMove={(e) => { const r = e.currentTarget.querySelector("svg")!.getBoundingClientRect(); const i = Math.floor(((e.clientX - r.left) / r.width) * n); setHi(i >= 0 && i < n ? i : null); }}>
         <div className="hm3-yax" aria-hidden>{[1, 0.75, 0.5, 0.25, 0].map((f) => <span key={f} style={{ top: `${(1 - f) * 100}%` }}>{Math.round(top * f)}</span>)}</div>
         <div className="hm3-plot">
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Last 30 days: ${totals.added} companies added, ${totals.sent} emails sent`}>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Last 30 days: ${plural(totals.added, "company")} added, ${plural(totals.sent, "email")} sent`}>
             {[0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1="0" x2={W} y1={H - f * H} y2={H - f * H} className="g" vectorEffect="non-scaling-stroke" />)}
             {hi !== null && <rect x={(hi / n) * W} y="0" width={W / n} height={H} className="hv" />}
             {show.a && added.map((v, i) => v ? <rect key={i} x={x(i) - (W / n) * 0.22} y={y(v)} width={(W / n) * 0.44} height={H - y(v)} className="bar" /> : null)}

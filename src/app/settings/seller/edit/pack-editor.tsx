@@ -13,6 +13,7 @@ import { changedSections, friendlyProblem, sectionLabel } from "@/lib/seller/dif
 import { toast } from "@/components/client";
 import { Card, cx } from "@/components/ui";
 import { resetPackAction, restorePackAction, savePackAction } from "../actions";
+import { formatDateTime, plural } from "@/lib/plain-text";
 
 export interface RevisionRow {
   id: string;
@@ -21,6 +22,8 @@ export interface RevisionRow {
   note: string | null;
   createdAt: string;
   isReset: boolean;
+  /** 1 for the first saved version. */
+  number: number;
   facts: number;
   drafts: number;
 }
@@ -328,17 +331,17 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
           </div>
         </Card>
 
-        <Card title="History" sub={revisions.length ? `${revisions.length} saved version${revisions.length === 1 ? "" : "s"}` : "No edits yet — using the pack in code"} pad>
+        <Card title="History" sub={revisions.length ? plural(revisions.length, "saved version") : "Not edited yet · using the built-in version"} pad>
           <ol className="grid gap-3">
             {revisions.map((r, i) => (
               <li key={r.id} className="rounded-xl px-3 py-2.5 text-xs" style={{ background: "var(--surface-card-header)" }}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="mono" style={{ color: "var(--text-primary)" }}>{r.version}</span>
+                  <span title={`Version id ${r.version}`} style={{ color: "var(--text-primary)" }}>Version {r.number}</span>
                   {i === 0 ? <span className="chip" style={{ ["--c" as string]: "var(--jade-2)" }}>active</span> : (
                     <button type="button" className="btn btn-ghost btn-sm" disabled={pending} onClick={() => start(async () => { const res = await restorePackAction(r.id); toast(res); if (res?.ok) router.refresh(); })}><RotateCcw size={13} /> Restore</button>
                   )}
                 </div>
-                <div className="muted mt-0.5"><time dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>{r.facts + r.drafts > 0 && ` · used for ${r.facts} facts, ${r.drafts} drafts`}</div>
+                <div className="muted mt-0.5"><time dateTime={r.createdAt}>{formatDateTime(r.createdAt)}</time>{r.facts + r.drafts > 0 && ` · used for ${plural(r.facts, "fact")}, ${plural(r.drafts, "draft")}`}</div>
                 <div className="secondary mt-1">{r.isReset ? "Back to the built-in pack" : r.changed.map(sectionLabel).join(", ")}</div>
                 {r.note && <div className="mt-1 italic secondary">“{r.note}”</div>}
               </li>

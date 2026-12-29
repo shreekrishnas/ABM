@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
 import { aiPause } from "@/lib/admin/ai-pause";
 import { monthlyStatus } from "@/lib/budget";
+import { formatDate } from "@/lib/plain-text";
 
 const DAY = 86_400_000;
 
@@ -44,7 +45,7 @@ export async function notifications(now = new Date()): Promise<Notice[]> {
   for (const a of acted) out.push({ id: `j-${a.id}`, kind: "system", tone: URGENT.has(a.tool) ? "bad" : "info", title: `Vega: ${a.reason}`, detail: `${a.status === "undone" ? "Undone · " : ""}It ${DID[a.tool] ?? "acted"}`, href: `/vega?c=${a.sellerId}${a.accountId ? `&a=${a.accountId}` : ""}`, at: a.createdAt.toISOString() });
   for (const r of replies) out.push({ id: `r-${r.id}`, kind: "reply", tone: r.class === "positive" ? "ok" : r.class === "unsubscribe" ? "bad" : "info", title: `${r.contact.fullName}${r.contact.account ? ` (${r.contact.account.name})` : ""} ${REPLY_WORD[r.class] ?? "replied"}`, detail: "Email reply", href: `/people/${r.contactId}`, at: r.receivedAt.toISOString() });
   for (const m of liReplies) out.push({ id: `l-${m.id}`, kind: "reply", tone: "ok", title: `${m.journey.contact.fullName}${m.journey.contact.account ? ` (${m.journey.contact.account.name})` : ""} replied on LinkedIn`, detail: "LinkedIn reply", href: `/people/${m.journey.contactId}`, at: m.createdAt.toISOString() });
-  if (approvals) out.push({ id: `a-${approvals}`, kind: "approval", tone: "warn", title: `${approvals} draft${approvals === 1 ? "" : "s"} waiting for approval`, detail: oldestApproval ? `Oldest from ${oldestApproval.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "", href: "/review?type=draft_approval", at: (oldestApproval?.createdAt ?? now).toISOString() });
+  if (approvals) out.push({ id: `a-${approvals}`, kind: "approval", tone: "warn", title: `${approvals} draft${approvals === 1 ? "" : "s"} waiting for approval`, detail: oldestApproval ? `Oldest from ${formatDate(oldestApproval.createdAt)}` : "", href: "/review?type=draft_approval", at: (oldestApproval?.createdAt ?? now).toISOString() });
   for (const h of handoffs) out.push({ id: `h-${h.id}`, kind: "handoff", tone: "info", title: `${h.account.name} is ready for a rep`, detail: "Hand-off waiting", href: "/handoffs", at: h.createdAt.toISOString() });
   if (overdue) out.push({ id: `t-${overdue}`, kind: "task", tone: "warn", title: `${overdue} overdue task${overdue === 1 ? "" : "s"}`, detail: "Tasks", href: "/crm/tasks", at: now.toISOString() });
   if (visitors) out.push({ id: `v-${visitors}`, kind: "visitor", tone: "info", title: `${visitors} website visitor compan${visitors === 1 ? "y" : "ies"} waiting for approval`, detail: "Website visitors", href: "/import/apollo", at: now.toISOString() });

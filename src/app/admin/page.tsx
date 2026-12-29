@@ -10,6 +10,7 @@ import { ensureSellerPacks } from "@/lib/seller";
 import { ago } from "@/components/ui";
 import { Page, PageHead } from "@/components/layout/frame";
 import type { Icon } from "@/lib/nav";
+import { plural } from "@/lib/plain-text";
 
 export const metadata = { title: "Admin overview" };
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export default async function AdminHome() {
     { key: "approval", href: "/settings?s=approval", icon: ClipboardCheck, title: "Approval rules", ok: true, info: true, status: AUTONOMY[brain.pack.autonomy] ?? "A person approves every email" },
     { key: "knowledge", href: "/settings/knowledge", icon: Library, title: "Knowledge base", ok: docs > 0, status: docs ? `${docs.toLocaleString()} document${docs === 1 ? "" : "s"}` : "No documents yet" },
     { key: "integrations", href: "/admin/integrations", icon: Plug, title: "Integrations", sa: true, ok: off.length === 0, status: `${live} of ${used.length} on${off.length ? ` · off: ${off.slice(0, 3).join(", ")}${off.length > 3 ? "…" : ""}` : ""}` },
-    { key: "team", href: "/team", icon: Users, title: "Team & Access", sa: true, ok: true, info: true, status: `${users} people · ${clients} client${clients === 1 ? "" : "s"}` },
+    { key: "team", href: "/team", icon: Users, title: "Team & Access", sa: true, ok: true, info: true, status: `${plural(users, "person")} · ${clients} client${clients === 1 ? "" : "s"}` },
     ...(full ? [
       { key: "health", href: "/team?tab=system", icon: Activity, title: "System health", sa: true, ok: !paused, status: `${paused ? "AI paused" : "AI on"} · ${queued} compan${queued === 1 ? "y" : "ies"} in the queue` },
       { key: "spend", href: "/team?tab=system", icon: DollarSign, title: "Usage & spend", sa: true, ok: true, info: true, status: `$${usd.toFixed(2)} recorded this month` },

@@ -3,6 +3,7 @@
 // visitors no longer arriving. Shown to Super Admins in notifications and on System health.
 
 import { baseDb } from "@/lib/db-base";
+import { formatDate } from "@/lib/plain-text";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -62,7 +63,7 @@ export async function systemAlerts(now = new Date()): Promise<SystemAlert[]> {
   if (apolloOn && everVisited && (!newestVisit || now.getTime() - newestVisit.occurredAt.getTime() > 14 * DAY)) {
     out.push({
       key: "visitors_quiet", tone: "warn", title: "No new website visitors for over two weeks",
-      detail: newestVisit ? `The newest visit Apollo has sent is from ${newestVisit.occurredAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.` : "No dated visits yet.",
+      detail: newestVisit ? `The newest visit Apollo has sent is from ${formatDate(newestVisit.occurredAt)}.` : "No dated visits yet.",
       fix: "Check that Apollo's tracking script on the website is recording visits, and that the Apollo workflow adds visitors to the visitor list.",
       href: "/import/apollo", at: newestVisit?.occurredAt ?? now,
     });

@@ -40,11 +40,13 @@ export function sanitizeBrief(b: AccountBriefData, factIds: Set<string>, useCase
 export interface StoredBrief extends AccountBriefData {
   model: string;
   version: number;
+  /** When this version was saved: shown as "Brief updated 25 Dec 2026". */
+  savedAt?: Date;
 }
 
 export async function latestBrief(accountId: string): Promise<StoredBrief | null> {
   const row = await db.accountBrief.findFirst({ where: { accountId }, orderBy: { version: "desc" } });
-  return row ? { ...(row.brief as unknown as AccountBriefData), model: row.model, version: row.version } : null;
+  return row ? { ...(row.brief as unknown as AccountBriefData), model: row.model, version: row.version, savedAt: row.createdAt } : null;
 }
 
 export async function buildBrief(account: Account, snap: TwinSnapshot, ctx: RunContext): Promise<StoredBrief | null> {

@@ -7,6 +7,7 @@ import { JOURNEY_STAGES, STAGE_INFO, type Stage } from "@/lib/journey/stages";
 import { loadWorkspace, nextStep } from "@/lib/linkedin/service";
 import { ANSWER_KINDS } from "@/lib/linkedin/rules";
 import { KIND_LABEL, MESSAGE_KINDS, type ConversationSummary, type MessageKind, type ReplyAnalysis } from "@/lib/linkedin/types";
+import { formatDate } from "@/lib/plain-text";
 import {
   approveLinkedInAction, confirmLinkedInReplyAction, correctSummaryAction, discardLinkedInAction, editLinkedInAction, generateLinkedInAction,
   markSentLinkedInAction, recordLinkedInReplyAction, refreshSummaryAction, upToDateLinkedInAction,
@@ -40,11 +41,11 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
     >
       {/* Recommended next action */}
       <div className="mb-5 rounded-xl px-4 py-3 text-sm" style={{ background: w.block ? "var(--warning-bg)" : "var(--indigo-bg)" }}>
-        <div className="font-semibold" style={{ color: w.block ? "var(--warning-strong)" : "var(--indigo-strong)" }}>Next: {next.text}{next.on && next.kind === null && !w.block ? ` (${day(next.on)})` : ""}</div>
+        <div className="font-semibold" style={{ color: w.block ? "var(--warning-strong)" : "var(--indigo-strong)" }}>Next: {next.text}{next.on && next.kind === null && !w.block ? ` (${formatDate(next.on)})` : ""}</div>
         <div className="secondary mt-0.5 text-xs">{next.why}</div>
         {w.lastOut && !w.block && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span className="muted">{w.j.upToDateAt && w.j.upToDateAt >= w.lastOut ? `Conversation confirmed up to date on ${day(w.j.upToDateAt)}.` : "Before a follow-up, confirm there's no reply on LinkedIn you haven't recorded."}</span>
+            <span className="muted">{w.j.upToDateAt && w.j.upToDateAt >= w.lastOut ? `Conversation confirmed up to date on ${formatDate(w.j.upToDateAt)}.` : "Before a follow-up, confirm there's no reply on LinkedIn you haven't recorded."}</span>
             <ActionButton action={upToDateLinkedInAction.bind(null, journeyId)} className="btn btn-ghost btn-sm">No new replies on LinkedIn</ActionButton>
           </div>
         )}
@@ -60,7 +61,7 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
             {w.pain && <div><dt className="muted inline">Suggested angle: </dt><dd className="inline">{w.pain.pain} → {w.pain.capability}</dd></div>}
             {w.intent?.level && <div><dt className="muted inline">Buying intent: </dt><dd className="inline">{w.intent.level}{w.intent.score != null ? ` (${Math.round(w.intent.score)})` : ""}</dd></div>}
             <div><dt className="muted inline">Channel: </dt><dd className="inline">{w.channel.channel === "wait" ? "wait" : w.channel.channel === "email" ? "email" : "LinkedIn"} · {w.channel.why}{w.activeSeq ? " · email sequence running" : ""}</dd></div>
-            {w.emailReplies.length > 0 && <div style={{ color: "var(--warning-strong)" }}>They replied by email on {day(w.emailReplies[0].receivedAt)}: check that thread before a LinkedIn pitch.</div>}
+            {w.emailReplies.length > 0 && <div style={{ color: "var(--warning-strong)" }}>They replied by email on {formatDate(w.emailReplies[0].receivedAt)}: check that thread before a LinkedIn pitch.</div>}
           </dl>
           <div className="mt-3 grid gap-1.5">
             <div className="muted text-xs font-semibold">Facts a message can cite ({w.facts.length})</div>
@@ -170,7 +171,7 @@ export async function LinkedInWorkspace({ journeyId }: { journeyId: string }) {
             <ol className="grid gap-2 text-xs">
               {timeline.map((m, i) => (
                 <li key={i} className="rounded-lg px-3 py-2" style={{ background: m.direction === "out" ? "var(--surface-card-header)" : "var(--indigo-bg)" }}>
-                  <div className="muted mb-0.5"><b style={{ color: m.channel === "email" ? "var(--info-strong)" : "var(--indigo-strong)" }}>{m.channel === "email" ? "Email" : "LinkedIn"}</b> · {m.direction === "out" ? `${m.sender} · ${KIND_LABEL[m.kind as MessageKind] ?? m.kind}` : `${w.c.firstName ?? w.c.fullName} · ${m.kind}`} · {day(m.at)}</div>
+                  <div className="muted mb-0.5"><b style={{ color: m.channel === "email" ? "var(--info-strong)" : "var(--indigo-strong)" }}>{m.channel === "email" ? "Email" : "LinkedIn"}</b> · {m.direction === "out" ? `${m.sender} · ${KIND_LABEL[m.kind as MessageKind] ?? m.kind}` : `${w.c.firstName ?? w.c.fullName} · ${m.kind}`} · {formatDate(m.at)}</div>
                   <div className="secondary whitespace-pre-wrap">{m.text}</div>
                 </li>
               ))}

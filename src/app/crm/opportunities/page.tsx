@@ -12,6 +12,7 @@ import { QuickSelect, SearchField } from "@/components/layout/client";
 import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { createOpportunityAction, setDealDetailsAction } from "../../actions";
 import { LIKELIHOOD, attention } from "@/lib/crm/opportunities";
+import { plural } from "@/lib/plain-text";
 
 export const metadata = { title: "Deals" };
 
@@ -117,8 +118,8 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
       <Tiles label="Pipeline">
         <Tile tone="jade" label="Open pipeline" value={money(open.reduce((a, o) => a + o.amountUsd, 0))} note={`${open.length} open · ${money(Math.round(weighted))} weighted`} />
-        <Tile tone="lilac" label="ABM-sourced" value={money(abm.reduce((a, o) => a + o.amountUsd, 0))} note={`${abm.length} deals from the program`} />
-        <Tile tone="jade" label="Won" value={money(won.reduce((a, o) => a + o.amountUsd, 0))} note={`${won.length} deals`} />
+        <Tile tone="lilac" label="ABM-sourced" value={money(abm.reduce((a, o) => a + o.amountUsd, 0))} note={`${plural(abm.length, "deal")} from the program`} />
+        <Tile tone="jade" label="Won" value={money(won.reduce((a, o) => a + o.amountUsd, 0))} note={plural(won.length, "deal")} />
         <Tile tone="olive" label="Win rate" value={`${winRate}%`} note={`${won.length} won · ${lost.length} lost`} />
       </Tiles>
 

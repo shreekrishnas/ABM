@@ -18,6 +18,7 @@ import { createCampaignFormAction, createSenderFormAction, seedDemoAction } from
 import { securityStatus } from "@/lib/api";
 import { headers } from "next/headers";
 import { DEFAULT_PRIORITY_WEIGHTS } from "@/lib/brain/priority";
+import { plural } from "@/lib/plain-text";
 
 export const metadata = { title: "Settings" };
 // Seeding a hosted database can take a while.
@@ -193,7 +194,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Card>
         )}
         {seedAllowed && on("developer") && (
-        <Card id="developer" title="Demo data" sub={accounts ? `${accounts} accounts in the database` : "The database is empty"}
+        <Card id="developer" title="Demo data" sub={accounts ? `${plural(accounts, "account")} in the database` : "The database is empty"}
           action={<ActionButton action={seedDemoAction} className="btn btn-brand" confirm={accounts ? "This wipes ALL data and reloads the sample workspace. Continue?" : undefined}>Load sample data</ActionButton>}>
           <p className="secondary text-sm">Loads 50 sample companies through the real pipeline using stand-in services. Takes up to a minute. Only available on the test copy.</p>
         </Card>

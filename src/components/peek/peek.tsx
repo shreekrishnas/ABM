@@ -10,6 +10,7 @@ import { PipelineStepper, accountStep } from "./stepper";
 import { stoppedWhy } from "@/lib/company-stage";
 import { reviewLabel } from "@/lib/review-labels";
 import { decisionKind } from "@/lib/decisions";
+import { industryLabel, reasonText } from "@/lib/plain-text";
 
 type Reading = { score: number; level: IntentLevel; whyNow: string | null; families: string[] };
 
@@ -46,7 +47,7 @@ export async function CompanyPeek({ id, close }: { id: string; close: string }) 
   const r = a.intentReading as unknown as Reading | null;
   const pp = a.priorityParts as unknown as PriorityParts | null;
   return (
-    <Shell title={a.name} sub={[a.domain, a.industry, a.employees != null ? `${a.employees.toLocaleString()} employees` : null].filter(Boolean).join(" · ")} lead={<Avatar name={a.name} id={a.id} size={38} />} close={close} open={`/accounts/${a.id}`}>
+    <Shell title={a.name} sub={[a.domain, industryLabel(a.industry), a.employees != null ? `${a.employees.toLocaleString()} employees` : null].filter(Boolean).join(" · ")} lead={<Avatar name={a.name} id={a.id} size={38} />} close={close} open={`/accounts/${a.id}`}>
       <PipelineStepper current={accountStep(a)} stopped={stoppedWhy(a)} />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <TierBadge tier={a.tier} />
@@ -114,7 +115,7 @@ export async function DecisionPeek({ id, close }: { id: string; close: string })
         {r.account && <TierBadge tier={r.account.tier} />}
       </div>
       <div className="peek-label">Why it needs you</div>
-      <p className="secondary text-sm">{r.reason}</p>
+      <p className="secondary text-sm">{reasonText(r.reason)}</p>
       {r.account && (
         <>
           <div className="peek-label">Company</div>

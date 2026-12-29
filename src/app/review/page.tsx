@@ -20,6 +20,7 @@ import { claimMatches, compareClaim, type ClaimMatch, type DraftClaim } from "@/
 import { sourceWord } from "@/lib/evidence-status";
 import { wordLimit } from "@/lib/outreach/weak-points";
 import { reviewLabel } from "@/lib/review-labels";
+import { reasonText } from "@/lib/plain-text";
 import { DECISION_FILTER_HELP, DECISION_FILTER_LABEL, DECISION_KIND, summarizeWaiting, typesFor } from "@/lib/decisions";
 
 export const metadata = { title: "Approvals" };
@@ -124,7 +125,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       <Link key={it.id} href={href({ pick: it.id })} scroll={false} className={`dz-item pf-li ${toneOf(it.type)}${it.id === r?.id ? " on" : ""}`} aria-current={it.id === r?.id ? "true" : undefined}>
         <span className="pf-li-k">{reviewLabel(it.type)}</span>
         <span className="pf-li-t"><span>{[it.contact?.fullName, it.account?.name].filter(Boolean).join(" · ") || reviewLabel(it.type)}</span><span className={`pf-li-age${old ? " old" : ""}`}>{ageLabel(decided && it.resolvedAt ? it.resolvedAt : it.createdAt)}</span></span>
-        <span className="pf-li-s">{it.reason}</span>
+        <span className="pf-li-s">{reasonText(it.reason)}</span>
         {it.dueAt && it.dueAt < new Date() && !decided && <span className="dz-over">Overdue · due {date(it.dueAt)}</span>}
       </Link>
     );
@@ -209,7 +210,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
             <section className="dz-pane rv2-pane" aria-label="Decision">
               <header className="rv2-head">
                 <Kb tone={DANGER.has(r.type) ? "danger" : r.type === "draft_approval" ? "accent" : "warning"}>{reviewLabel(r.type)}</Kb>
-                <h2>{r.reason}</h2>
+                <h2>{reasonText(r.reason)}</h2>
                 <p className="dz-meta">
                   {r.account && <Link href={`/accounts/${r.account.id}`}>{r.account.name}</Link>}
                   {r.account?.tier && <> · {tierLabel(r.account.tier)}</>} · opened {ago(r.createdAt)}{r.dueAt ? ` · due ${date(r.dueAt)}` : ""}
