@@ -32,7 +32,7 @@ async function open(path: string, before?: (p: Page) => void): Promise<Page> {
 
 beforeAll(async () => {
   server = spawn("npx", ["next", "start", "-p", String(PORT)], {
-    env: { ...process.env, NODE_ENV: "production", VITEST: undefined, DATABASE_URL: process.env.E2E_DATABASE_URL ?? "postgresql://abm:abm@localhost:5432/abm_e2e?schema=public", ADAPTER_MODE: "mock", AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-secret" },
+    env: { ...process.env, NODE_ENV: "production", VITEST: undefined, GOOGLE_CLIENT_ID: "e2e-client.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "e2e-not-a-secret", DATABASE_URL: process.env.E2E_DATABASE_URL ?? "postgresql://abm:abm@localhost:5432/abm_e2e?schema=public", ADAPTER_MODE: "mock", AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-secret" },
     stdio: ["ignore", "ignore", "inherit"],
   });
   for (let i = 0; i < 60; i++) {
@@ -625,13 +625,17 @@ describe("12. Session security", () => {
   }
 
   it("Sign out everywhere and Remove access end that person's open sessions at once; nobody else is affected", async () => {
-    // The Rep signs in through the sign-in page in their own browser; the Viewer is already working.
-    const repCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // The sign-in page offers Google only: no email box, one button that starts Google sign-in.
+    const outCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const out = await outCtx.newPage();
+    await out.goto(BASE + "/login?next=%2Faccounts", { waitUntil: "networkidle" });
+    expect(await out.locator("input[name=email]").count()).toBe(0);
+    const google = out.getByRole("link", { name: "Sign in with Google" });
+    expect(await google.getAttribute("href")).toBe("/login/google?next=%2Faccounts");
+    await outCtx.close();
+    // The Rep is signed in (a Google session; Google itself can't be reached from the test); the Viewer is already working.
+    const repCtx = await signedIn(session.roles.rep);
     const rep = await repCtx.newPage();
-    await rep.goto(BASE + "/login?next=%2Faccounts", { waitUntil: "networkidle" });
-    await rep.fill("input[name=email]", "e2e-rep@trilliantdigital.com");
-    await rep.click("button[type=submit]");
-    await rep.waitForURL(/\/accounts$/);
     // Reps open on their own companies; "any" shows everyone's, proving the session reads data.
     await rep.goto(BASE + "/accounts?owner=any", { waitUntil: "networkidle" });
     expect(await rep.locator(".dir-table tbody a.dir-co").count()).toBeGreaterThan(0);
@@ -667,7 +671,7 @@ describe("12. Session security", () => {
     expect(await (await fetch(BASE + "/api/jobs/mine", { redirect: "manual", headers: { cookie: `abm_session=${repToken}` } })).status).toBe(307);
 
     // Remove access for the Viewer: the same, on the next click.
-    await menu(admin, "E2E Viewer", "Remove access");
+    await menu(admin, "E2E Viewer", "Remove from team");
     await viewer.goto(BASE + "/work/today", { waitUntil: "networkidle" });
     expect(new URL(viewer.url()).pathname).toBe("/login");
     expect((await withCookie(session.roles.viewer, "/accounts")).body).not.toMatch(/Brightpath/);

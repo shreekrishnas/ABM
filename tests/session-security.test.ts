@@ -126,13 +126,14 @@ describe("request gate: every request's session is checked against the team reco
     expect(passes(login)).toBe(true);
     expect(gateOf(login)).toBe("public");
     expect(clearsCookie(login)).toBe(true);
-    // Signing in again with the old cookie still in the browser: the sign-in route sets the new cookie,
-    // so the gate must not clear it in the same response.
-    for (const path of ["/login/submit", "/login/verify/submit"]) {
-      const submit = await proxy(nreq(path, { method: "POST", cookie: old }));
-      expect(passes(submit), path).toBe(true);
-      expect(clearsCookie(submit), path).toBe(false);
-    }
+    // Signing in again with the old cookie still in the browser: Google's callback sets the new cookie,
+    // so the gate must not clear it in the same response. Leaving for Google clears the old one.
+    const callback = await proxy(nreq("/login/google/callback?code=c&state=s", { cookie: old }));
+    expect(passes(callback)).toBe(true);
+    expect(clearsCookie(callback)).toBe(false);
+    expect(clearsCookie(await proxy(nreq("/login/google", { cookie: old })))).toBe(true);
+    // The old email sign-in routes take no posts at all.
+    for (const path of ["/login/submit", "/login/verify/submit"]) expect((await proxy(nreq(path, { method: "POST", cookie: old }))).status, path).toBe(401);
   });
 
   it("a removed person, a deleted person and a disabled one are all signed out", async () => {

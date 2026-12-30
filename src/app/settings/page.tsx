@@ -1,6 +1,6 @@
 import { humanize } from "@/lib/labels";
 import { peopleInView } from "@/lib/people";
-import { linkSignIn } from "@/lib/auth";
+import { googleConfig } from "@/lib/google-auth";
 import { allowedDomains } from "@/lib/auth";
 import Link from "next/link";
 import { CONFIG } from "@/lib/config";
@@ -125,7 +125,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         {sup && on("access") && (
         <Card id="access" title="Connections & access" action={<Link href="/admin/integrations" className="btn btn-secondary btn-sm">Integrations</Link>}>
           <Row k={<span>Services on<span className="muted block text-xs font-normal">{conns.filter((i) => i.state !== "connected" && i.state !== "planned").map((i) => i.name).join(", ") || "Everything needed is on"}{conns.some((i) => i.state !== "connected" && i.state !== "planned") ? ": off" : ""}</span></span>} v={<Badge color={ok}>{conns.filter((i) => i.state === "connected").length} of {conns.filter((i) => i.state !== "planned").length}</Badge>} />
-          <Row k={<span>Sign-in<span className="muted block text-xs font-normal">Work emails ending {allowedDomains().map((d) => `@${d}`).join(", ")}</span></span>} v={<Badge color={sec.signIn ? ok : bad}>{!sec.signIn ? "not set up" : linkSignIn() ? "emailed one-time link" : "email only"}</Badge>} />
+          <Row k={<span>Sign-in<span className="muted block text-xs font-normal">Google work accounts ending {allowedDomains().map((d) => `@${d}`).join(", ")}, for people on Team &amp; Access</span></span>} v={<Badge color={sec.signIn && googleConfig() ? ok : bad}>{!sec.signIn ? "not set up" : googleConfig() ? "Sign in with Google" : "Google not set up"}</Badge>} />
           <Row k={<span>API access<span className="muted block text-xs font-normal">For webhooks and other tools that send data in</span></span>} v={<Badge color={sec.apiKey ? ok : sec.production && !sec.apiOpen ? bad : warn}>{sec.apiKey ? "protected" : sec.apiOpen ? "open (test only)" : "not set up"}</Badge>} />
           <Row k={<span>Daily schedule<span className="muted block text-xs font-normal">Weekdays 7:30 AM IST: research the queue and refresh signals</span></span>} v={<Badge color={sec.cronSecret ? ok : warn}>{sec.cronSecret ? "on" : "not set up"}</Badge>} />
           <Row k={<span>Spending limit per company<span className="muted block text-xs font-normal">Top ${CONFIG.budgetsUsd.T1} · Mid ${CONFIG.budgetsUsd.T2} · Broad ${CONFIG.budgetsUsd.T3}</span></span>} v={<Badge color={sec.budgetsEnforced ? ok : muted}>{sec.budgetsEnforced ? "on" : "off"}</Badge>} />

@@ -40,7 +40,8 @@ const roles: Record<string, string> = {};
 for (const [key, name, role, superAdminClients] of [["rep", "E2E Rep", "rep", null], ["viewer", "E2E Viewer", "viewer", null], ["limited", "E2E Limited Admin", "manager", [DEFAULT_SELLER_ID]]] as const) {
   const email = `e2e-${key}@trilliantdigital.com`;
   const sa = superAdminClients ? { superAdmin: true, superAdminClients: [...superAdminClients] } : { superAdmin: false };
-  const u2 = await baseDb.user.upsert({ where: { email }, create: { name, email, ...sa }, update: sa });
+  // They have signed in before (with Google), as real team members have.
+  const u2 = await baseDb.user.upsert({ where: { email }, create: { name, email, lastSignInAt: new Date(), ...sa }, update: { ...sa, status: "active", lastSignInAt: new Date() } });
   await baseDb.userClient.upsert({ where: { userId_clientId: { userId: u2.id, clientId: DEFAULT_SELLER_ID } }, create: { userId: u2.id, clientId: DEFAULT_SELLER_ID, role }, update: { role } });
   roles[key] = await sessionToken(email, process.env.AUTH_SECRET!);
 }

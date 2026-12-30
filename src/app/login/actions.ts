@@ -6,8 +6,8 @@ import { after } from "next/server";
 import { MODE_COOKIE, audit, getMe } from "@/lib/me";
 import { SESSION_COOKIE } from "@/lib/auth";
 
-// Signing in is not a server action: the sign-in form and the emailed link post to route handlers
-// (/login/submit, /login/verify/submit; logic in lib/sign-in), so the request gate can refuse every
+// Signing in is not a server action: Sign in with Google goes through two route handlers
+// (/login/google and /login/google/callback; logic in lib/sign-in), so the request gate can refuse every
 // server action from a signed-out visitor. The actions below are for people who are signed in.
 
 export async function signOutAction() {

@@ -155,7 +155,7 @@ async function PeopleTab({ me: actor, clients, filter }: { me: Me; clients: Clie
                 <div className="pp-who">
                   <span className={`pp-av${u.superAdmin ? " sa" : ""}`} aria-hidden>{initials(u.name)}</span>
                   <div className="min-w-0">
-                    <div className="pp-name">{u.name}{isMe && <span className="pp-you">You</span>}{removed && <span className="pp-tag off">Removed</span>}</div>
+                    <div className="pp-name">{u.name}{isMe && <span className="pp-you">You</span>}{u.status === "removed" && <span className="pp-tag off">Removed</span>}{u.status === "inactive" && <span className="pp-tag off">Deactivated</span>}</div>
                     <div className="pp-email">{u.email}</div>
                   </div>
                 </div>
@@ -174,7 +174,7 @@ async function PeopleTab({ me: actor, clients, filter }: { me: Me; clients: Clie
                 <div className="pp-seen">{u.lastSignInAt ? <span title={u.lastSignInAt.toISOString()}>{ago(u.lastSignInAt)}</span> : <span className="pp-tag off">Never signed in</span>}</div>
                 <div className="pp-act">
                   {isMe || !reach ? null : (
-                    <RowMenu userId={u.id} userName={u.name} removed={removed} canSignOut={Boolean(u.lastSignInAt)}>
+                    <RowMenu userId={u.id} userName={u.name} userEmail={u.email} status={u.status} canSignOut={Boolean(u.lastSignInAt)}>
                       {!removed && <SuperAdminControl user={u} covers={covers} clients={clients} full={actor.fullSuperAdmin} reach={reach} />}
                     </RowMenu>
                   )}
@@ -188,7 +188,7 @@ async function PeopleTab({ me: actor, clients, filter }: { me: Me; clients: Clie
           {ROLES.map((r) => <div key={r}><dt>{ROLE_LABEL[r]}</dt><dd>{ROLE_HELP[r]}</dd></div>)}
         </dl>
       </Card>
-      <Card title={<span className="inline-flex items-center gap-2"><UserPlus size={18} /> Add a person</span>} help="They sign in with this email. Assign their clients and role in the table above; new assignments start as Rep.">
+      <Card title={<span className="inline-flex items-center gap-2"><UserPlus size={18} /> Add a person</span>} help="They sign in with Sign in with Google, using this work email. Nobody gets in without being added here. Assign their clients and role in the table above; new assignments start as Rep.">
         <ActionForm action={addUserAction} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input name="name" className="glass-input" placeholder="Full name" aria-label="Full name" required />
           <input name="email" type="email" className="glass-input" placeholder={`name@${allowedDomains()[0] ?? "company.com"}`} aria-label="Email" required />
@@ -573,7 +573,7 @@ async function OverviewTab({ health }: { health: Awaited<ReturnType<typeof syste
 /** Sign-ins, failed attempts, sensitive changes and an emergency "sign everyone out". */
 async function SecurityTab({ me, result }: { me: string; result?: string }) {
   const { SENSITIVE } = await import("@/lib/admin/audit");
-  const { linkSignIn } = await import("@/lib/auth");
+  const { googleConfig } = await import("@/lib/google-auth");
   const weekAgo = new Date(Date.now() - 7 * 86_400_000);
   const ok = result === "ok" ? true : result === "failed" ? false : undefined;
   const [events, failedByEmail, failedWeek, okWeek, changes, people] = await Promise.all([
@@ -584,17 +584,17 @@ async function SecurityTab({ me, result }: { me: string; result?: string }) {
     db.auditEntry.findMany({ where: { action: { in: [...SENSITIVE] }, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, orderBy: { createdAt: "desc" }, take: 15 }),
     db.user.count({ where: { status: "active" } }),
   ]);
-  const byLink = linkSignIn();
+  const google = Boolean(googleConfig());
   return (
     <>
       <KpiRow>
         <KpiTile tint={0} label="Sign-ins" period="7 days" value={okWeek} note="successful" />
         <KpiTile tint={failedWeek ? 2 : 3} label="Failed attempts" period="7 days" value={failedWeek} note={failedWeek ? "see who below" : "none"} />
         <KpiTile tint={1} label="Sensitive changes" period="30 days" value={changes.length} note="access, data, spending" />
-        <KpiTile tint={3} label="Sign-in method" value={byLink ? "Email link" : "Email only"} note={byLink ? "proves the person owns the inbox" : "add SMTP_URL to switch to email links"} />
+        <KpiTile tint={3} label="Sign-in method" value="Google" note={google ? "work accounts, team list only" : "not set up yet"} />
       </KpiRow>
 
-      {!byLink && <p className="tm-warn">Anyone who types an allowed team email can sign in, because nothing checks they own that inbox. Once email sending is switched on in Admin → Integrations, sign-in switches to a one-time emailed link automatically.</p>}
+      {!google && <p className="tm-warn">Google sign-in isn't set up, so nobody new can sign in. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the hosting settings. People already signed in stay signed in.</p>}
 
       <div className="grid gap-5 xl:grid-cols-2 items-start">
         <Card title="Failed attempts by email" sub="Last 7 days" pad={false}>
@@ -624,7 +624,7 @@ async function SecurityTab({ me, result }: { me: string; result?: string }) {
                 <tr key={e.id}>
                   <td className="muted" title={e.createdAt.toISOString()}>{ago(e.createdAt)}</td>
                   <td>{e.email}</td>
-                  <td>{e.ok ? <span className="so-health ok"><i />{e.reason ?? "Signed in"}</span> : <span className="so-health bad"><i />{e.reason ?? "Failed"}</span>}</td>
+                  <td>{e.ok ? <span className="so-health ok"><i />{e.reason === "google" ? "Signed in with Google" : e.reason ?? "Signed in"}</span> : <span className="so-health bad"><i />{e.reason ?? "Failed"}</span>}</td>
                   <td className="muted mono text-xs">{e.ip ?? "—"}</td>
                   <td className="muted text-xs">{browserOf(e.userAgent)}</td>
                 </tr>

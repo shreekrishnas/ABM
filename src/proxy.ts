@@ -3,8 +3,8 @@ import { GATE_HEADER, REQUEST_ID_HEADER, SESSION_COOKIE, authRequired } from "@/
 import { checkSession } from "@/lib/session";
 import { maintenanceOn } from "@/lib/maintenance";
 
-/** The only places a signed-out visitor may post to: the sign-in form and the emailed link's button. */
-const SIGN_IN_ROUTES = new Set(["/login/submit", "/login/verify/submit"]);
+/** Where Google sends people back: it sets the session cookie itself, so the gate never clears it there. */
+const SETS_SESSION = new Set(["/login/google/callback"]);
 
 type Gate = "api" | "public" | "session";
 
@@ -22,7 +22,7 @@ function dropCookie<T extends NextResponse>(res: T, drop: boolean): T {
   return res;
 }
 
-// Sign-in gate: every page needs a session from /login (work email on the allowed domain), and the
+// Sign-in gate: every page needs a session from /login (Sign in with Google, then the team list), and the
 // session must still be good: its person on the team and the session not ended since ("Sign out
 // everywhere", removal). That is checked against the database on every request, before any page,
 // server action or route runs, so an old cookie stops working at once.
@@ -46,14 +46,14 @@ export async function proxy(req: NextRequest) {
   const ended = Boolean(token) && !signedIn;
   const writes = req.headers.has("next-action") || (req.method !== "GET" && req.method !== "HEAD");
   if (pathname === "/login" || pathname.startsWith("/login/")) {
-    // Signed out, the sign-in pages may be opened and the two sign-in route handlers posted to, nothing
-    // else. Every server action is refused here: the app's layout makes its actions callable from any
-    // page, so one posted to /login would run with no one signed in.
-    if (!signedIn && (req.headers.has("next-action") || (writes && !SIGN_IN_ROUTES.has(pathname)))) {
+    // Signed out, the sign-in pages may be opened (Google sign-in is two GETs: /login/google and its
+    // callback), nothing else. Every server action and every write is refused here: the app's layout
+    // makes its actions callable from any page, so one posted to /login would run with no one signed in.
+    if (!signedIn && (req.headers.has("next-action") || writes)) {
       return dropCookie(NextResponse.json({ error: "sign_in_required" }, { status: 401 }), ended);
     }
-    // (The two sign-in routes set a fresh cookie themselves: never clear it in the same response.)
-    return dropCookie(forward(req, signedIn ? "session" : "public"), ended && !SIGN_IN_ROUTES.has(pathname));
+    // (The callback sets a fresh session cookie itself: never clear it in the same response.)
+    return dropCookie(forward(req, signedIn ? "session" : "public"), ended && !SETS_SESSION.has(pathname));
   }
   if (signedIn) {
     // Maintenance: people who can't be Super Admin are sent to the updates screen, and their actions

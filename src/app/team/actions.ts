@@ -84,7 +84,7 @@ export async function addUserAction(_: ActionState, fd: FormData): Promise<Actio
     const existing = await db.user.findUnique({ where: { email } });
     if (existing?.status === "active") return { ok: false, message: `${email} is already on the team` };
     const user = existing
-      ? await db.user.update({ where: { id: existing.id }, data: { name, status: "active" } })
+      ? await db.user.update({ where: { id: existing.id }, data: { name, status: "active", sessionVersion: { increment: 1 } } })
       : await db.user.create({ data: { name, email, role: "rep" } });
     await audit(me.email, existing ? "user.restore" : "user.add", { target: email, before: existing ? { status: existing.status } : undefined, after: { name, status: "active" } });
     revalidatePath("/team");
@@ -94,17 +94,67 @@ export async function addUserAction(_: ActionState, fd: FormData): Promise<Actio
   }
 }
 
-export async function setUserStatusAction(userId: string, status: "active" | "removed"): Promise<ActionState> {
+export type UserStatus = "active" | "inactive" | "removed";
+const STATUS_ACTION: Record<UserStatus, string> = { active: "user.restore", inactive: "user.deactivate", removed: "user.remove" };
+
+/**
+ * Reactivate, deactivate or remove a person. Every change signs them out on every device at once
+ * (an old session must not come back when someone is reactivated). Deactivate is a pause: they keep
+ * their clients and roles. Remove takes them off the team: their client access and Super Admin go
+ * too. Their history (companies, tasks, notes) is kept either way.
+ */
+export async function setUserStatusAction(userId: string, status: UserStatus): Promise<ActionState> {
+  try {
+    if (!["active", "inactive", "removed"].includes(status)) return { ok: false, message: "Unknown status" };
+    const me = await requireSuperAdmin();
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId }, include: { clients: { select: { clientId: true, role: true } } } });
+    if (user.email === me.email) return { ok: false, message: "You can't change your own access" };
+    const blocked = outOfReach(me, user);
+    if (blocked) return { ok: false, message: blocked };
+    const before = { status: user.status, ...(status === "removed" ? { superAdmin: user.superAdmin, superAdminClients: user.superAdminClients, clients: user.clients } : {}) };
+    await db.$transaction([
+      db.user.update({ where: { id: userId }, data: { status, sessionVersion: { increment: 1 }, ...(status === "removed" ? { superAdmin: false, superAdminClients: [] } : {}) } }),
+      ...(status === "removed" ? [db.userClient.deleteMany({ where: { userId } })] : []),
+    ]);
+    await audit(me.email, STATUS_ACTION[status], { target: user.email, before, after: { status } });
+    revalidatePath("/team");
+    const msg = { active: `${user.name} can sign in again`, inactive: `${user.name} is deactivated and signed out everywhere`, removed: `${user.name} is removed and signed out everywhere` };
+    return { ok: true, message: msg[status] };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Edit a person's name or Google work email. Changing the email signs them out everywhere and unlinks
+ * their Google account (the new address links on its next sign-in); "resetGoogle" unlinks it without
+ * changing the email, for someone whose Google account was replaced.
+ */
+export async function updateUserAction(userId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const me = await requireSuperAdmin();
     const user = await db.user.findUniqueOrThrow({ where: { id: userId }, include: { clients: { select: { clientId: true } } } });
-    if (user.email === me.email) return { ok: false, message: "You can't remove yourself" };
-    const blocked = outOfReach(me, user);
+    const blocked = user.email === me.email ? null : outOfReach(me, user);
     if (blocked) return { ok: false, message: blocked };
-    await db.user.update({ where: { id: userId }, data: { status } });
-    await audit(me.email, status === "removed" ? "user.remove" : "user.restore", { target: user.email, before: { status: user.status }, after: { status } });
+    const name = text(fd, "name");
+    const email = normalizeEmail(text(fd, "email"));
+    if (!name || name.length > 120) return { ok: false, message: "Enter the person's name" };
+    if (!email || !domainAllowed(email)) return { ok: false, message: `Use an @${allowedDomains()[0]} address` };
+    const emailChanged = email !== user.email;
+    if (emailChanged && user.email === me.email) return { ok: false, message: "You can't change your own email; ask another Super Admin" };
+    if (emailChanged && (await db.user.findUnique({ where: { email }, select: { id: true } }))) return { ok: false, message: `${email} is already on the team` };
+    const resetGoogle = emailChanged || fd.get("resetGoogle") === "on";
+    if (!emailChanged && !resetGoogle && name === user.name) return { ok: true, message: "Nothing changed" };
+    const prefs = { ...((user.prefs ?? {}) as Record<string, unknown>) };
+    const linked = typeof prefs.googleSub === "string";
+    if (resetGoogle) delete prefs.googleSub;
+    await db.user.update({
+      where: { id: userId },
+      data: { name, email, ...(resetGoogle && linked ? { prefs: prefs as Prisma.InputJsonValue } : {}), ...(emailChanged || (resetGoogle && linked) ? { sessionVersion: { increment: 1 } } : {}) },
+    });
+    await audit(me.email, "user.edit", { target: email, before: { name: user.name, email: user.email, googleLinked: linked }, after: { name, email, googleLinked: linked && !resetGoogle } });
     revalidatePath("/team");
-    return { ok: true, message: status === "removed" ? `${user.name} can no longer sign in` : `${user.name} can sign in again` };
+    return { ok: true, message: emailChanged ? `Saved. ${name} is signed out and signs in next time with ${email}` : resetGoogle && linked ? `Saved. ${name} can link a different Google account on the next sign-in` : "Saved" };
   } catch (e) {
     return fail(e);
   }

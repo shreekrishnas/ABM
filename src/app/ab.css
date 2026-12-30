@@ -560,6 +560,9 @@ div.ab-h { cursor: default; }
 .lg-btn:hover:not(:disabled) { background: var(--pill-h); }
 .lg-btn:active:not(:disabled) { transform: translateY(1px); }
 .lg-btn:disabled { opacity: 0.75; }
+.lg-google { margin-top: 22px; text-decoration: none; }
+.lg-google[aria-busy="true"] { pointer-events: none; opacity: 0.85; }
+.lg-google:focus-visible { outline: 2px solid var(--jade-2); outline-offset: 2px; }
 .lg-spin { animation: spin 0.8s linear infinite; }
 .lg-error { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--rose-soft); color: var(--rose-ink); font-size: var(--fs-13-5); line-height: 1.45; }
 .lg-fine { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border-soft); font-size: var(--fs-12-5); color: var(--muted); text-align: center; }

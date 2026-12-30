@@ -1,25 +1,30 @@
-import { allowedDomains, authSecret, linkSignIn } from "@/lib/auth";
+import { allowedDomains, authSecret } from "@/lib/auth";
+import { googleConfig } from "@/lib/google-auth";
 import { LoginForm } from "./form";
 import { Logo } from "@/components/brand/Logo";
 import { maintenanceOn } from "@/lib/maintenance";
 
 export const metadata = { title: "Sign in" };
+export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; e?: string; m?: string; email?: string; sent?: string }> }) {
-  const { next, e, m, email, sent } = await searchParams;
-  const notice = e === "used" ? "That sign-in link was already used. Ask for a new one." : e === "expired" ? "That sign-in link has expired. Ask for a new one." : e === "ended" ? "Your session has ended. Sign in again to continue." : maintenanceOn() ? "Updates are being done right now. The app will open again as soon as they're finished." : undefined;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; e?: string; m?: string }> }) {
+  const { next, e, m } = await searchParams;
   const domains = allowedDomains();
-  // The sign-in route handler sends back a short code; the words are the ones the form always showed.
+  const notice = e === "ended" ? "Your session has ended. Sign in again to continue." : maintenanceOn() ? "Updates are being done right now. The app will open again as soon as they're finished." : undefined;
+  // The sign-in route handlers send back a short code; the words live here.
   const minutes = Math.max(1, Math.min(60, Number(m) || 1));
   const error = ({
-    not_setup: "Sign-in is not available right now.",
-    no_email: "Enter your work email address.",
-    rate: `Too many sign-in attempts. Try again in ${minutes} minutes.`,
-    domain: `Only @${domains.join(" or @")} addresses can sign in.`,
-    not_member: "This email doesn't have access.",
-    email_failed: "We couldn't send the sign-in email. Try again in a minute.",
+    not_setup: "Google sign-in isn't set up yet. Ask your administrator.",
+    rate: `Too many sign-in attempts from this network. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    cancelled: "Sign-in was cancelled. Try again when you're ready.",
+    expired: "That sign-in took too long, or was started in another browser. Try again.",
+    google: "Google couldn't confirm your account. Try again, or choose another account.",
+    domain: `Use your @${domains.join(" or @")} Google work account. Personal Google accounts can't sign in.`,
+    not_member: "This Google account doesn't have access. Ask an administrator to add you on Team & Access.",
+    deactivated: "Your access is switched off. Ask an administrator to switch it back on.",
+    removed: "You've been removed from the team. Ask an administrator if this is a mistake.",
+    mismatch: "This isn't the Google account linked to your access. Use the one you signed in with before, or ask an administrator to reset the link.",
   } as Record<string, string>)[e ?? ""];
-  const shownEmail = typeof email === "string" ? email.slice(0, 200) : undefined;
   return (
     <div className="lg-root">
       <main className="lg-wrap">
@@ -82,7 +87,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         <section className="lg-main" aria-label="Sign in">
           <div className="lg-card">
-            <LoginForm next={next ?? ""} domains={domains} ready={Boolean(authSecret())} byLink={linkSignIn()} notice={notice} error={error} email={shownEmail} sent={sent === "1"} />
+            <LoginForm next={typeof next === "string" ? next.slice(0, 500) : ""} domains={domains} ready={Boolean(authSecret() && googleConfig())} notice={notice} error={error} />
           </div>
         </section>
       </main>
