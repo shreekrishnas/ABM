@@ -92,6 +92,15 @@ describe("Sign in with Google", () => {
     expect(await baseDb.signInEvent.count({ where: { email: ADMIN, ok: true, reason: "google" } })).toBe(1);
   });
 
+  it("the return address opened again after signing in carries on into the app, and logs no failure", async () => {
+    const r = await signIn(person(ADMIN, "g-admin"));
+    const again = await googleCallback(new NextRequest(`http://localhost:3000/login/google/callback?code=used&state=used`, { headers: { ...BROWSER, cookie: `${SESSION_COOKIE}=${r.session}` } }));
+    expect(again.status).toBe(303);
+    expect(new URL(again.headers.get("location")!).pathname).toBe("/");
+    expect(again.headers.get("set-cookie")).toBeNull();
+    expect(await baseDb.signInEvent.count({ where: { ok: false } })).toBe(0);
+  });
+
   it("sends people to Google's account chooser with PKCE, and the state cookie only travels to the callback", async () => {
     const start = await startGoogle(new Request("http://localhost:3000/login/google", { headers: BROWSER }));
     const u = new URL(start.headers.get("location")!);

@@ -1,4 +1,7 @@
+import { redirect } from "next/navigation";
 import { allowedDomains, authSecret } from "@/lib/auth";
+import { getMe } from "@/lib/me";
+import { safeNext } from "@/lib/sign-in";
 import { googleConfig } from "@/lib/google-auth";
 import { LoginForm } from "./form";
 import { Logo } from "@/components/brand/Logo";
@@ -9,6 +12,8 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; e?: string; m?: string }> }) {
   const { next, e, m } = await searchParams;
+  // Already signed in: straight into the app, not a second sign-in.
+  if (await getMe()) redirect(safeNext(next));
   const domains = allowedDomains();
   const notice = e === "ended" ? "Your session has ended. Sign in again to continue." : maintenanceOn() ? "Updates are being done right now. The app will open again as soon as they're finished." : undefined;
   // The sign-in route handlers send back a short code; the words live here.
@@ -87,7 +92,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         <section className="lg-main" aria-label="Sign in">
           <div className="lg-card">
-            <LoginForm next={typeof next === "string" ? next.slice(0, 500) : ""} domains={domains} ready={Boolean(authSecret() && googleConfig())} notice={notice} error={error} />
+            <LoginForm next={typeof next === "string" ? next.slice(0, 500) : ""} domains={domains} ready={Boolean(authSecret() && googleConfig())} notice={notice} error={error} otherAccount={["domain", "not_member", "mismatch", "removed", "deactivated"].includes(e ?? "")} />
           </div>
         </section>
       </main>

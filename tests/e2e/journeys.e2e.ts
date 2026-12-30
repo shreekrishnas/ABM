@@ -630,7 +630,7 @@ describe("12. Session security", () => {
     const out = await outCtx.newPage();
     await out.goto(BASE + "/login?next=%2Faccounts", { waitUntil: "networkidle" });
     expect(await out.locator("input[name=email]").count()).toBe(0);
-    const google = out.getByRole("link", { name: "Sign in with Google" });
+    const google = out.getByRole("link", { name: "Continue with Google" });
     expect(await google.getAttribute("href")).toBe("/login/google?next=%2Faccounts");
     await outCtx.close();
     // The Rep is signed in (a Google session; Google itself can't be reached from the test); the Viewer is already working.
@@ -654,7 +654,7 @@ describe("12. Session security", () => {
     await rep.goto(BASE + "/accounts", { waitUntil: "networkidle" });
     expect(new URL(rep.url()).pathname).toBe("/login");
     expect(new URL(rep.url()).searchParams.get("e")).toBe("ended");
-    expect(await rep.locator(".lg-error").innerText()).toMatch(/session has ended/i);
+    expect(await rep.locator(".lg-alert").innerText()).toMatch(/session has ended/i);
     expect((await repCtx.cookies()).some((c: { name: string; value: string }) => c.name === "abm_session" && c.value)).toBe(false);
 
     // The old cookie, used directly: no page, no data, no server action.

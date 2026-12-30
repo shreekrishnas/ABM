@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 
 // Sign in with Google: a plain link to /login/google (a route handler, not a server action: the
 // request gate refuses every server action from a signed-out visitor). Errors come back as a short
@@ -16,26 +16,30 @@ function GoogleMark() {
   );
 }
 
-export function LoginForm({ next, domains, ready, notice, error }: { next: string; domains: string[]; ready: boolean; notice?: string; error?: string }) {
+export function LoginForm({ next, domains, ready, notice, error, otherAccount }: { next: string; domains: string[]; ready: boolean; notice?: string; error?: string; otherAccount?: boolean }) {
   const [pending, setPending] = useState(false);
   const href = `/login/google${next ? `?next=${encodeURIComponent(next)}` : ""}`;
   const message = error ?? notice ?? (!ready ? "Google sign-in isn't set up yet. Ask your administrator." : undefined);
+  const domainText = domains.map((d) => `@${d}`).join(" or ");
   return (
     <div className="lg-form">
-      <div>
-        <span className="lg-icon" aria-hidden><ShieldCheck size={20} /></span>
-        <h2>Sign in</h2>
-        <p className="lg-sub">Use your <b>{domains.map((d) => `@${d}`).join(" or ")}</b> Google work account.</p>
-        {message && <p className="lg-error" role="alert">{message}</p>}
-        {ready ? (
-          <a href={href} className="lg-btn lg-google" aria-busy={pending} onClick={() => setPending(true)}>
-            {pending ? <Loader2 size={18} className="lg-spin" /> : <><GoogleMark /> Sign in with Google</>}
-          </a>
-        ) : (
-          <button type="button" className="lg-btn lg-google" disabled><GoogleMark /> Sign in with Google</button>
-        )}
-        <p className="lg-fine">Google asks which account to use, so you can switch accounts there. Only people an administrator has added can sign in.</p>
-      </div>
+      <p className="lg-eyebrow">Team sign-in</p>
+      <h2>Welcome back</h2>
+      <p className="lg-sub">Sign in with your <b>{domainText}</b> Google work account.</p>
+      {message && (
+        <div className={`lg-alert${error ? " bad" : ""}`} role="alert">
+          <AlertCircle size={17} aria-hidden />
+          <p>{message}{otherAccount && <span className="lg-alert-hint"> Signed in with the wrong account? Continue with Google and pick another one.</span>}</p>
+        </div>
+      )}
+      {ready ? (
+        <a href={href} className="lg-gbtn" aria-busy={pending} onClick={() => setPending(true)}>
+          {pending ? <><Loader2 size={18} className="lg-spin" aria-hidden /> Opening Google…</> : <><GoogleMark /> Continue with Google</>}
+        </a>
+      ) : (
+        <button type="button" className="lg-gbtn" disabled><GoogleMark /> Continue with Google</button>
+      )}
+      <p className="lg-fine">Only people your administrator has added can sign in. You stay signed in on this device for 7 days.</p>
     </div>
   );
 }
