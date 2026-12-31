@@ -1408,8 +1408,8 @@ a.rt-name:hover { text-decoration: underline; }
 
 /* Top bar */
 .sh .nav-row { height: 64px !important; }
-.nav-icon, .nb-btn { width: 36px !important; height: 36px !important; border-radius: var(--r-md) !important; border: 1px solid var(--border) !important; background: var(--surface) !important; color: var(--text-2) !important; }
-.nav-icon:hover, .nb-btn:hover { border-color: var(--accent) !important; color: var(--accent) !important; }
+.nav-icon, .nb-btn { width: 36px !important; height: 36px !important; border-radius: var(--r-full) !important; border: 0 !important; background: transparent !important; color: var(--text-2) !important; }
+.nav-icon:hover, .nb-btn:hover { background: var(--sand-2) !important; color: var(--warm-2) !important; }
 
 /* Page heading: eyebrow, big title, muted line */
 

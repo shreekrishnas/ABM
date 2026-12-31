@@ -29,7 +29,9 @@
 
 .sh-body input[type=checkbox],.sh-body input[type=radio]{accent-color:var(--jade-2)}
 
-.sh-body :is(.pf-bar,.pf-bar2,.k-fbar){box-shadow:none;padding:0;background:transparent;border:none;gap:14px;flex-wrap:wrap;position:static}
+.sh-body :is(.pf-bar,.pf-bar2,.k-fbar){box-shadow:none;padding:0;background:transparent;border:none;gap:14px;flex-wrap:wrap}
+/* A toolbar that sticks keeps the page colour behind it, so the list scrolls under it cleanly. */
+.sh-body .pf-bar.sticky{background:var(--canvas);padding:10px 0;box-shadow:0 1px 0 var(--border)}
 
 .sh-body .pf-views,.sh-body .k-seg,.sh-body .em-filters,.sh-body .br-clients{display:flex;flex-wrap:wrap;align-items:center;gap:6px 19px;background:none;border-radius:0;border:0;box-shadow:none;padding:0;max-width:100%}
 
@@ -236,3 +238,10 @@
 .sh-body h2.card-title, .sh-body .card-title { font-size: var(--fs-24) !important; line-height: 1.15; }
 .sh-body .wr2-stats dd { display: flex; flex-direction: column; gap: 2px; }
 .sh-body .wr2-stats dd .wr2-d { font-size: var(--fs-12); letter-spacing: 0; }
+
+/* ── Top strip (breadcrumb, jobs, notifications): light, no band, in line with the page ── */
+.ab header.nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--canvas) 92%, transparent) !important; backdrop-filter: blur(8px); border-bottom: 0 !important; box-shadow: none !important; }
+.ab header.nav .nav-row { max-width: none; height: 52px; padding: 0 clamp(20px, 3vw, 40px); }
+.ab .nav-crumbs ol { font-size: var(--fs-12-5); }
+.ab .nav-crumbs a { color: var(--muted); }
+.ab .nav-crumbs a:hover { color: var(--warm-2); }

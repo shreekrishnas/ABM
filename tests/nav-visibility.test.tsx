@@ -29,7 +29,7 @@ const ROLES: Record<string, NavViewer | undefined> = {
 const admin = SECTIONS.find((s) => s.key === "admin")!;
 const labels = (items: { label: string }[]) => items.map((p) => p.label);
 const counts = { review: 0, handoffs: 0, tasks: 0 };
-// The left menu lists every page by module; this reads the labels under one module's heading.
+// The rail lists every page by module (in place when wide, beside it when narrow); this reads the labels in one module.
 const asAccess = (viewer: NavViewer | undefined): Access => ({ name: "Pat Rep", email: "pat@example.com", canSuperAdmin: Boolean(viewer?.can), superAdmin: Boolean(viewer?.on), clients: ["a"], state: "ok", choices: [{ id: "a", name: "Client A" }], picked: "a", everyClient: false });
 const menu = (at: string, viewer: NavViewer | undefined, extras = true) => {
   path = at;
@@ -37,8 +37,9 @@ const menu = (at: string, viewer: NavViewer | undefined, extras = true) => {
 };
 const groupOf = (html: string, heading: string) => {
   const groups = html.split(/class="ab-grp/).slice(1);
-  // A module's heading is a fold-away button with its label in a span (the Clients heading is plain).
-  const g = groups.find((x) => new RegExp(`class="ab-h"[^>]*>(?:<span>)?${heading}<`).test(x)) ?? "";
+  // A module opens from a button in the rail; its pages sit in a group labelled with its name. The
+  // records (Accounts) and Clients are listed directly under a caption.
+  const g = groups.find((x) => new RegExp(`role="group" aria-label="${heading}"|class="ab-h rl-cap"><span>${heading}<`).test(x)) ?? "";
   return g;
 };
 const tabsOn = (at: string, viewer: NavViewer | undefined, extras = true) =>

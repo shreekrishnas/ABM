@@ -30,12 +30,12 @@ export function LogoType({ height = 28, tone = "ink" }: { height?: number; tone?
   );
 }
 
-/** Square app mark (menu, favicon): white letters on a jade tile, mint upright. */
+/** Square app mark (menu): white letters on a copper tile, sand upright (v7). */
 export function LogoMark({ size = 40, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
-      <rect width="48" height="48" rx="11" fill="var(--jade, #129C77)" />
-      <g transform="translate(7 13.4) scale(0.5)"><Glyph color={PAPER} bar="var(--mint, #7FD1B0)" /></g>
+      <rect width="48" height="48" rx="13" fill="var(--warm, #9E4528)" />
+      <g transform="translate(7 13.4) scale(0.5)"><Glyph color={PAPER} bar="var(--ink-btn-icon, #EFC599)" /></g>
     </svg>
   );
 }

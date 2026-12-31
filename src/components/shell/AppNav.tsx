@@ -2,29 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ChevronRight, Moon, Sun } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { locate, sectionHref, shown, type Counts } from "@/lib/nav";
 import { NotificationBell } from "./NotificationBell";
 import { JobsIndicator } from "./JobsIndicator";
 
 /**
- * Top bar: breadcrumb (module › page), theme, background jobs and notifications. The modules themselves are in the sidebar.
+ * Top strip: breadcrumb (module › page), background jobs and notifications. The modules themselves are in the sidebar.
  * Everything opens in this tab; only the URL changes.
  */
 export function AppNav({ counts, discover, sellerName, account, extras = true, superAdmin }: { counts: Counts; discover: number; sellerName: string; extras?: boolean; superAdmin?: { can: boolean; on: boolean }; account?: { name: string; many: boolean; choices: { id: string; name: string }[]; picked: string | null; everyClient: boolean } | null }) {
   const path = usePathname();
-  const [dark, setDark] = useState(false);
-  useEffect(() => setDark(document.documentElement.dataset.theme === "dark"), []);
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    if (next) document.documentElement.dataset.theme = "dark";
-    else delete document.documentElement.dataset.theme;
-    try {
-      localStorage.setItem("abm-theme", next ? "dark" : "light");
-    } catch {}
-  };
 
   const at = locate(path);
   // Home draws its own shell (rail + topbar).
@@ -61,10 +49,7 @@ export function AppNav({ counts, discover, sellerName, account, extras = true, s
         </nav>
 
         <div className="nav-tools">
-          {/* Search, Market signals and the Super Admin switch live in the left menu now. */}
-          <button type="button" className="nav-icon" onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>
-            {dark ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
-          </button>
+          {/* Search, appearance and the Super Admin switch live in the rail and its workspace menu. */}
           <JobsIndicator />
           <NotificationBell />
         </div>

@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 // Applied before paint so the theme never flashes.
-const themeScript = `try{if(localStorage.getItem("abm-nav")==="mini")document.documentElement.dataset.nav="mini";var t=localStorage.getItem("abm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}`;
+const themeScript = `try{if(localStorage.getItem("abm-nav")==="full")document.documentElement.dataset.nav="wide";var t=localStorage.getItem("abm-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 export const dynamic = "force-dynamic";
 

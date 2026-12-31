@@ -15,7 +15,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (verified: unit tests, bu
 | Page layer `v7.css` (flat sections, ruled numbers, underlined views) | ☑ | Applies to all pages |
 | Design docs + CLAUDE.md block + reference folder | ☑ | Reference assets kept out of git (public repo) |
 | No-prototype-text test | ☑ | `tests/no-prototype-text.test.ts` |
-| Rail navigation (88 px / 225 px / phone drawer) | ◐ | |
+| Rail navigation (88 px / 225 px / phone drawer) | ☑ | Workspace menu holds client switch, Super Admin, appearance, settings, sign out. "Saved" records not built yet (no saved-records data exists) |
 
 ## Batches 1–9
 

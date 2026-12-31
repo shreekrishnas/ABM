@@ -86,7 +86,7 @@ describe("the faint grey", () => {
   /** The only rules allowed to colour with it: icons, decorative marks and disabled buttons. */
   const ALLOWED = [
     '.btn:disabled, .btn[aria-disabled="true"]',
-    ".ab-ws-i", ".ab-ic", ".ab-fold", ".ab-pi svg", ".hm3-ways .go", ".pf-search", ".pf-search button",
+    ".ab-pi svg", ".hm3-ways .go", ".pf-search", ".pf-search button",
     ".pf-chips button svg", ".pf-side-x", ".help-tip",
     ".pf-rh-facts > * + *::before", ".pf-side-g > summary::after",
   ];

@@ -21,6 +21,12 @@ let browser: Browser;
 let ctx: BrowserContext;
 const errors: string[] = [];
 
+// The tests use the wide rail (every module's pages listed in place); one test checks the narrow rail.
+async function wide(c: BrowserContext): Promise<BrowserContext> {
+  await c.addInitScript(() => { try { localStorage.setItem("abm-nav", "full"); } catch {} });
+  return c;
+}
+
 async function open(path: string, before?: (p: Page) => void): Promise<Page> {
   const p = await ctx.newPage();
   p.on("pageerror", (e: Error) => errors.push(`${path}: ${e.message}`));
@@ -44,7 +50,7 @@ beforeAll(async () => {
     await new Promise((r) => setTimeout(r, 1000));
   }
   browser = await chromium.launch();
-  ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  ctx = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
   await ctx.addCookies([
     { name: "abm_session", value: session.token, url: BASE },
     { name: "abm_mode", value: "super", url: BASE },
@@ -479,7 +485,7 @@ describe("11. Navigation", () => {
   const watch = (p: Page, where: string) => p.on("console", (m: any) => m.type() === "error" && !/status of 404/.test(m.text()) && consoleErrors.push(`${where}: ${m.text().slice(0, 160)}`));
   const tabs = async (p: Page) => (await p.locator(".ab-sb .ab-ni .ab-ni-l").allInnerTexts()).map((t: string) => t.replace(/\d+$/, "").trim());
   async function as(role: "rep" | "viewer" | "limited" | "full") {
-    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const c = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
     await c.addCookies([
       { name: "abm_session", value: role === "full" ? session.token : session.roles[role], url: BASE },
       { name: "abm_mode", value: "super", url: BASE }, // asked for by everyone; only Super Admins get it
@@ -495,7 +501,7 @@ describe("11. Navigation", () => {
       if (pg.h1 !== null) expect((await p.locator("main h1").first().textContent())?.trim(), pg.href).toMatch(pg.h1 ?? new RegExp(`^${pg.label}$`));
       expect((await p.locator('.nav-crumbs [aria-current="page"]').textContent())?.trim(), pg.href).toBe(FIRST.has(pg.href) ? pg.section : pg.label);
       expect((await p.locator(".ab-sb .ab-ni.on .ab-ni-l").innerText()).trim(), pg.href).toBe(pg.label);
-      expect((await p.locator(".ab-sb .ab-grp:has(.ab-ni.on) .ab-h").textContent())?.trim(), pg.href).toBe(pg.section);
+      expect((await p.locator(".ab-sb .ab-grp:has(.ab-ni.on) :is(.rl-cap, .rl-long)").first().textContent())?.trim(), pg.href).toBe(pg.section);
       await p.close();
     }
     const home = await open("/");
@@ -519,6 +525,23 @@ describe("11. Navigation", () => {
     await p.locator('.nav-crumbs a[href="/accounts"]').click();
     await p.waitForURL(/\/accounts$/);
     await p.close();
+  });
+
+  it("the narrow rail opens a module's pages beside it, and widening is remembered", async () => {
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await c.addCookies([{ name: "abm_session", value: session.token, url: BASE }, { name: "abm_mode", value: "super", url: BASE }, { name: "abm_client", value: session.client, url: BASE }]);
+    const p = await c.newPage();
+    watch(p, "narrow rail");
+    await p.goto(`${BASE}/accounts`, { waitUntil: "networkidle" });
+    expect(await p.locator('.ab-sb a[href="/review"]').isVisible()).toBe(false);
+    await p.locator(".rl-way", { hasText: "Engage" }).click();
+    await p.locator('.ab-sb a[href="/review"]').click();
+    await p.waitForURL(/\/review/);
+    expect(await p.locator('.rl-grp.here .rl-way').count()).toBe(1);
+    await p.locator(".rl-id").click();
+    expect(await p.evaluate(() => [document.documentElement.dataset.nav, localStorage.getItem("abm-nav")])).toEqual(["wide", "full"]);
+    expect(await p.locator('.ab-sb a[href="/crm/tasks"]').isVisible()).toBe(true);
+    await c.close();
   });
 
   it("works from the keyboard: skip link, tabs, and the command palette", async () => {
@@ -604,7 +627,7 @@ describe("11. Navigation", () => {
 // Runs last: it ends the Rep's sessions and removes the Viewer.
 describe("12. Session security", () => {
   async function signedIn(token: string) {
-    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const c = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
     await c.addCookies([
       { name: "abm_session", value: token, url: BASE },
       { name: "abm_client", value: session.client, url: BASE },
@@ -626,7 +649,7 @@ describe("12. Session security", () => {
 
   it("Sign out everywhere and Remove access end that person's open sessions at once; nobody else is affected", async () => {
     // The sign-in page offers Google only: no email box, one button that starts Google sign-in.
-    const outCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const outCtx = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
     const out = await outCtx.newPage();
     await out.goto(BASE + "/login?next=%2Faccounts", { waitUntil: "networkidle" });
     expect(await out.locator("input[name=email]").count()).toBe(0);
@@ -1140,8 +1163,8 @@ describe("20. Each colour means one thing", () => {
     for (const t of await marks.allInnerTexts()) expect(t).toMatch(/^(Confirmed|Unconfirmed|Disputed|Out of date)$/);
     expect(await rgb(p, ".rc-ev .ev-st", "backgroundColor")).toBe("rgba(0, 0, 0, 0)");
     expect(await marks.first().locator("svg").count()).toBe(1);
-    // Cards have the darker edge.
-    expect(await rgb(p, ".rc-ev", "borderTopColor")).toBe(await tokenRgb(p, "--border-2"));
+    // v7: quote cards are flat sections (no shadow, no fill), divided by hairlines.
+    expect(await p.locator(".rc-ev").first().evaluate((e: HTMLElement) => getComputedStyle(e).boxShadow)).toBe("none");
     await p.goto(p.url() + "?tab=research", { waitUntil: "networkidle" });
     const research = await p.locator("main").innerText();
     expect(research).not.toMatch(/average confidence|confidence \d|\bOfficial\b/);
