@@ -95,6 +95,15 @@ that fills it) and error (`section-error`) states. No fake or sample data in pro
 - **Rail extras.** "Pages" opens every screen by module (beside the narrow rail, folded in the
   wide one). "Saved" lists the last three records opened in this browser, as initials tiles.
 
+## 9b. Search row (Batches 2–4)
+
+Lists and queues carry one search row under their views: `div.pf-bar2` with `SearchField`
+(placeholder names what it searches, e.g. "Search the approval queue"), then on the right
+"N shown" and a Reset link while a search is on. The search is a `q` address parameter read on
+the server, so it survives reloads and shared links, and it narrows every view on the page alike
+(on Approvals, group actions still cover exactly the items listed). Empty results say
+"Nothing matches" / "No … match", not the first-run empty state.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

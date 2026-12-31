@@ -22,9 +22,9 @@ Legend: ☐ not started · ◐ in progress · ☑ done (verified: unit tests, bu
 | # | Pages | Status |
 |---|---|---|
 | 1 | Home, Companies, Company record; rail Pages + Saved; reference icons and logo | ☑ |
-| 2 | People, Person record, Coverage, Signals | ☐ |
-| 3 | All ways in, Upload CSV, Describe, Lookalikes, Website visitors, Market signals | ☐ |
-| 4 | Today, Approvals, Emails, Hand-offs, Deals, Tasks | ☐ |
+| 2 | People, Person record, Coverage, Signals | ☑ |
+| 3 | All ways in, Upload CSV, Describe, Lookalikes, Website visitors, Market signals | ☑ |
+| 4 | Today, Approvals, Emails, Hand-offs, Deals, Tasks | ☑ |
 | 5 | Program overview, Weekly report, What's working, Behind the scenes | ☐ |
 | 6 | Admin overview, Integrations, Account Brain, Settings, Knowledge | ☐ |
 | 7 | Seller pack editor, Team & Access, Client settings, Clients | ☐ |
@@ -39,6 +39,8 @@ each page its own v7 layout and check every feature, metric and action is still 
 - Colours: v7 palette with copper accents and dark-ink main button (approved).
 - Reference: cleaned copy + screenshots in `design/reference/`, outside the build and outside git.
 - Scoring, qualification rules, data and permissions: unchanged.
+- Signal timeline hydration warning fixed: the server passes its clock in and month marks use UTC.
+- Batches 2–4: People opens on Conversations (list and board kept); Person record, Coverage and Signals follow the reference. Batch 3 and 4 pages already matched after Batch 0; they gained the reference search rows (past imports, approval queue, conversations, hand-offs, tasks), the hub card icons and Today's spacing. The "Needs" strip stays Super Admin only.
 - Batch 1 follows the reference HTML section by section ("keep everything same as the html"),
   fonts and icons included; only prototype-only parts are left out. The app-wide top strip
   (trail, jobs, notifications) stays for now.
