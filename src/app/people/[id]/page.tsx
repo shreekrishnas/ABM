@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InteractionRail } from "./interaction-rail";
 import { LinkedInWorkspace } from "./linkedin-workspace";
 import { notFound } from "next/navigation";
-import { ExternalLink, Mail, MessageSquareText, Pencil, Phone, Plus, Trash2, UserPlus as Linkedin } from "lucide-react";
+import { ArrowLeft, ExternalLink, Mail, MessageSquareText, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { JOURNEY_STAGES, STAGE_INFO, stageLabel } from "@/lib/journey/stages";
 import { eligibleToCall, nextAction } from "@/lib/journey/engine";
@@ -11,10 +11,9 @@ import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/clie
 import { AddTaskButton } from "@/components/shell/QuickTask";
 import { ReplyAssistant } from "@/components/reply-assistant";
 import { Avatar, Badge, Card, Empty, ago, date } from "@/components/ui";
-import { MoreMenu, NextCard } from "@/components/layout/frame";
+import { MoreMenu } from "@/components/layout/frame";
 import { Glide } from "@/components/kit/glide";
 import { ProspectTrack } from "./prospect-track";
-import { Crumbs } from "@/components/shell/Crumbs";
 import { WebVisitsCard } from "@/components/web-visits";
 import { PersonApolloEmails } from "@/app/outreach/apollo";
 import { deletePersonAction, logActivityAction, setStageAction, updatePersonAction } from "../../actions";
@@ -26,9 +25,9 @@ const EVENT_LABEL: Record<string, string> = {
 
 function Field({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-1.5 text-sm" style={{ borderBottom: "1px solid var(--border-subtle)" }}>
-      <span className="secondary">{k}</span>
-      <span className="text-right" style={{ color: "var(--text-primary)" }}>{v || <span className="muted">—</span>}</span>
+    <div className="pv7-f">
+      <span>{k}</span>
+      <span>{v || <span className="muted">—</span>}</span>
     </div>
   );
 }
@@ -129,29 +128,29 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
   );
 
   return (
-    <div className="page-enter">
-      <Crumbs items={[{ label: "Companies", href: "/accounts" }, { label: c.account.name, href: `/accounts/${c.account.id}?tab=people` }, { label: c.fullName }]} />
+    <div className="page-enter pv7">
+      <Link href="/people" className="rc7-back"><ArrowLeft size={16} aria-hidden /> People</Link>
 
-      <header className="pv-head">
-        <Avatar name={c.fullName} id={c.id} size={52} round />
+      <header className="pv-head pv7-head">
+        <Avatar name={c.fullName} id={c.id} size={64} round />
         <div className="min-w-0">
           <h1 className="pv-name">{c.fullName}</h1>
           <div className="pv-role">{c.title ?? "Title unknown"} · <Link href={`/accounts/${c.account.id}`}>{c.account.name}</Link></div>
           <div className="pv-tags">
             {c.seniority && <span className="pv-tag">{humanize(c.seniority)}</span>}
-            <span className="pv-tag">{humanize(c.buyingRole)}</span>
+            <span className="pv-tag role">{humanize(c.buyingRole)}</span>
             {c.readiness && !["suppressed", "do_not_contact"].includes(c.state) && <span className="pv-tag accent">{humanize(c.readiness)}</span>}
-            <span className={`pv-tag${["suppressed", "do_not_contact", "paused"].includes(c.state) ? " warn" : ""}`}>{humanize(c.state)}</span>
-            {c.email && <a href={`mailto:${c.email}`} className="pv-link"><Mail size={12} />{c.email}</a>}
-            {c.phone && <span className="pv-link"><Phone size={12} />{c.phone}</span>}
-            {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noreferrer" className="pv-link"><Linkedin size={12} />LinkedIn<ExternalLink size={10} /></a>}
+            <span className={`pv-word${["suppressed", "do_not_contact", "paused"].includes(c.state) ? " warn" : ""}`}>{humanize(c.state)}</span>
+            {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noreferrer" className="pv-link li">LinkedIn <ExternalLink size={13} aria-hidden /></a>}
+            {c.email && <a href={`mailto:${c.email}`} className="pv-link"><Mail size={13} aria-hidden />{c.email}</a>}
+            {c.phone && <span className="pv-link"><Phone size={13} aria-hidden />{c.phone}</span>}
           </div>
         </div>
         <div className="pv-actions">
-          {c.phone && call.ok && <a href={`tel:${c.phone}`} className="btn btn-secondary btn-sm"><Phone size={14} /> Call</a>}
-          <AddTaskButton target={{ contactId: c.id, label: c.fullName }} className="btn btn-secondary btn-sm" />
-          <Modal trigger={<><Pencil size={14} /> Edit</>} title={`Edit ${c.fullName}`} eyebrow="People" triggerClass="btn btn-secondary btn-sm">{editForm}</Modal>
-          {j && <Modal trigger={<><Plus size={14} /> Log LinkedIn step</>} title="Log a LinkedIn step" eyebrow={`${c.fullName} · ${j.sender.name} · ${j.campaign.name}`} triggerClass="btn btn-primary btn-sm">{logForm}</Modal>}
+          {c.phone && call.ok && <a href={`tel:${c.phone}`} className="btn btn-ghost"><Phone size={15} /> Call</a>}
+          <Modal trigger={<><Pencil size={15} /> Edit</>} title={`Edit ${c.fullName}`} eyebrow="People" triggerClass="btn btn-ghost">{editForm}</Modal>
+          <AddTaskButton target={{ contactId: c.id, label: c.fullName }} className="btn btn-ghost" />
+          {j ? <Modal trigger={<><Plus size={15} /> Log LinkedIn step</>} title="Log a LinkedIn step" eyebrow={`${c.fullName} · ${j.sender.name} · ${j.campaign.name}`} triggerClass="btn btn-primary">{logForm}</Modal> : startJourney("btn btn-primary")}
           <MoreMenu label="Person actions">
             <ActionButton action={deletePersonAction.bind(null, c.id)} className="btn" confirm={`Delete ${c.fullName}? Their journeys and history are removed.`}><Trash2 size={14} /> Delete person</ActionButton>
           </MoreMenu>
@@ -161,16 +160,19 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
       {sp.edit === "1" && <Card title="Edit person" className="mb-5">{editForm}</Card>}
 
       <PersonFacts contactId={c.id} stage={j ? STAGE_INFO[j.stage].label : null} followUps={j?.followUpCount ?? 0} replies={j?.replyCount ?? 0} last={j?.lastEngagementAt ?? null} />
-      {j && next ? (
-        <NextCard tone={next.dueAt && next.dueAt <= now ? "olive" : "jade"} label="Next step">
-          <b>{next.text}</b>{next.dueAt && <span className="muted"> · {next.dueAt <= now ? "due now" : `due ${date(next.dueAt)}`}</span>}
-          <small className="pv-next-via">{j.sender.name} · {j.campaign.name}{c.journeys.length > 1 ? ` · ${c.journeys.length - 1} other journey${c.journeys.length > 2 ? "s" : ""} on the LinkedIn tab` : ""}</small>
-        </NextCard>
-      ) : !j ? (
-        <NextCard tone="lilac" label="Next step" action={startJourney("btn btn-secondary btn-sm")}>No LinkedIn journey yet. Start one to plan the steps with this person.</NextCard>
-      ) : null}
       <div className="pv-grid">
         <div className="pv-main">
+          <section className={`pv7-next${j && next?.dueAt && next.dueAt <= now ? " due" : ""}`} aria-label="Next step">
+            <div className="rc7-eyebrow">Next step</div>
+            {j && next ? <>
+              <h2>{next.text}</h2>
+              <p>{next.dueAt ? `${next.dueAt <= now ? "Due now" : `Due ${date(next.dueAt)}`} · ` : ""}{j.sender.name} · {j.campaign.name}{c.journeys.length > 1 ? ` · ${c.journeys.length - 1} other journey${c.journeys.length > 2 ? "s" : ""} on the LinkedIn tab` : ""}</p>
+            </> : !j ? <>
+              <h2>Start a LinkedIn journey</h2>
+              <p>No LinkedIn journey yet. Start one to plan the steps with this person.</p>
+              {startJourney("rc7-link")}
+            </> : null}
+          </section>
           <nav className="pv-tabs" aria-label="Person sections">
             {TABS.map(([k, l]) => <Link key={k} href={`/people/${c.id}${k === "activity" ? "" : `?tab=${k}`}`} scroll={false} className={tab === k ? "on" : undefined} aria-current={tab === k ? "page" : undefined}>{l}{k === "linkedin" && c.journeys.length > 0 && <span className="tnum">{c.journeys.length}</span>}</Link>)}
             <Glide />
@@ -258,7 +260,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
 
         <aside className="pv-side">
           <PersonApolloEmails contactId={c.id} />
-          <Card title="About">
+          <section className="pv7-about" aria-labelledby="pv7-ab">
+            <h2 id="pv7-ab">About</h2>
             <div className="pv-sec">Contact</div>
             <Field k="Job title" v={c.title} />
             <Field k="Department" v={c.department} />
@@ -272,9 +275,9 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             <div className="pv-sec">Record</div>
             <Field k="Data source" v={c.source} />
             <Field k="Added" v={date(c.createdAt)} />
-            <div className="pv-sec">Notes</div>
-            {c.personNotes ? <p className="secondary whitespace-pre-wrap text-sm">{c.personNotes}</p> : <span className="muted text-xs">No notes yet. Add them with Edit.</span>}
-          </Card>
+            <div className="pv-sec pv7-between">Notes<Modal trigger="Edit" title={`Edit ${c.fullName}`} eyebrow="People" triggerClass="rc7-link">{editForm}</Modal></div>
+            {c.personNotes ? <p className="pv7-notes">{c.personNotes}</p> : <p className="pv7-notes muted">No notes yet.</p>}
+          </section>
           <WebVisitsCard contactId={c.id} />
         </aside>
       </div>
