@@ -38,7 +38,6 @@ export function LoginForm({ next, domains, ready, notice, error, otherAccount }:
       ) : (
         <button type="button" className="lg-gbtn" disabled><GoogleMark /> Continue with Google</button>
       )}
-      <p className="lg-fine">Only people on the team list can sign in. You stay signed in on this device for 7 days.</p>
     </div>
   );
 }
