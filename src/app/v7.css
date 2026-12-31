@@ -704,3 +704,14 @@
 /* Today: room either side of the divider, as in the reference */
 .sh-body .td4-split { gap: 36px; }
 .sh-body .td4-rail { padding-left: 36px; }
+/* "On this page" section links (SectionIndex) */
+.sx7 { display: none; }
+.sx7.on { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 18px 0 4px; font-size: var(--fs-12-5); line-height: 1.5; }
+.sx7 a { color: var(--warm-2); text-decoration: none; }
+.sx7 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.app-main :is(h2, h3)[id] { scroll-margin-top: 84px; }
+.cl7-bar { margin: 18px 0 10px; } .cl7-bar .co7-reset { background: none; border: 0; padding: 0; cursor: pointer; }
+.ad7-bar { margin: 16px 0 6px; }
+.wr7-bar { margin: 4px 0 12px; }
+@media print { .wr7-bar, .sx7 { display: none !important; } }
+.ig7-bar { margin: 14px 0 10px; }

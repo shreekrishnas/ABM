@@ -2,6 +2,7 @@
 // queue, record and rail pieces. Pages pick the ones their job needs; the layout itself is per page.
 // Server-safe pieces only; the interactive ones (search, filters, chips, bulk bar) are in ./client.tsx.
 
+import { SectionIndex } from "./section-index";
 import { HelpTip } from "@/components/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -16,8 +17,8 @@ export function Page({ children, className, label }: { children: ReactNode; clas
 }
 
 /** 1. Header: eyebrow, serif title, one line, then at most one primary and one secondary action; the rest in ⋯. */
-export function PageHead({ eyebrow, title, sub, help, actions, more, lead }: { eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; help?: string; actions?: ReactNode; more?: ReactNode; lead?: ReactNode }) {
-  return (
+export function PageHead({ eyebrow, title, sub, help, actions, more, lead, index }: { eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; help?: string; actions?: ReactNode; more?: ReactNode; lead?: ReactNode; index?: boolean | string }) {
+  const head = (
     <header className="pf-head">
       {lead}
       <div className="pf-ht">
@@ -28,6 +29,8 @@ export function PageHead({ eyebrow, title, sub, help, actions, more, lead }: { e
       {(actions || more) && <div className="pf-act">{actions}{more && <MoreMenu>{more}</MoreMenu>}</div>}
     </header>
   );
+  // `index`: long pages get the "On this page" row of section links under the header.
+  return index ? <>{head}<SectionIndex levels={typeof index === "string" ? index : undefined} /></> : head;
 }
 
 /** The ⋯ menu for actions that don't earn a button. Children are links or buttons (each gets the menu-item look). */

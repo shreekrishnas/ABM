@@ -83,7 +83,7 @@ export default async function ProgramOverview({ searchParams }: { searchParams: 
 
   return (
     <Page label="Program overview">
-      <PageHead
+      <PageHead index
         eyebrow="Insights"
         title="Program overview"
         sub={<>

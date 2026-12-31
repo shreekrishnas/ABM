@@ -51,7 +51,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   return (
     <Page label="What's working">
-      <PageHead
+      <PageHead index
         eyebrow="Insights"
         title="What's working"
         sub={<>{period.words.charAt(0).toUpperCase() + period.words.slice(1)} · {closed} of {CONFIG.handoff.retuneMinClosedDeals} closed deals needed to retune scoring</>}

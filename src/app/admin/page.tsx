@@ -9,6 +9,7 @@ import { emailReadiness } from "@/lib/email/readiness";
 import { ensureSellerPacks } from "@/lib/seller";
 import { ago } from "@/components/ui";
 import { Page, PageHead } from "@/components/layout/frame";
+import { SearchField } from "@/components/layout/client";
 import type { Icon } from "@/lib/nav";
 import { plural } from "@/lib/plain-text";
 
@@ -20,7 +21,7 @@ type Row = { key: string; href: string; icon: Icon; title: string; status: strin
 const AUTONOMY: Record<string, string> = { review_all: "A person approves every email", auto_t3: "Broad-priority emails that pass every check go out", auto_all: "Emails that pass every check go out" };
 
 /** Admin: workspace setup as a checklist with live status. Rows that need attention come first. */
-export default async function AdminHome() {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await ensureSellerPacks();
   const me = await getMe();
   const sup = Boolean(me?.superAdmin);
@@ -62,7 +63,9 @@ export default async function AdminHome() {
     ] : []),
   ].filter((r) => !r.sa || sup);
   // Needs attention first; otherwise the order above.
-  const sorted = [...rows.filter((r) => !r.ok), ...rows.filter((r) => r.ok)];
+  const q = (await searchParams).q?.trim().toLowerCase() ?? "";
+  const hit = (r: Row) => !q || `${r.title} ${r.status}`.toLowerCase().includes(q);
+  const sorted = [...rows.filter((r) => !r.ok), ...rows.filter((r) => r.ok)].filter(hit);
   const checks = rows.filter((r) => !r.info);
   const done = checks.filter((r) => r.ok).length;
   const attention = rows.filter((r) => !r.ok).length;
@@ -74,6 +77,11 @@ export default async function AdminHome() {
         title="Overview"
         sub={<>Setup is <b className="tnum">{done} of {checks.length}</b> complete{attention ? <> · <span className="ad2-att">{attention} need{attention === 1 ? "s" : ""} attention</span></> : " · nothing needs attention"}.</>}
       />
+      <div className="pf-bar2 ad7-bar">
+        <SearchField placeholder="Find a setup step" />
+        <span className="pf-bar2-r"><span className="pf-count tnum">{sorted.length} shown</span>{q && <Link href="/admin" className="co7-reset">Reset</Link>}</span>
+      </div>
+      {sorted.length === 0 && <p className="muted text-sm">No setup step matches.</p>}
       <ul className="ad2-list" aria-label="Workspace setup">
         {sorted.map((r) => {
           const I = r.icon;

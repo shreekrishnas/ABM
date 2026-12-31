@@ -38,7 +38,7 @@ export default async function EditSellerPage({ searchParams }: { searchParams: P
   return (
     <Page>
       <Link href="/brain?s=profile" className="pf-back"><ArrowLeft size={14} /> Account Brain</Link>
-      <PageHead
+      <PageHead index
         eyebrow="Advanced editor"
         title={`Edit ${pack.name}`}
         help="Every save is a new version that runs use at once; any earlier version can be restored."

@@ -23,7 +23,7 @@ export default async function MyPage() {
   ]);
   return (
     <Page className="me-page">
-      <PageHead eyebrow="Your account" title="My settings" sub={<>{me.email} · {me.canSuperAdmin ? "Super Admin" : `${me.clients.length} client${me.clients.length === 1 ? "" : "s"}`}{signIns[0] ? ` · last sign-in ${ago(signIns[0].createdAt)}` : ""}</>} />
+      <PageHead index eyebrow="Your account" title="My settings" sub={<>{me.email} · {me.canSuperAdmin ? "Super Admin" : `${me.clients.length} client${me.clients.length === 1 ? "" : "s"}`}{signIns[0] ? ` · last sign-in ${ago(signIns[0].createdAt)}` : ""}</>} />
       <div className="me-grid">
       <div className="me-col">
       <Card title="Profile and notifications"><ProfileForm name={me.name} home={landingFor(prefs)} mute={prefs.mute ?? []} superAdmin={me.canSuperAdmin} /></Card>

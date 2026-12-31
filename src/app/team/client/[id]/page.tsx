@@ -50,7 +50,7 @@ export default async function ClientSettingsPage({ params, searchParams }: { par
   return (
     <Page className="cs-page">
       <Link href="/team?tab=accounts" className="pf-back"><ArrowLeft size={14} /> All clients</Link>
-      <PageHead
+      <PageHead index="h2"
         lead={<AccountLogo name={client.name} url={client.logoUrl} className="cs-logo" />}
         eyebrow={<span className="cs-eyebrow">Client settings <span className={`cs-status ${status}`}>{CLIENT_STATUS_LABEL[status]}</span></span>}
         title={client.name}

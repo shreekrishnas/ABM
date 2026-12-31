@@ -30,7 +30,7 @@ export function KnowledgeSearch() {
   return (
     <div className="grid gap-3">
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
-        <div className="relative min-w-[240px] flex-[3]">
+        <div className="relative w-full">
           <Search size={15} className="muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
           <input className="glass-input" style={{ paddingLeft: 34 }} value={q} onChange={(e) => { setQ(e.target.value); setErr(null); }} placeholder="e.g. CFO worried about failed vendor payments" aria-label="Search the knowledge base" />
         </div>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { SearchField } from "@/components/layout/client";
 import { Fragment } from "react";
 import { ago } from "@/components/ui";
 import { Page, PageHead } from "@/components/layout/frame";
@@ -42,7 +44,8 @@ const IF_OFF: Record<string, string> = {
 };
 
 /** Every connection in one place: a switch to turn it on or off, and its keys typed in place. */
-export default async function IntegrationsPage() {
+export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q?.trim().toLowerCase() ?? "";
   const [list, keys, paused, me] = await Promise.all([integrations(), integrationKeyStates(), aiPause(), getMe()]);
   // Super Admins only: everyone else gets "not found", as for any page that isn't theirs.
   if (!me?.superAdmin) notFound();
@@ -61,7 +64,7 @@ export default async function IntegrationsPage() {
     if (waitsForAi) detail = "Also needs the OpenRouter key: the AI reads the pages search finds.";
     const bad = state !== "connected" && state !== "sample" && i.state !== "planned";
     if (bad && IF_OFF[i.key]) detail = `${IF_OFF[i.key]} ${detail}`.trim();
-    return { key: i.key, bad, el: (
+    return { key: i.key, bad, hit: !q || `${i.name} ${i.detail}`.toLowerCase().includes(q), el: (
             <IntegrationCard
               key={i.key}
               id={spec?.key ?? i.key}
@@ -82,13 +85,18 @@ export default async function IntegrationsPage() {
   });
   const seen = new Set(GROUPS.flatMap((g) => g.keys));
   const groups = [...GROUPS, { label: "Other", keys: list.map((i) => i.key).filter((k) => !seen.has(k)) }]
-    .map((g) => ({ label: g.label, items: cards.filter((c) => g.keys.includes(c.key)).sort((x, y) => Number(y.bad) - Number(x.bad)) }))
+    .map((g) => ({ label: g.label, items: cards.filter((c) => c.hit && g.keys.includes(c.key)).sort((x, y) => Number(y.bad) - Number(x.bad)) }))
     .filter((g) => g.items.length)
     .sort((x, y) => Number(y.items.some((c) => c.bad)) - Number(x.items.some((c) => c.bad)));
   const attention = cards.filter((c) => c.bad).length;
   return (
     <Page className="ig2">
-      <PageHead eyebrow="Admin" title="Integrations" sub={`${live} of ${list.length} on${attention ? ` · ${attention} need${attention === 1 ? "s" : ""} attention` : ""}${canEdit ? "" : " · read only"}`} help={canEdit ? "Keys are stored encrypted." : undefined} />
+      <PageHead index="h2.ig2-h" eyebrow="Admin" title="Integrations" sub={`${live} of ${list.length} on${attention ? ` · ${attention} need${attention === 1 ? "s" : ""} attention` : ""}${canEdit ? "" : " · read only"}`} help={canEdit ? "Keys are stored encrypted." : undefined} />
+      <div className="pf-bar2 ig7-bar">
+        <SearchField placeholder="Find a service" />
+        <span className="pf-bar2-r"><span className="pf-count tnum">{groups.reduce((n, g) => n + g.items.length, 0)} shown</span>{q && <Link href="/admin/integrations" className="co7-reset">Reset</Link>}</span>
+      </div>
+      {groups.length === 0 && <p className="muted text-sm">No service matches.</p>}
       <div className="ig2-groups">
       {groups.map((g) => (
         <section key={g.label} className={g.items.length > 1 ? "ig2-grp wide" : "ig2-grp"} aria-label={g.label}>

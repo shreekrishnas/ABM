@@ -27,7 +27,7 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
   const { client: wanted, s: picked } = await searchParams;
   const active = (await resolveScope())?.active;
   const current = choices.find((c) => c.id === wanted) ?? choices.find((c) => c.id === active) ?? choices[0];
-  if (!current) return <Page><PageHead eyebrow="Admin" title="Account Brain" sub="No client is assigned to you yet." /></Page>;
+  if (!current) return <Page><PageHead index eyebrow="Admin" title="Account Brain" sub="No client is assigned to you yet." /></Page>;
 
   const [{ pack, savedAt, versions }, files, state, canEdit] = await Promise.all([
     loadBrain(current.id),
@@ -51,7 +51,7 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
 
   return (
     <Page className="br">
-      <PageHead
+      <PageHead index
         eyebrow={pack.name || current.name}
         title="Account Brain"
         actions={choices.length > 1 ? (

@@ -20,12 +20,14 @@ export function AccountSearch({ total, children, rows = false, head }: { total: 
   }, [q]);
   return (
     <>
-      {total > 3 && (
-        <label className="ac-search">
-          <Search size={16} aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" aria-label="Search clients" />
-          <span className="tnum">{shown} of {total}</span>
-        </label>
+      {total > 1 && (
+        <div className="pf-bar2 cl7-bar">
+          <label className="pf-search">
+            <Search size={14} aria-hidden />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search workspaces" aria-label="Search workspaces" />
+          </label>
+          <span className="pf-bar2-r"><span className="pf-count tnum">{shown} shown</span>{q && <button type="button" className="co7-reset" onClick={() => setQ("")}>Reset</button>}</span>
+        </div>
       )}
       {head}
       <ul ref={list} className={rows ? "ac-rows" : "ac-grid"}>{children}</ul>

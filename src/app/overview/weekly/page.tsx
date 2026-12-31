@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SearchField } from "@/components/layout/client";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { activeSellerId } from "@/lib/scope";
@@ -66,7 +67,8 @@ function summary(r: WeeklyReport, prev: Prev): string {
 }
 
 /** This week on one page, to read, print or send on: summary, top accounts, research, visitors, drafts. */
-export default async function WeeklyReportPage() {
+export default async function WeeklyReportPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q?.trim().toLowerCase() ?? "";
   const now = new Date();
   const [report, last, client] = await Promise.all([
     weeklyReport(now),
@@ -78,7 +80,7 @@ export default async function WeeklyReportPage() {
 
   return (
     <Page label="Weekly report" className="weekly-report">
-      <PageHead
+      <PageHead index
         eyebrow={client?.name ? `Weekly report · ${client.name}` : "Weekly report"}
         title={`This week: ${period}`}
         actions={<PrintButton />}
@@ -97,10 +99,16 @@ export default async function WeeklyReportPage() {
       </section>
 
       <Card title="Top accounts to work on" help="Highest priority first: fit, buying signals, company value and timing together. Open a row for the detail." pad={false} className="wr2-sec">
+        {report.top.length > 0 && (
+          <div className="pf-bar2 wr7-bar">
+            <SearchField placeholder="Find a ranked account" />
+            <span className="pf-bar2-r"><span className="pf-count tnum">{report.top.filter((a) => !q || a.name.toLowerCase().includes(q)).length} shown</span>{q && <Link href="/overview/weekly" className="co7-reset">Reset</Link>}</span>
+          </div>
+        )}
         {report.top.length === 0 ? <Empty title="No scored companies yet" /> : (
           <div className="wr2-top" role="table" aria-label="Top accounts">
             <div className="wr2-th" role="row"><span role="columnheader">#</span><span role="columnheader">Company</span><span role="columnheader">Why now</span><span role="columnheader">Who to contact</span><span role="columnheader">Next step</span></div>
-            {report.top.map((a, i) => (
+            {report.top.map((a, i) => (!q || a.name.toLowerCase().includes(q)) && (
               <details key={a.id} className="wr2-row" role="row">
                 <summary>
                   <span className="wr2-rank tnum" role="cell">{i + 1}</span>

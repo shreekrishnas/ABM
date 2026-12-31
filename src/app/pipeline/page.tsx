@@ -46,7 +46,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
 
   return (
     <Page>
-      <PageHead
+      <PageHead index
         eyebrow="Insights"
         title="Behind the scenes"
         sub={<>{top.toLocaleString()} compan{top === 1 ? "y" : "ies"} in the thirteen steps from import to hand-off · {blocksByStage.reduce((a, b) => a + b._count, 0).toLocaleString()} stops recorded · {watch} on the watchlist</>}

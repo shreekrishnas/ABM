@@ -8,7 +8,7 @@ export const metadata = { title: "Component kit" };
 export default function KitPage() {
   return (
     <Page>
-      <PageHead eyebrow="Reference" title="Component kit" />
+      <PageHead index eyebrow="Reference" title="Component kit" />
       <StatRow>
         <Stat id="qualified" value={2} sub="8% of 25 imported" />
         <Stat id="emails_to_approve" value={0} sub="Nothing waiting" />

@@ -72,7 +72,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   return (
     <Page className="tm-page">
-      <PageHead
+      <PageHead index
         eyebrow="Super Admin"
         title="Team & Access"
         sub={full
