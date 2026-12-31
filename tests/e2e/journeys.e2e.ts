@@ -594,7 +594,7 @@ describe("11. Navigation", () => {
         expect(/System health/.test(sections), role).toBe(role === "full");
       } else {
         // Not found (streamed, so the status line is already sent): nothing of the page shows.
-        expect(await p.locator("main").innerText(), role).toMatch(/Page not found/);
+        expect(await p.locator("main").innerText(), role).toMatch(/This page isn.t here/);
         expect(await p.locator(".tm-tabs").count(), role).toBe(0);
       }
       await c.close();

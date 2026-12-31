@@ -715,3 +715,8 @@
 .wr7-bar { margin: 4px 0 12px; }
 @media print { .wr7-bar, .sx7 { display: none !important; } }
 .ig7-bar { margin: 14px 0 10px; }
+/* Not found and error pages */
+.nf7 { max-width: 640px; padding: 48px 0 24px; }
+.nf7 .page-title { margin-top: 6px; }
+.nf7 .pf-sub { margin-top: 12px; }
+.nf7-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }

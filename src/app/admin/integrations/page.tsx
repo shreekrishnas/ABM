@@ -1,3 +1,4 @@
+import { SuperAdminNeeded } from "@/components/super-admin-needed";
 import Link from "next/link";
 import { SearchField } from "@/components/layout/client";
 import { Fragment } from "react";
@@ -6,7 +7,7 @@ import { Page, PageHead } from "@/components/layout/frame";
 import { integrations, type IntegrationState } from "@/lib/admin/integrations";
 import { INTEGRATION_KEYS, integrationKeyStates } from "@/lib/integration-keys";
 import { aiPause } from "@/lib/admin/ai-pause";
-import { getMe } from "@/lib/me";
+import { getMe, superAdminGate } from "@/lib/me";
 import { IntegrationCard } from "./card";
 import { notFound } from "next/navigation";
 
@@ -47,8 +48,10 @@ const IF_OFF: Record<string, string> = {
 export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = (await searchParams).q?.trim().toLowerCase() ?? "";
   const [list, keys, paused, me] = await Promise.all([integrations(), integrationKeyStates(), aiPause(), getMe()]);
-  // Super Admins only: everyone else gets "not found", as for any page that isn't theirs.
-  if (!me?.superAdmin) notFound();
+  // Super Admins only. A Super Admin in User mode is one switch away; everyone else gets "not found".
+  const gate = superAdminGate(me);
+  if (gate === "switch") return <SuperAdminNeeded title="Integrations" />;
+  if (gate === "hidden" || !me?.superAdmin) notFound();
   const canEdit = Boolean(me?.fullSuperAdmin);
   const live = list.filter((i) => i.state === "connected").length;
   const cards = list.map((i) => {
