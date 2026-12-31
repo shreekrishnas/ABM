@@ -39,6 +39,8 @@ Reuse these before writing new markup. When a new reusable part is added, list i
 
 | Path | Use |
 |---|---|
+| `components/home/hm7.tsx` | Home: `FlowCurve` (curve / bars toggle with the biggest drop called out), `ActivityBars`, `LinkSelect` (select that changes the address), `AskVega` |
+| `components/brand/Logo.tsx` | `LogoMark` (copper stroke "A"), `LogoType` |
 | `components/shell/*` | App frame: rail, command palette (⌘K), quick task, notifications, jobs, Super Admin switch, update notice |
 | `components/peek/*` | Side peek panel for records, stage stepper, list keyboard keys |
 | `components/viz/*`, `charts.tsx` | Buying network, signal timeline, bars and sparklines |

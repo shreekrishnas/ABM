@@ -15,13 +15,13 @@ Legend: ☐ not started · ◐ in progress · ☑ done (verified: unit tests, bu
 | Page layer `v7.css` (flat sections, ruled numbers, underlined views) | ☑ | Applies to all pages |
 | Design docs + CLAUDE.md block + reference folder | ☑ | Reference assets kept out of git (public repo) |
 | No-prototype-text test | ☑ | `tests/no-prototype-text.test.ts` |
-| Rail navigation (88 px / 225 px / phone drawer) | ☑ | Workspace menu holds client switch, Super Admin, appearance, settings, sign out. "Saved" records not built yet (no saved-records data exists) |
+| Rail navigation (88 px / 225 px / phone drawer) | ☑ | Workspace menu holds client switch, Super Admin, appearance, settings, sign out. "Pages" (all screens) and "Saved" (last three records opened in this browser) added in Batch 1 |
 
 ## Batches 1–9
 
 | # | Pages | Status |
 |---|---|---|
-| 1 | Home, Companies, Company record | ☐ |
+| 1 | Home, Companies, Company record; rail Pages + Saved; reference icons and logo | ☑ |
 | 2 | People, Person record, Coverage, Signals | ☐ |
 | 3 | All ways in, Upload CSV, Describe, Lookalikes, Website visitors, Market signals | ☐ |
 | 4 | Today, Approvals, Emails, Hand-offs, Deals, Tasks | ☐ |
@@ -39,3 +39,7 @@ each page its own v7 layout and check every feature, metric and action is still 
 - Colours: v7 palette with copper accents and dark-ink main button (approved).
 - Reference: cleaned copy + screenshots in `design/reference/`, outside the build and outside git.
 - Scoring, qualification rules, data and permissions: unchanged.
+- Batch 1 follows the reference HTML section by section ("keep everything same as the html"),
+  fonts and icons included; only prototype-only parts are left out. The app-wide top strip
+  (trail, jobs, notifications) stays for now.
+- Known, not from this batch: the signal timeline chart logs a hydration warning in development.

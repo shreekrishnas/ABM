@@ -72,6 +72,29 @@ that fills it) and error (`section-error`) states. No fake or sample data in pro
 - <850 px: single column; tables scroll horizontally inside their section; rail becomes a top bar + drawer.
 - Touch targets ≥ 36 px.
 
+## 9a. Batch 1 page patterns
+
+- **Welcome band (Home).** Full-width band in `--welcome` with the ribbon art, date eyebrow, serif
+  greeting with the name in italics, one sentence on what waits, one main button. Then four ruled
+  numbers (`.h7-metric`), each a link to its list.
+- **Paired sections.** A wide section beside a narrow aside (`.h7-split`): flow curve + needs
+  attention, waiting + start here, activity + stages donut.
+- **List page head (Companies).** Serif title, search field in the middle, Export / Import / main
+  button on the right (`.co7-head`); underlined saved views with counts; pill quick filters
+  (Owner, Status, Priority), Filters, Reset, count; Table / Map / Columns on the right. Rows are
+  plain (no zebra): name + small line, score + tier word, status dot + word, five intent bars,
+  owner, people, short date, chevron.
+- **Record page (Company record).** "← Companies" link centred above; logo tile, serif name,
+  facts joined by middle dots, chips (stage, tier, relationship, "Owner **name**"); Add task
+  (secondary) beside the one main button and the ⋯ menu. A ruled outreach line with a clock icon
+  says whether outreach can go now and why. The journey as checked steps joined by lines.
+  Overview: recommended next step (eyebrow, copper left rule, serif title, link), "Why this
+  account fits" with the fit pill and "Why now", then evidence, score breakdown, timeline and
+  activity. Right column: account scores as bars (priority copper, others jade), how to read
+  them, buying group as plain rows, then details and settings.
+- **Rail extras.** "Pages" opens every screen by module (beside the narrow rail, folded in the
+  wide one). "Saved" lists the last three records opened in this browser, as initials tiles.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

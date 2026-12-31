@@ -57,7 +57,15 @@ Dark theme (`:root[data-theme="dark"]`) is a warm brown-black set with the same 
 | Notes / labels | Geist, `--fs-12`, `--muted` |
 | Headline numbers | Geist 500, `clamp(28px, 2.8vw, 44px)`, tabular numbers |
 
-Font sizes come from the `--fs-*` scale only.
+Font sizes come from the `--fs-*` scale only. Body figures are tabular (`font-variant-numeric:
+tabular-nums` on `body`), as in the reference.
+
+**Icons.** Lucide (`lucide-react`) only, drawn at a 1.7 stroke: `design.css` turns every default
+2-stroke Lucide icon to 1.7; an icon given its own `strokeWidth` keeps it. Sizes 15–18 px in
+rows and buttons. Menu icons follow the reference: Pages layout-grid, Search search, Home house,
+Companies building-2, People users, Coverage radar, Signals activity, Discover compass, Engage
+inbox, Insights chart-no-axes-combined, Admin sliders-horizontal, Vega message-square-reply.
+**Logo.** `LogoMark` is the reference's copper "A" drawn in three strokes, with no tile.
 
 ## 4. Shape, space, depth
 
