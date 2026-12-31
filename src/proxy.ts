@@ -64,8 +64,12 @@ export async function proxy(req: NextRequest) {
       if (!user?.superAdmin) {
         // The updates screen's own form (Sign out) posts to /maintenance; nothing else may write.
         if (pathname === "/maintenance") return forward(req, "session");
+        // The updates screen asks whether updates are finished.
+        if (pathname === "/api/release" && !writes) return forward(req, "session");
         if (writes || req.headers.has("next-action") || pathname.startsWith("/api/")) return NextResponse.json({ error: "maintenance", message: "Updates are being done. Please try again shortly." }, { status: 503, headers: { "retry-after": "600" } });
-        return NextResponse.redirect(new URL("/maintenance", req.nextUrl.origin));
+        // Remember the page, so the updates screen can send them back to it afterwards.
+        const back = pathname === "/" ? "" : `?from=${encodeURIComponent(pathname + search)}`;
+        return NextResponse.redirect(new URL(`/maintenance${back}`, req.nextUrl.origin));
       }
     }
     return forward(req, "session");

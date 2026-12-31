@@ -1233,3 +1233,41 @@ describe("22. One list of company stages", () => {
     await p.close();
   });
 });
+
+describe("22. A new release: count down, keep what was typed, reload, put it back", () => {
+  it("shows the countdown, reloads the same page and fills the typed text back in", async () => {
+    const p = await ctx.newPage();
+    p.on("pageerror", (e: Error) => errors.push(`updates: ${e.message}`));
+    await p.clock.install();
+    // A newer release is live on the server.
+    await p.route("**/api/release", (r: any) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ release: "a-newer-release", maintenance: false }) }));
+    await p.goto(BASE + "/crm/tasks", { waitUntil: "networkidle" });
+    await p.locator("button.btn-brand", { hasText: "New task" }).click();
+    await p.locator("#tt").fill("Call Kaveri about the renewal");
+    await p.locator("#tb").fill("Ask about the March order.");
+
+    // Within the next check, the countdown starts, and the app still works while it runs.
+    await p.clock.runFor(31_000);
+    const bar = p.locator(".up-bar");
+    await bar.waitFor();
+    expect(await bar.innerText()).toMatch(/Updating in 0:(29|30)/);
+    expect(await p.locator("#tt").isEditable()).toBe(true);
+
+    // At zero: the "All done" screen, then the same page loads again.
+    await p.clock.runFor(30_000);
+    await p.locator(".up-over .up-card h1").waitFor();
+    expect(await p.locator(".up-over .up-card h1").innerText()).toBe("All done");
+    expect(await p.locator(".up-over .up-sub").innerText()).toMatch(/Taking you back to Tasks/);
+    await Promise.all([p.waitForEvent("load"), p.clock.runFor(2_000)]);
+    expect(new URL(p.url()).pathname).toBe("/crm/tasks");
+
+    // The window was closed by the reload; opening it again brings the text back.
+    await p.locator("button.btn-brand", { hasText: "New task" }).click();
+    await p.waitForFunction(() => (document.querySelector("#tt") as HTMLInputElement | null)?.value === "Call Kaveri about the renewal");
+    expect(await p.locator("#tb").inputValue()).toBe("Ask about the March order.");
+    expect(await p.locator(".up-toast").innerText()).toMatch(/put back what you'd typed/i);
+    // Used once: another reload doesn't fill it in again.
+    expect(await p.evaluate(() => sessionStorage.getItem("abm:drafts"))).toBeNull();
+    await p.close();
+  });
+});

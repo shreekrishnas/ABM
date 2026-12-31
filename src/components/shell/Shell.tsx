@@ -12,6 +12,7 @@ import { SECTIONS, isOn, locate, shown, type Counts, type NavPage } from "@/lib/
 import { VEGA_OPEN_EVENT } from "@/components/vega/panel";
 import { VegaKey } from "./VegaKey";
 import { startNavProgress } from "./NavProgress";
+import { UpdatesScreen, UpdateWatcher } from "./Updates";
 
 export type Access = {
   name: string;
@@ -59,7 +60,11 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
   }, [open]);
 
   if (path.startsWith("/login")) return <main id="main">{children}</main>;
-  if (access?.state === "maintenance") return <Gate maintenance title="Updates are being done" text={access.message ?? ""} />;
+  if (access?.state === "maintenance") return (
+    <UpdatesScreen wait message={access.message || undefined}>
+      <form action={signOutAction}><button type="submit" className="up-link">Sign out</button></form>
+    </UpdatesScreen>
+  );
   if (access?.state === "removed") return <Gate title="Your access has been removed" text="Ask ShreeKrishna if you think this is a mistake." />;
   if (access?.state === "noclient") return <Gate title={`Welcome, ${access.name.split(" ")[0]}`} text={access.canSuperAdmin ? "No client is assigned to you in User mode. Switch Super Admin on to see every client." : "No client is assigned to you yet."} superAdminSwitch={access.canSuperAdmin} />;
 
@@ -155,8 +160,9 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
             <Link href="/" className="ab-mbrand" aria-label="ABM home"><LogoMark size={26} /><span>{clientName}</span></Link>
           </div>
           {maintenance && access?.canSuperAdmin && (
-            <div className="ab-maint" role="status"><Wrench size={14} aria-hidden /><span><b>Maintenance mode is on.</b> Only Super Admins can open the app; everyone else sees &ldquo;Updates are being done&rdquo;.</span></div>
+            <div className="ab-maint" role="status"><Wrench size={14} aria-hidden /><span><b>Maintenance mode is on.</b> Only Super Admins can open the app; everyone else sees the &ldquo;Updating ABM&rdquo; screen.</span></div>
           )}
+          <UpdateWatcher />
           {children}
         </div>
       </div>
@@ -251,22 +257,13 @@ function useClose(open: boolean, ref: React.RefObject<HTMLDivElement | null>, cl
   }, [open, ref, close]);
 }
 
-function Gate({ title, text, superAdminSwitch, maintenance }: { title: string; text: string; superAdminSwitch?: boolean; maintenance?: boolean }) {
-  // While updates are running, check back every minute: once maintenance is off the
-  // proxy lets the request through and the app opens by itself.
-  useEffect(() => {
-    if (!maintenance) return;
-    const t = window.setInterval(() => window.location.assign("/"), 60_000);
-    return () => window.clearInterval(t);
-  }, [maintenance]);
+function Gate({ title, text, superAdminSwitch }: { title: string; text: string; superAdminSwitch?: boolean }) {
   return (
-    <div className={`sh-gate${maintenance ? " ab-gate" : ""}`}>
-      <div className="sh-gate-card" role={maintenance ? "status" : undefined}>
+    <div className="sh-gate">
+      <div className="sh-gate-card">
         <LogoMark size={48} />
-        {maintenance && <div className="ab-gate-pulse" aria-hidden><i /><i /><i /></div>}
         <h1>{title}</h1>
         <p>{text}</p>
-        {maintenance && <p className="ab-gate-small">You don&apos;t need to do anything. This page checks every minute and opens the app by itself once the updates are finished.</p>}
         {superAdminSwitch && <Toggle on={false} label="Super Admin" showLabel onChange={() => switchModeAction("super")} />}
         <form action={signOutAction}><button type="submit" className="btn btn-secondary">Sign out</button></form>
       </div>
