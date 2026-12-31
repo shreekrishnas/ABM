@@ -666,3 +666,29 @@
 .sh-body .pv7 .pv-main .card-title { font: 600 var(--fs-16)/1.3 var(--font-sans) !important; letter-spacing: 0 !important; }
 .pv7 .pv-actions .btn-ghost { color: var(--text); }
 .pv7 .pv-actions .btn-ghost:hover { color: var(--warm); background: var(--sand); }
+
+/* ══ Coverage (src/app/accounts/coverage/page.tsx) ══ */
+.cv7-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.cv7-sum { margin: 8px 0 0; font-size: var(--fs-14); color: var(--text-2); }
+.cv7-sum b { color: var(--warm); font-weight: 600; }
+.cv7-right { display: flex; align-items: center; gap: 14px; padding-top: 10px; }
+.cv7-pct { font-size: var(--fs-13); color: var(--text-2); }
+.cv7-pct b { font-size: var(--fs-20); font-weight: 600; color: var(--jade-2); margin-right: 3px; }
+.cv7-of { padding-left: 14px; border-left: 1px solid var(--border-2); font-size: var(--fs-13); color: var(--text-2); }
+.cv7-bar { margin-top: 18px; }
+.cv7-co { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text); }
+.cv7-co > span { display: grid; gap: 2px; min-width: 0; }
+.cv7-co b { font-size: var(--fs-14); font-weight: 600; }
+.cv7-co small { font-size: var(--fs-12-5); color: var(--text-2); text-transform: none; }
+.cv7-co:hover b { color: var(--warm); }
+.cv7-cell { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-13); color: var(--text-2); white-space: nowrap; }
+.cv7-cell i { width: 5px; height: 5px; border-radius: 50%; background: var(--warm-mark); }
+.cv7-cell.ctx i { background: var(--sand-3); }
+.cv7-cell.ok { color: var(--jade-2); font-weight: 550; }
+.cv7-cell small { font-size: var(--fs-12); font-weight: 400; color: var(--text-2); }
+.cv7-cell:hover { color: var(--warm); }
+.cv7 .cv7-next { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-13); font-weight: 550; color: var(--warm); white-space: nowrap; }
+.cv7 .cv7-next:not(.key) { color: var(--text-2); }
+.cv7 .cv7-next:hover { color: var(--text); }
+.cv7-table td { vertical-align: middle; }
+.sh-body .cv7 .cv7-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 10px; }
