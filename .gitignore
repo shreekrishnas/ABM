@@ -19,3 +19,7 @@ shots/
 
 # Database backups made by scripts/backup-abm.sh: never commit them
 /backups/
+
+# v7 design reference assets (repo is public; see design/reference/README.md)
+design/reference/*.html
+design/reference/screens/

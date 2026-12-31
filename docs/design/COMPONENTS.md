@@ -1,0 +1,48 @@
+# ABM Intelligence — Components (v7)
+
+Reuse these before writing new markup. When a new reusable part is added, list it here.
+
+## Building blocks (CSS classes, `src/app/design.css`)
+
+| Class | What it is |
+|---|---|
+| `.btn` + `.btn-primary` | Main action: dark ink pill, copper-tinted icon. One per view. |
+| `.btn` + `.btn-secondary` | Sand pill. Most actions. |
+| `.btn-ghost`, `.btn-sm`, `.btn-icon`, `.btn-danger` | Text action, small, icon-only, destructive |
+| `.glass-input`, `.glass-select`, `.glass-textarea` | Sand fields, radius 23, copper focus ring |
+| `.badge` (+ `.success`, `.warn`, `.danger`, …) | Pill status label |
+| `.page-eyebrow`, `.page-title`, `.k-ph`, `.k-ph-desc` | Page header parts |
+| `.card-title`, `.card-sub`, `.card-eyebrow` | Section header parts |
+| `.glass-card-static` | A section. Flat inside the app frame (v7); boxed only in overlays |
+| `.k-stats` + `.k-stat`, `.pf-tiles` + `.pf-tile` | Numbers strip |
+| `.k-seg`, `.pf-views` | Underlined views / segmented choice |
+| `table.data`, `.k-table` | Banded table |
+
+## React parts (`src/components/kit`, import from `@/components/kit`)
+
+| Component | Use |
+|---|---|
+| `PageHeader` | Eyebrow, title, summary, actions |
+| `Stat`, `StatRow` | One number, and the numbers strip that holds them |
+| `FilterBar`, `Drawer` | Search + pill filters + count; side drawer for more filters |
+| `DataTable` | Sortable banded table with row links |
+| `Badge`, `ConfidenceTag` | Status pill with fixed colour meanings; confidence label |
+| `EvidenceStatus` | Confirmed / Unconfirmed / Disputed / Out of date mark |
+| `DecisionCard` | Approve / reject item in queues |
+| `FormField` | Label, field, help, error |
+| `StickySaveBar` | Unsaved-changes bar for settings forms |
+| `Collapse`, `Glide` | Folded detail, gliding tab highlight |
+| `Skeleton`, `SkeletonRows`, `EmptyState`, `ErrorBanner` | Loading, empty and error states |
+| `Feedback`, `Undo` | Toasts and undo for destructive actions |
+
+## Other shared parts
+
+| Path | Use |
+|---|---|
+| `components/shell/*` | App frame: rail, command palette (⌘K), quick task, notifications, jobs, Super Admin switch, update notice |
+| `components/peek/*` | Side peek panel for records, stage stepper, list keyboard keys |
+| `components/viz/*`, `charts.tsx` | Buying network, signal timeline, bars and sparklines |
+| `components/account-logo.tsx` | Company logo with initials fallback |
+| `components/section-error.tsx` | Error state for a section |
+| `components/super-admin-needed.tsx` | "Switch Super Admin on" notice for gated pages |
+| `components/vega/*`, `assistant/*` | Ask Vega panel |

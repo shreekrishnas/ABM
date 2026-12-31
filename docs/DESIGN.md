@@ -1,3 +1,5 @@
+> **Superseded** by `docs/design/DESIGN_SYSTEM.md` (v7). Kept for history.
+
 # ABM Design System v2
 
 **Built on:** the Trilliant glass system (`docs/DESIGN-reference.md`). Its tokens, theming model, radii, atmosphere, buttons, inputs, tables and tabs all still apply.
