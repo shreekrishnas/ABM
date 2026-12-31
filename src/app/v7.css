@@ -1032,3 +1032,7 @@ body:has(.palette-backdrop) .sh-body > * { transform: none !important; opacity: 
   .lr-foot { flex-direction: column; padding: 14px 0 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .lr-stage .lr-title, .lr-stage .lr-caption, .lr-stage .lr-kicker { animation: none !important; } .lr .lg-arrow { transition: none; } }
+/* Home: the welcome band no longer clips, so the Vega orb's tooltip (and anything else that opens from the
+   band) shows in full over the numbers row. The background art clips itself. */
+.sh-body .h7-welcome, .h7-welcome { overflow: visible; z-index: 3; }
+.h7-art { overflow: hidden; }
