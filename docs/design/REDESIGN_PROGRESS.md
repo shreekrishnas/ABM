@@ -25,11 +25,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done (verified: unit tests, bu
 | 2 | People, Person record, Coverage, Signals | ☑ |
 | 3 | All ways in, Upload CSV, Describe, Lookalikes, Website visitors, Market signals | ☑ |
 | 4 | Today, Approvals, Emails, Hand-offs, Deals, Tasks | ☑ |
-| 5 | Program overview, Weekly report, What's working, Behind the scenes | ☐ |
-| 6 | Admin overview, Integrations, Account Brain, Settings, Knowledge | ☐ |
-| 7 | Seller pack editor, Team & Access, Client settings, Clients | ☐ |
-| 8 | Vega, My settings, Component kit, Login | ☐ |
-| 9 | Other screens (update screen, not-found, error, print views, peeks, dialogs) | ☐ |
+| 5 | Program overview, Weekly report, What's working, Behind the scenes | ☐☑ |
+| 6 | Admin overview, Integrations, Account Brain, Settings, Knowledge | ☐☑ |
+| 7 | Seller pack editor, Team & Access, Client settings, Clients | ☐☑ |
+| 8 | Vega, My settings, Component kit, Login | ☐☑ |
+| 9 | Other screens (update screen, not-found, error, print views, peeks, dialogs) | ☐☑ |
 
 All pages already carry the v7 colours, type and section style from Batch 0; batches 1–9 give
 each page its own v7 layout and check every feature, metric and action is still there.
@@ -39,6 +39,7 @@ each page its own v7 layout and check every feature, metric and action is still 
 - Colours: v7 palette with copper accents and dark-ink main button (approved).
 - Reference: cleaned copy + screenshots in `design/reference/`, outside the build and outside git.
 - Scoring, qualification rules, data and permissions: unchanged.
+- Batches 5–9: layouts already matched after Batch 0. Added the reference's "on this page" section links (shared `SectionIndex`, via `PageHead index`), search rows on Admin overview, Integrations, Weekly report and Clients, and a full-width knowledge-base ask field. Login keeps Google sign-in (the reference's email form is a prototype preview). Vega, Team & Access, Integrations and Client settings were checked in Super Admin mode.
 - Signal timeline hydration warning fixed: the server passes its clock in and month marks use UTC.
 - Batches 2–4: People opens on Conversations (list and board kept); Person record, Coverage and Signals follow the reference. Batch 3 and 4 pages already matched after Batch 0; they gained the reference search rows (past imports, approval queue, conversations, hand-offs, tasks), the hub card icons and Today's spacing. The "Needs" strip stays Super Admin only.
 - Batch 1 follows the reference HTML section by section ("keep everything same as the html"),

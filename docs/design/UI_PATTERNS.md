@@ -104,6 +104,14 @@ the server, so it survives reloads and shared links, and it narrows every view o
 (on Approvals, group actions still cover exactly the items listed). Empty results say
 "Nothing matches" / "No … match", not the first-run empty state.
 
+## 9c. On this page (section links)
+
+Long pages (reports, settings, editors) show a copper row of section links under the header:
+`<PageHead index … />`. `SectionIndex` reads the page's own visible `h2`/`h3` headings after it
+renders, so the links follow tabs and empty sections with no second list to maintain. Pass a
+selector to narrow it (`index="h2.ig2-h"` on Integrations lists groups, not every service). It
+shows from three headings up, scrolls smoothly (instantly under reduced motion) and is hidden in print.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

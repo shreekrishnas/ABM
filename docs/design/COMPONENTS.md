@@ -48,3 +48,4 @@ Reuse these before writing new markup. When a new reusable part is added, list i
 | `components/section-error.tsx` | Error state for a section |
 | `components/super-admin-needed.tsx` | "Switch Super Admin on" notice for gated pages |
 | `components/vega/*`, `assistant/*` | Ask Vega panel |
+| `SectionIndex` | `src/components/layout/section-index.tsx` | "On this page" copper section links under a long page's header; use `PageHead index` (or a heading selector string) |
