@@ -7,8 +7,10 @@ export const BUILT_IN: Record<string, { name: string; query: string }[]> = {
   companies: [
     { name: "Top priority", query: "tier=T1" },
     { name: "Hot intent", query: "hot=1" },
-    { name: "No people yet", query: "nopeople=1" },
+    { name: "Intent ≥ 70", query: "intent=70" },
     { name: "Customers", query: "rel=customer" },
+    { name: "No people yet", query: "nopeople=1" },
+    { name: "Stopped", query: "progress=stopped" },
   ],
   people: [
     { name: "To contact", query: "stage=not_contacted" },

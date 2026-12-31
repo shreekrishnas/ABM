@@ -3,18 +3,18 @@ import { peopleInView } from "@/lib/people";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { SIZES, accountWhere, type SP } from "@/lib/accounts/filters";
-import { COMPANY_STAGES, LEGACY_NAME, LEGACY_TO_STAGE, STAGE_NAME, isLegacyStage, stagePickValue, stageWhere } from "@/lib/company-stage";
+import { COMPANY_STAGES, LEGACY_NAME, LEGACY_TO_STAGE, STAGE_NAME, STAGE_TONE, companyStage, isLegacyStage, stagePickValue, stageWhere } from "@/lib/company-stage";
 import { SavedViews } from "@/components/saved-views";
 import { BUILT_IN, savedViews } from "@/lib/views";
 import { getMe } from "@/lib/me";
-import { ArrowDown, ArrowUp, Download, Map as MapIcon, RotateCcw, Table2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Columns3, Download, Map as MapIcon, RotateCcw, Table2, Upload } from "lucide-react";
 import { db } from "@/lib/db";
 import { ensureSellerPacks } from "@/lib/seller";
-import { Avatar, StageBadge, TierBadge } from "@/components/ui";
+import { Avatar } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { bulkCompaniesAction } from "@/app/actions";
 import { ExportTicked, RefreshButton } from "./filters";
-import { Page, PageHead, Pager, Seg, Toolbar, ViewTabs, EmptyNote } from "@/components/layout/frame";
+import { Page, Pager, Toolbar, ViewTabs, EmptyNote } from "@/components/layout/frame";
 import { BulkBar, FilterChips, FilterSidebar, FiltersToggle, QuickSelect, RangeField, SearchField, SelectAllRows, type FilterDef } from "@/components/layout/client";
 import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { PriorityMap } from "./priority-map";
@@ -23,11 +23,15 @@ import type { IntentLevel } from "@/components/v2";
 import { PeekPanel, closeHref, peekHref } from "@/components/peek/panel";
 import { ListKeys } from "@/components/peek/list-keys";
 import { humanize } from "@/lib/labels";
-import { datesInText, formatDate, formatDateTime, industryLabel } from "@/lib/plain-text";
+import { datesInText, formatDateTime, industryLabel } from "@/lib/plain-text";
 
 export const metadata = { title: "Companies" };
 
 const PAGE = 50;
+/** The tier word after the score, as the bulk "Priority…" menu names them. */
+const TIER_SHORT: Record<string, string> = { T1: "Top", T2: "Mid", T3: "Broad" };
+/** "25 Dec" this year, "25 Dec 2025" before it. */
+const shortDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }), timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" });
 const SORTS = {
   updated: { updatedAt: "desc" },
   name: { name: "asc" },
@@ -159,16 +163,16 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const exportHref = `/accounts/export${(() => { const n = new URLSearchParams(Object.entries(eff).filter(([k, v]) => v && !["page", "view", "peek", "cols"].includes(k)) as [string, string][]); return n.size ? `?${n}` : ""; })()}`;
 
   return (
-    <Page className="co-list">
-      <PageHead
-        eyebrow="Accounts"
-        title="Companies"
-        actions={<><Link href="/import/upload" className="btn btn-secondary"><Upload size={15} /> Import</Link><NewCompany /></>}
-        more={<>
-          <a href={exportHref}><Download size={14} /> Export these companies</a>
-          <Link href={href({ cols: allCols ? undefined : "all" })} scroll={false}>{allCols ? "Show fewer columns" : "Show all columns"}</Link>
-        </>}
-      />
+    <Page className="co-list co7">
+      <header className="pf-head co7-head">
+        <h1 className="page-title">Companies</h1>
+        <div className="co7-search"><SearchField placeholder="Search companies" /></div>
+        <div className="pf-act">
+          <a href={exportHref} className="btn btn-secondary"><Download size={15} aria-hidden /> Export</a>
+          <Link href="/import/upload" className="btn btn-secondary"><Upload size={15} aria-hidden /> Import</Link>
+          <NewCompany />
+        </div>
+      </header>
 
       <Toolbar
         views={<ViewTabs label="Views" items={[
@@ -179,15 +183,17 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         <SavedViews page="companies" builtIn={[]} views={views} />
       </Toolbar>
 
-      <div className="pf-bar2">
-        <FiltersToggle target="co-layout" active={sideN} />
-        <SearchField placeholder="Search company or domain" />
+      <div className="pf-bar2 co7-bar">
         <QuickSelect f={filters.find((f) => f.key === "owner")!} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
+        <QuickSelect f={{ ...filters.find((f) => f.key === "stage")!, options: stageOptions.map((o) => ({ ...o, n: stageN.get(o.value) })) }} value={stagePickValue(sp.stage)} label="Status" />
         <QuickSelect f={filters.find((f) => f.key === "tier")!} />
-        <QuickSelect f={{ ...filters.find((f) => f.key === "stage")!, options: stageOptions.map((o) => ({ ...o, n: stageN.get(o.value) })) }} value={stagePickValue(sp.stage)} />
-        <span className="pf-bar2-r">
-          <span className="pf-count tnum">{total.toLocaleString()} {total === 1 ? "company" : "companies"}</span>
-          <Seg label="Show as" items={[{ key: "table", label: <><Table2 size={13} /> Table</>, href: href({ view: undefined, peek: undefined }), on: view === "table" }, { key: "map", label: <><MapIcon size={13} /> Map</>, href: href({ view: "map", page: undefined, peek: undefined }), on: view === "map" }]} />
+        <FiltersToggle target="co-layout" active={sideN} />
+        {(chips.length > 0 || sp.stage || sp.tier) && <Link href={sp.owner ? `/accounts?owner=${sp.owner}` : "/accounts"} className="co7-reset" scroll={false}>Reset</Link>}
+        <span className="pf-count tnum">{total.toLocaleString()} {total === 1 ? "company" : "companies"}</span>
+        <span className="pf-bar2-r co7-show" role="group" aria-label="Show as">
+          <Link href={href({ view: undefined, peek: undefined })} className={view === "table" ? "on" : undefined} aria-current={view === "table" ? "true" : undefined} scroll={false}><Table2 size={15} aria-hidden /> Table</Link>
+          <Link href={href({ view: "map", page: undefined, peek: undefined })} className={view === "map" ? "on" : undefined} aria-current={view === "map" ? "true" : undefined} scroll={false}><MapIcon size={15} aria-hidden /> Map</Link>
+          {view === "table" && <Link href={href({ cols: allCols ? undefined : "all" })} className={allCols ? "on" : undefined} aria-pressed={allCols} scroll={false} title={allCols ? "Show fewer columns" : "Show all columns"}><Columns3 size={15} aria-hidden /> Columns</Link>}
           <RefreshButton />
         </span>
       </div>
@@ -223,6 +229,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                     {allCols && <Th className="dir-wide">Source</Th>}
                     <Th k="contacts">People</Th>
                     <Th k="updated">Updated</Th>
+                    <th className="co7-go" aria-label="Open" />
                   </tr>
                 </thead>
                 <tbody>
@@ -237,14 +244,14 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                             <Avatar name={r.name} id={r.id} size={30} />
                             <span className="min-w-0">
                               <b>{r.name}</b>
-                              <small>{[r.domain, industryLabel(r.industry), r.employees ? `${r.employees.toLocaleString()} people` : null].filter(Boolean).join(" · ") || "—"}</small>
+                              <small title={r.domain ?? undefined}>{[industryLabel(r.industry), r.employees ? r.employees.toLocaleString() : null].filter(Boolean).join(" · ") || r.domain || "—"}</small>
                               {stopped.has(r.id) && <small className="tm-warn dir-stop" title={stopped.get(r.id)}>Stopped: {(stopped.get(r.id) ?? "").slice(0, 60)}{(stopped.get(r.id) ?? "").length > 60 ? "…" : ""}</small>}
                             </span>
                           </Link>
                         </td>
-                        <td className="nowrap"><TierBadge tier={r.tier} />{r.priorityScore != null && <span className="dir-pri tnum">{r.priorityScore}</span>}</td>
-                        <td><StageBadge a={r} /></td>
-                        <td><span className={`dir-intent ${intent >= 70 ? "hot" : intent >= 40 ? "warm" : intent > 0 ? "cool" : ""}`}>{intent}</span></td>
+                        <td className="nowrap co7-pri">{r.priorityScore != null && <b className="tnum">{r.priorityScore}</b>}{r.tier ? <span title={tierLabel(r.tier)}>{TIER_SHORT[r.tier] ?? tierLabel(r.tier)}</span> : r.priorityScore == null ? <span className="muted">—</span> : null}</td>
+                        <td className="co7-st">{(() => { const st = companyStage(r); return <span className="co7-stage"><i style={{ background: STAGE_TONE[st] }} aria-hidden />{STAGE_NAME[st]}</span>; })()}</td>
+                        <td><span className={`co7-int ${intent >= 70 ? "hot" : intent >= 40 ? "warm" : intent > 0 ? "cool" : ""}`} title={`Intent ${intent} of 100`}><span className="seg" aria-hidden>{[1, 2, 3, 4, 5].map((k) => <i key={k} className={intent > (k - 1) * 20 ? "on" : undefined} />)}</span><span className="tnum">{intent}</span></span></td>
                         <td className="dir-own">{r.owner?.name ?? <span className="muted">No owner</span>}</td>
                         {allCols && <td className="tnum">{r.employees ? r.employees.toLocaleString() : <span className="muted">—</span>}</td>}
                         {allCols && (
@@ -259,7 +266,8 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                         )}
                         {allCols && <td className="dir-src dir-wide" title={src}>{src}</td>}
                         <td className="tnum">{r._count.contacts}</td>
-                        <td className="muted tnum" title={formatDateTime(r.updatedAt)}>{formatDate(r.updatedAt)}</td>
+                        <td className="muted tnum nowrap" title={formatDateTime(r.updatedAt)}>{shortDate(r.updatedAt)}</td>
+                        <td className="co7-go"><Link href={`/accounts/${r.id}`} aria-label={`Open ${r.name}`}><ChevronRight size={16} aria-hidden /></Link></td>
                       </tr>
                     );
                   })}

@@ -433,3 +433,37 @@
   .h7-hide { display: none; }
   .h7 .h7-between { flex-wrap: wrap; }
 }
+
+/* ══ Companies (src/app/accounts/page.tsx) ══
+   Title with the search beside it and the three actions on the right; views as underlined tabs;
+   one line of quick filters; the table as plain ruled rows (score + tier word, dot + status,
+   five-step intent bar, a chevron to the record). */
+.sh-body .co7-head { display: grid; grid-template-columns: auto minmax(0, 330px) 1fr; align-items: center; gap: 30px; padding-bottom: 14px; border-bottom: 0; }
+.sh-body .co7-head .page-title { margin: 0; }
+.co7-head .pf-act { justify-self: end; display: flex; gap: 10px; flex-wrap: wrap; }
+.co7-search .pf-search { width: 100%; min-height: 42px; }
+.co7-bar { flex-wrap: wrap; gap: 10px; }
+.co7-reset { font-size: var(--fs-13); font-weight: 550; color: var(--text-2); }
+.co7-reset:hover { color: var(--warm); }
+.co7-show { display: flex; align-items: center; gap: 18px; margin-left: auto; }
+.co7-show > a { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 550; color: var(--text-2); }
+.co7-show > a:hover, .co7-show > a.on { color: var(--warm); }
+.co7 .dir-table td { vertical-align: middle; }
+.co7-pri b { font-weight: 600; color: var(--text); margin-right: 5px; }
+.co7-pri span { font-size: var(--fs-12-5); color: var(--muted); }
+.co7-stage { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-13); color: var(--text); white-space: nowrap; }
+.co7-stage i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.co7-int { display: inline-flex; align-items: center; gap: 9px; font-size: var(--fs-13); color: var(--text); }
+.co7-int .seg { display: inline-flex; gap: 2px; }
+.co7-int .seg i { width: 4px; height: 15px; border-radius: 2px; background: var(--sand-3); }
+.co7-int .seg i.on { background: var(--jade-2); }
+.co7-int.hot .seg i.on { background: var(--jade-3); }
+.co7-int:not(.hot):not(.warm) .seg i.on { background: var(--jade); }
+.sh-body .co7-go { width: 36px; padding-left: 0; padding-right: 4px; text-align: right; }
+.co7-go a { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-2); }
+.co7-go a:hover { background: var(--sand); color: var(--text); }
+@media (max-width: 900px) {
+  .sh-body .co7-head { grid-template-columns: 1fr; gap: 14px; }
+  .co7-head .pf-act { justify-self: start; }
+  .co7-show { margin-left: 0; }
+}

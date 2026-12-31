@@ -70,7 +70,8 @@ export function FiltersToggle({ target, active = 0 }: { target: string; active?:
     const el = document.getElementById(target);
     let saved: string | null = null;
     try { saved = localStorage.getItem(SIDEBAR_KEY); } catch {}
-    const o = saved ? saved === "1" : window.innerWidth >= 1440;
+    // v7: the panel starts closed (the toolbar's Filters button opens it); a device's own choice wins.
+    const o = saved === "1";
     el?.setAttribute("data-filters", o ? "open" : "closed");
     setOpen(o);
   }, [target]);
