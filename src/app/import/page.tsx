@@ -6,6 +6,7 @@ import { ensureSellerPacks } from "@/lib/seller";
 import { activeSellerId } from "@/lib/scope";
 import { IMPORT_PAGES } from "@/lib/nav";
 import { EmptyNote, Page, PageHead } from "@/components/layout/frame";
+import { SearchField } from "@/components/layout/client";
 
 export const metadata = { title: "All ways in" };
 
@@ -20,7 +21,8 @@ const WHEN: Record<string, { when: string; what: string; go: string }> = {
 type Stats = Partial<Record<"accountsCreated" | "accountsUpdated" | "accountsUnchanged" | "contactsCreated" | "contactsUpdated" | "contactsUnchanged", number>>;
 
 /** Prospecting hub: choose a way in by situation, see what is waiting, and what each import led to. */
-export default async function ImportHub() {
+export default async function ImportHub({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q?.trim() ?? "";
   await ensureSellerPacks();
   const sid = await activeSellerId();
   const apollo = (await (await import("@/lib/admin/needs")).needs(["apollo"])).ok;
@@ -31,7 +33,7 @@ export default async function ImportHub() {
     db.prospectSuggestion.count({ where: { sellerId: sid, origin: "website_visitor", status: "new" } }),
     db.prospectSuggestion.count({ where: { sellerId: sid, origin: { notIn: ["discovery", "lookalike", "website_visitor"] }, status: "new" } }),
     db.account.count({ where: { createdAt: { gte: since }, mergedIntoId: null } }),
-    db.importBatch.findMany({ orderBy: { createdAt: "desc" }, take: 25, include: { campaign: { select: { name: true } }, sender: { select: { name: true } } } }),
+    db.importBatch.findMany({ where: q ? { OR: [{ filename: { contains: q, mode: "insensitive" } }, { campaign: { name: { contains: q, mode: "insensitive" } } }, { sender: { name: { contains: q, mode: "insensitive" } } }] } : {}, orderBy: { createdAt: "desc" }, take: 25, include: { campaign: { select: { name: true } }, sender: { select: { name: true } } } }),
   ]);
   const extras = await (await import("@/lib/extras")).showExtras();
   const waitingOf: Record<string, number> = { "/import/describe": searched, "/import/lookalikes": lookalikes, "/import/apollo": visitors };
@@ -77,8 +79,14 @@ export default async function ImportHub() {
           <h2 id="ih2-recent" className="ih2-h">Recent imports</h2>
           <span className="muted text-sm">What each file added and updated</span>
         </div>
+        <div className="pf-bar2 ih7-bar">
+          <SearchField placeholder="Search past imports" />
+          <span className="pf-bar2-r"><span className="pf-count tnum">{batches.length} shown</span>{q && <Link href="/import#history" className="co7-reset">Reset</Link>}</span>
+        </div>
         <div className="pf-table">
-          {batches.length === 0 ? (
+          {batches.length === 0 && q ? (
+            <EmptyNote title="No imports match" text="Try a file, campaign or sender name." />
+          ) : batches.length === 0 ? (
             <EmptyNote title="Nothing imported yet" text="Upload a file to bring in your first companies." action={<Link href="/import/upload" className="btn btn-primary btn-sm">Upload a file</Link>} />
           ) : (
             <div className="table-scroll">

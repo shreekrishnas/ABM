@@ -41,7 +41,7 @@ export async function TimelineCard({ accountId }: { accountId: string }) {
   ];
   return (
     <Card title="Signal timeline" help="Every signal at this company on one axis. Bigger dot = stronger signal (fresher, better sourced). Shaded spans: two or more different kinds of signal within 30 days.">
-      <SignalTimeline items={items} lanes={LANES} />
+      <SignalTimeline items={items} lanes={LANES} nowMs={Date.now()} />
     </Card>
   );
 }

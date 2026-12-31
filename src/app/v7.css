@@ -696,3 +696,5 @@
 /* ══ Signals: search row above the explainer (src/app/signals/page.tsx) ══ */
 .sg7-bar { margin: 22px 0 18px; }
 .sg-page .ho-how { margin: 18px 0 0; }
+.ih7-bar { margin: 14px 0 12px; }
+.sh-body .pp7-bar.pf-bar { align-items: center; justify-content: flex-start; border-bottom: 0; box-shadow: none; }

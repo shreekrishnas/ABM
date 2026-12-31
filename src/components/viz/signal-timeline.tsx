@@ -12,13 +12,18 @@ const DAY = 86_400_000;
 const RANGES = [{ k: "90", d: 90, l: "90 days" }, { k: "365", d: 365, l: "12 months" }, { k: "all", d: 0, l: "All" }] as const;
 const W = 1000, LEFT = 150, RIGHT = 20, ROW = 34, TOP = 28;
 
-export function SignalTimeline({ items, lanes }: { items: TimelineItem[]; lanes: { key: string; label: string }[] }) {
+/**
+ * `nowMs` is read once on the server and passed in, so the server's drawing and the browser's match
+ * exactly (reading the clock in each, seconds apart, moved every dot and tripped a hydration warning).
+ * Month marks are worked out in UTC for the same reason: the server and the browser sit in different time zones.
+ */
+export function SignalTimeline({ items, lanes, nowMs }: { items: TimelineItem[]; lanes: { key: string; label: string }[]; nowMs: number }) {
+  const now = nowMs;
   // Open on the tightest range that still holds every signal.
-  const oldest = Math.min(Date.now(), ...items.map((i) => Date.parse(i.at)));
-  const [range, setRange] = useState<(typeof RANGES)[number]["k"]>(() => (Date.now() - oldest <= 90 * DAY ? "90" : Date.now() - oldest <= 365 * DAY ? "365" : "all"));
+  const oldest = Math.min(now, ...items.map((i) => Date.parse(i.at)));
+  const [range, setRange] = useState<(typeof RANGES)[number]["k"]>(() => (now - oldest <= 90 * DAY ? "90" : now - oldest <= 365 * DAY ? "365" : "all"));
   const [hidden, setHidden] = useState<string[]>([]);
   const [hover, setHover] = useState<{ it: TimelineItem; x: number; y: number } | null>(null);
-  const now = Date.now();
   const days = RANGES.find((r) => r.k === range)!.d;
   const shown = useMemo(() => items.filter((i) => !hidden.includes(i.lane) && (!days || Date.parse(i.at) >= now - days * DAY)), [items, hidden, days, now]);
   const lo = days ? now - days * DAY : Math.min(now - 30 * DAY, ...items.map((i) => Date.parse(i.at)));
@@ -42,7 +47,7 @@ export function SignalTimeline({ items, lanes }: { items: TimelineItem[]; lanes:
     return out;
   }, [shown]);
   const months: number[] = [];
-  for (let d = new Date(lo); d.getTime() <= now; d.setMonth(d.getMonth() + (days && days <= 90 ? 1 : days ? 2 : 3))) months.push(new Date(d.getFullYear(), d.getMonth(), 1).getTime());
+  for (let d = new Date(lo); d.getTime() <= now; d.setUTCMonth(d.getUTCMonth() + (days && days <= 90 ? 1 : days ? 2 : 3))) months.push(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 
   if (!activeLanes.length) return <p className="muted text-sm">No signals recorded yet.</p>;
   return (
@@ -55,7 +60,7 @@ export function SignalTimeline({ items, lanes }: { items: TimelineItem[]; lanes:
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Signal timeline">
           {spans.map(([a, b], i) => <rect key={i} x={X(a) - 6} y={TOP - 6} width={Math.max(12, X(b) - X(a) + 12)} height={activeLanes.length * ROW + 12} rx="8" className="viz-converge" />)}
           {months.filter((m) => m >= lo).map((m) => (
-            <g key={m}><line x1={X(m)} x2={X(m)} y1={TOP - 6} y2={H - 22} className="viz-grid" /><text x={X(m)} y={H - 8} className="viz-tick" textAnchor="middle">{new Date(m).toLocaleDateString("en-GB", { month: "short", year: "2-digit" })}</text></g>
+            <g key={m}><line x1={X(m)} x2={X(m)} y1={TOP - 6} y2={H - 22} className="viz-grid" /><text x={X(m)} y={H - 8} className="viz-tick" textAnchor="middle">{new Date(m).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" })}</text></g>
           ))}
           {activeLanes.map((l) => {
             const off = hidden.includes(l.key);

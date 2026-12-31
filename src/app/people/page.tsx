@@ -159,7 +159,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           ...LANES.map((l, i) => ({ key: l.id, label: l.title, n: laneCounts[i], href: qs({ lane: l.id, stage: undefined, page: undefined }), on: lane?.id === l.id })),
         ]} />
 
-        <div className="pf-bar2 pp7-bar">
+        <div className="pf-bar2 pf-bar sticky pp7-bar">
           <SearchField placeholder="Name or company" />
           <QuickSelect f={filters.sender} label="Sender" />
           <QuickSelect f={filters.owner} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
