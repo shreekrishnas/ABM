@@ -69,7 +69,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         title="Tasks"
         sub={sub}
         actions={
-          <Modal trigger={<><Plus size={16} /> New task</>} title="Create a task" eyebrow="Pipeline" triggerClass="btn btn-brand">
+          <Modal trigger={<><Plus size={16} /> New task</>} title="New task" triggerClass="btn btn-brand">
               <ActionForm action={createTaskAction} className="grid gap-3">
                 <div><label className="field-label" htmlFor="tt">Title</label><input id="tt" name="title" required className="glass-input" /></div>
                 <div><label className="field-label" htmlFor="tb">Details</label><textarea id="tb" name="body" className="glass-textarea" /></div>
@@ -78,7 +78,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                   <div><label className="field-label" htmlFor="tu">Assignee</label><select id="tu" name="assigneeId" className="glass-select"><option value="">Unassigned</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
                   <div><label className="field-label" htmlFor="td">Due</label><input id="td" name="dueAt" type="date" className="glass-input" /></div>
                 </div>
-                <div className="flex justify-end"><SubmitButton>Create task</SubmitButton></div>
+                <div className="flex justify-end"><SubmitButton>Add task</SubmitButton></div>
               </ActionForm>
           </Modal>
         }

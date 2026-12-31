@@ -1,4 +1,5 @@
 "use client";
+import { V7Dialog } from "@/components/v7-dialog";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
@@ -30,22 +31,12 @@ export function FilterBar({ search, inline, drawer, activeCount = 0, resultCount
   );
 }
 
-/** Side panel on desktop, bottom sheet on phones. Escape and the backdrop close it. */
+/** Filters (v7): a centred pop-up with the fields, and the button to show the results at the foot. */
 export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", k);
-    return () => document.removeEventListener("keydown", k);
-  }, [open, onClose]);
-  if (!open) return null;
   return (
-    <div className="k-drawer-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="k-drawer" role="dialog" aria-modal="true" aria-label={title}>
-        <header><b>{title}</b><button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Close"><X size={16} /></button></header>
-        <div className="k-drawer-body">{children}</div>
-        {footer && <footer>{footer}</footer>}
-      </aside>
-    </div>
+    <V7Dialog open={open} onClose={onClose} title={title}>
+      <div className="v7-form">{children}</div>
+      {footer && <div className="v7-foot">{footer}</div>}
+    </V7Dialog>
   );
 }

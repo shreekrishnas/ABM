@@ -6,9 +6,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { V7Dialog } from "@/components/v7-dialog";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, X, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Loader2, XCircle } from "lucide-react";
 import { toast } from "@/components/client";
 
 interface Job { id: string; label: string; client: string; status: string; message: string | null; href: string | null; createdAt: string; finishedAt: string | null }
@@ -82,31 +82,24 @@ export function JobsIndicator() {
         {running.length ? <Loader2 size={17} strokeWidth={1.75} className="spin" /> : <CheckCircle2 size={17} strokeWidth={1.75} />}
         {running.length > 0 && <span className="nav-dotcount tnum">{running.length}</span>}
       </button>
-      {open && typeof document !== "undefined" && createPortal(
-        <>
-          <div className="nb-scrim" onMouseDown={() => setOpen(false)} />
-          <aside className="nb-panel" role="dialog" aria-label="Background jobs">
-            <header className="nb-head"><h2>Running in the background</h2><button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => setOpen(false)} aria-label="Close"><X size={16} /></button></header>
-            <div className="nb-list">
-              {jobs.map((j) => {
-                const live = j.status === "running" || j.status === "queued";
-                const Icon = live ? Loader2 : j.status === "done" ? CheckCircle2 : XCircle;
-                const body = (
-                  <>
-                    <span className={`nb-ic ${live ? "info" : j.status === "done" ? "ok" : "bad"}`}><Icon size={15} className={live ? "spin" : undefined} /></span>
-                    <span className="nb-t"><b>{j.label}</b><small>{live ? `Running · ${since(j.createdAt)}` : j.message ?? (j.status === "done" ? "Done" : "Stopped")} · {j.client}</small></span>
-                    <span className="nb-at">{live ? "" : j.href ? "Open" : since(j.createdAt, j.finishedAt)}</span>
-                  </>
-                );
-                return j.href && !live
-                  ? <Link key={j.id} href={j.href} className="nb-item" onClick={() => setOpen(false)}>{body}</Link>
-                  : <div key={j.id} className="nb-item">{body}</div>;
-              })}
-            </div>
-          </aside>
-        </>,
-        document.body,
-      )}
+      <V7Dialog open={open} onClose={() => setOpen(false)} title="Running in the background" variant="peek">
+        <div className="v7-list">
+          {jobs.map((j) => {
+            const live = j.status === "running" || j.status === "queued";
+            const Icon = live ? Loader2 : j.status === "done" ? CheckCircle2 : XCircle;
+            const body = (
+              <>
+                <span className={`v7-ic ${live ? "info" : j.status === "done" ? "ok" : "bad"}`}><Icon size={16} className={live ? "spin" : undefined} aria-hidden /></span>
+                <span className="v7-row-t"><b>{j.label}</b><small>{live ? `Running · ${since(j.createdAt)}` : j.message ?? (j.status === "done" ? "Done" : "Stopped")} · {j.client}{!live && !j.href ? ` · ${since(j.createdAt, j.finishedAt)}` : ""}</small></span>
+                {!live && j.href && <ChevronRight size={16} aria-hidden />}
+              </>
+            );
+            return j.href && !live
+              ? <Link key={j.id} href={j.href} className="v7-row" onClick={() => setOpen(false)}>{body}</Link>
+              : <div key={j.id} className="v7-row">{body}</div>;
+          })}
+        </div>
+      </V7Dialog>
     </>
   );
 }

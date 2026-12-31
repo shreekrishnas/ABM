@@ -147,7 +147,7 @@ function FactRow({ e, label, reports, used }: { e: Evidence; label: string; repo
           </span>
           <FieldBadge status={e.status as FieldStatus} />
           <ActionButton action={checkFactAction.bind(null, e.id)} className={`btn btn-ghost btn-sm${e.checkedAt ? " rs-checked" : ""}`} title={e.checkedAt ? `Checked by ${e.checkedBy ?? "the team"} · click to undo` : "Looks right: you checked it against the source"}><Check size={13} /></ActionButton>
-          <Modal trigger={<Pencil size={13} />} triggerClass="btn btn-ghost btn-sm" title="Correct this fact" eyebrow="Edit fact">
+          <Modal trigger={<Pencil size={13} />} triggerClass="btn btn-ghost btn-sm" title="Correct this fact">
             <ActionForm action={correctFactAction} className="grid gap-3">
               <input type="hidden" name="evidenceId" value={e.id} />
               <p className="muted text-xs">Now: &ldquo;{e.claim}&rdquo;</p>
@@ -157,7 +157,7 @@ function FactRow({ e, label, reports, used }: { e: Evidence; label: string; repo
               <div className="flex justify-end"><SubmitButton className="btn btn-primary btn-sm">Save correction</SubmitButton></div>
             </ActionForm>
           </Modal>
-          <Modal trigger={<Flag size={13} />} triggerClass="btn btn-ghost btn-sm" title="Mark this fact as wrong" eyebrow="Feedback">
+          <Modal trigger={<Flag size={13} />} triggerClass="btn btn-ghost btn-sm" title="Mark this fact as wrong">
             <ActionForm action={flagFactAction} className="grid gap-3">
               <input type="hidden" name="evidenceId" value={e.id} />
               <p className="secondary text-sm">&ldquo;{e.claim}&rdquo;</p>

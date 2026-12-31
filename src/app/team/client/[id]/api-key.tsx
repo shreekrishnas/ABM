@@ -1,6 +1,7 @@
 "use client";
 
 // Create, show once, or turn off a client's API key.
+import { askConfirm } from "@/components/v7-dialog";
 import { useState, useTransition } from "react";
 import { createClientApiKeyAction, revokeClientApiKeyAction } from "../../actions";
 
@@ -8,18 +9,22 @@ export function ApiKeyPanel({ clientId, active, since }: { clientId: string; act
   const [key, setKey] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const create = () => start(async () => {
-    if (active && !confirm("Create a new key? The current key stops working at once.")) return;
+  const create = async () => {
+    if (active && !(await askConfirm("Create a new key? The current key stops working at once.", "Create key"))) return;
+    start(async () => {
     const r = await createClientApiKeyAction(clientId);
     setKey(r.key ?? null);
     setNote(r.message);
-  });
-  const revoke = () => start(async () => {
-    if (!confirm("Turn this client's API key off? Calls with it are refused from now on.")) return;
+    });
+  };
+  const revoke = async () => {
+    if (!(await askConfirm("Turn this client's API key off? Calls with it are refused from now on.", "Turn off"))) return;
+    start(async () => {
     const r = await revokeClientApiKeyAction(clientId);
     setKey(null);
     setNote(r?.message ?? null);
-  });
+    });
+  };
   return (
     <div className="grid gap-3">
       <p className="text-sm">{active ? <>An API key is active{since ? ` (created ${since})` : ""}. Calls made with it only ever see and change this client&apos;s records.</> : "No API key yet. Integrations (imports, signals, replies, website visitors) need one to send data for this client."}</p>

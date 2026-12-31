@@ -17,6 +17,7 @@ import { db } from "@/lib/db";
 import { after } from "next/server";
 import { requestOrigin } from "@/lib/action-utils";
 import { ToastHost } from "@/components/client";
+import { ConfirmHost } from "@/components/v7-dialog";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { QuickTask } from "@/components/shell/QuickTask";
 import { UndoProvider } from "@/components/kit/undo";
@@ -91,6 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="app-main" id="main">{activeClient && activeClient.status !== "active" && <div className="ad-banner cs-banner" role="status"><b>{activeClient.name} is {activeClient.status}</b> <span>Research and sending are not available for it; everything stays readable.</span></div>}<UndoProvider>{children}</UndoProvider></main>
         </Shell>
         <ToastHost />
+        <ConfirmHost />
         {/* Vega on every page: Super Admins covering the client in view (re-checked on the server for every request it makes). */}
         {vegaClient && <AssistantBoundary><Suspense fallback={null}><VegaLauncher clientId={vegaClient.id} clientName={vegaClient.name} /></Suspense></AssistantBoundary>}
         <CommandPalette extras={extras} canAct={Boolean(access && access.state === "ok")} superAdmin={Boolean(me?.superAdmin)} />
