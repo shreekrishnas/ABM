@@ -134,7 +134,7 @@ export function JourneyPanel({ steps, accounts, start }: { steps: { key: string;
   );
 }
 
-export function ExportView({ rows }: { rows: [string, number, string][] }) {
+export function ExportView({ rows, className }: { rows: [string, number, string][]; className?: string }) {
   const save = () => {
     const csv = [["Stage", "Accounts", "Transition"], ...rows].map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -144,5 +144,5 @@ export function ExportView({ rows }: { rows: [string, number, string][] }) {
     a.click();
     URL.revokeObjectURL(url);
   };
-  return <button type="button" className="ws-btn" onClick={save}><Download size={14} /> Export view</button>;
+  return <button type="button" className={className ?? "ws-btn"} onClick={save}><Download size={14} aria-hidden /> Export view</button>;
 }

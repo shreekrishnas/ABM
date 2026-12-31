@@ -215,7 +215,7 @@ describe("5c. One count for what's waiting", () => {
     const num = (t: string) => Number((t.match(/\d+/) ?? ["NaN"])[0]);
     const home = await open("/");
     const badge = num(await home.locator('.ab-sb a[href="/review"] .ab-ct').first().innerText());
-    const homeCard = num(await home.locator(".hm3-kpi:first-child strong").innerText());
+    const homeCard = num(await home.locator(".h7-metric:first-child strong").innerText());
     await home.close();
     const today = await open("/work/today");
     const todayTab = num(await today.locator('.td3-tabs a[href*="q=decisions"]').first().innerText());
@@ -244,12 +244,12 @@ describe("4. Daily work", () => {
 
   it("Home previews a company and a decision in a side panel, and a funnel bar opens its companies", async () => {
     const p = await open("/");
-    await p.locator(".hm3-tbl tbody tr").first().locator("td").nth(1).click();
+    await p.locator(".h7-tbl tbody tr").first().locator("td").nth(1).click();
     await p.waitForSelector(".peek-drawer");
     expect(p.url()).toMatch(/peek=a_/);
     await p.keyboard.press("Escape");
     await p.waitForURL((u: URL) => !u.search.includes("peek="));
-    await p.locator(".hm3-q a").first().click();
+    await p.locator("a.h7-q").first().click();
     await p.waitForSelector(".peek-drawer");
     expect(await p.locator("[data-peek-open]").innerText()).toMatch(/Open in Approvals/);
     await p.goto(BASE + "/accounts?flow=qualified", { waitUntil: "networkidle" });
@@ -799,7 +799,6 @@ describe("14. Motion", () => {
 
   it("every kind of bar shows one highlight, on its current item", async () => {
     for (const [path, barSel, current] of [
-      ["/", ".hm3-seg", 'a[aria-current="true"]'],
       ["/crm/tasks", ".k-seg", "a.on"],
       ["/review", ".pf-views", "a.on"],
       ["/me", ".k-seg", 'button[aria-pressed="true"]'],
