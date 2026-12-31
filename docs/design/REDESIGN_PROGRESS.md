@@ -51,3 +51,4 @@ each page its own v7 layout and check every feature, metric and action is still 
   panel, search, record preview, confirm and toast uses the v7 dialog look. Login card now
   matches the reference (icon tile, "Sign in", dark button) while keeping Google sign-in.
 - 2026-12-31 polish pass: one dropdown style app-wide, wider search bars, serif kept to headings, stat tiles aligned, side columns spaced, phone tables scroll, Integrations grid aligned, Views menu moved into a v7 pop-up, rail Saved list fades (UI_PATTERNS 9e).
+- 2026-12-31 sign-in page: the "Rewrite" timing study replaces the floating screens; Google sign-in unchanged (UI_PATTERNS 9f).

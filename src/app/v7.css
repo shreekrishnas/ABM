@@ -986,3 +986,49 @@ body:has(.palette-backdrop) .sh-body > * { transform: none !important; opacity: 
 .sh-body .kb2-grid { column-gap: 40px; }
 /* Knowledge base: once the "Ask" column moves above the list, it loses its side separator. */
 @media (max-width: 1180px) { .sh-body .kb2-grid > .kb2-rail { border-left: 0; padding-left: 0; } }
+
+/* ── Sign-in page: the "Rewrite" story (one outreach line rewritten in three steps) beside Google sign-in. ── */
+.lr { min-height: var(--vh100); display: flex; flex-direction: column; padding: 0 6vw; background: var(--canvas); color: var(--text); }
+.lr-head { display: flex; align-items: center; padding: 28px 0; }
+.lr-main { flex: 1; display: grid; grid-template-columns: 56% 36%; column-gap: 8%; align-items: center; padding: 6vh 3vw 8vh; }
+.lr-stage { min-width: 0; container-type: inline-size; }
+.lr-scene { height: max(61cqw, 258px); display: flex; flex-direction: column; justify-content: center; }
+.lr-kicker { margin-bottom: 3cqw; font: 500 var(--fs-11)/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--warm-chip-ink); }
+.lr .lr-title { margin: 0; font: 400 14cqw/.99 var(--serif); letter-spacing: -.04em; color: var(--text); }
+.lr-title span { display: block; white-space: nowrap; }
+.lr-title em { position: relative; display: inline-block; padding-bottom: .08em; white-space: nowrap; font-style: italic; color: var(--warm); }
+.lr-title em::after { content: ""; position: absolute; left: 0; bottom: .03em; width: 100%; height: 2px; background: currentColor; transform: scaleX(var(--line, 1)); transform-origin: left; }
+.lr-caption { max-width: 40ch; min-height: 3.2em; margin: 3.5cqw 0 0; font-size: clamp(14px, 2.7cqw, 20px); line-height: 1.5; letter-spacing: -.015em; color: var(--text-2); text-wrap: pretty; }
+.lr-stage.playing .lr-title { animation: lr-in .56s cubic-bezier(.16, .7, .22, 1) backwards; }
+.lr-stage.playing .lr-caption { animation: lr-up .56s cubic-bezier(.16, .7, .22, 1) .235s backwards; }
+.lr-stage.playing .lr-kicker { animation: lr-up .4s ease-out backwards; }
+@keyframes lr-in { from { opacity: 0; transform: translateX(-.16em); } }
+@keyframes lr-up { from { opacity: 0; transform: translateY(6px); } }
+.lr-motion { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; font: var(--fs-12)/1 var(--font-mono); color: var(--text-2); }
+.lr-motion button { min-width: 44px; height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.lr-motion > button:hover { color: var(--warm); }
+.lr-steps { display: flex; gap: 5px; }
+.lr-steps button { position: relative; min-width: clamp(25px, 3vw, 42px); }
+.lr-steps button::before, .lr-steps button::after { content: ""; position: absolute; left: 0; top: 19px; width: 100%; height: 2px; background: var(--border-2); }
+.lr-steps button::after { background: var(--warm); transform: scaleX(var(--fill, 0)); transform-origin: left; }
+.lr :is(button, a):focus-visible { outline: 2px solid var(--warm); outline-offset: 4px; }
+/* Sign-in column: plain on the page, no card. */
+.lr-sign { width: 100%; max-width: 405px; justify-self: end; }
+.lr .lg-form { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.lr .lg-form h2 { margin: 0 0 15px; font: 400 clamp(54px, 5vw, 82px)/.92 var(--serif); letter-spacing: -.044em; }
+.lr .lg-sub { margin: 0; font-size: var(--fs-15); color: var(--text-2); }
+.lr .lg-gbtn { height: 54px; margin-top: 34px; padding: 0 19px; justify-content: flex-start; gap: 12px; border-radius: 16px !important; font-size: var(--fs-15); font-weight: 550; }
+.lr .lg-arrow { margin-left: auto; font: var(--fs-24)/1 var(--font-sans); transition: transform .2s; }
+.lr .lg-gbtn:hover .lg-arrow { transform: translateX(4px); }
+.lr .lg-fine { margin-top: 18px; padding-top: 0; border-top: 0; text-align: left; }
+.lr-foot { display: flex; justify-content: space-between; gap: 10px; padding: 20px 0; border-top: 1px solid var(--border); font: var(--fs-11)/1.5 var(--font-mono); color: var(--text-2); }
+@media (max-width: 760px) {
+  .lr { padding: 0 7vw; }
+  .lr-head { padding: 18px 0 4px; }
+  .lr-main { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 16px; width: min(100%, 405px); margin: 0 auto; padding: 5px 0 48px; }
+  .lr-scene { height: max(60cqw, 230px); }
+  .lr .lg-form h2 { margin-bottom: 8px; font-size: clamp(38px, 11vw, 45px); }
+  .lr .lg-gbtn { height: 48px; margin-top: 18px; }
+  .lr-foot { flex-direction: column; padding: 14px 0 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .lr-stage .lr-title, .lr-stage .lr-caption, .lr-stage .lr-kicker { animation: none !important; } .lr .lg-arrow { transition: none; } }

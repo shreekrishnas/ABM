@@ -145,6 +145,12 @@ The rail and every pop-up follow the reference's single `<dialog>` pattern.
 - **Menus** never use an anchored drop-down that can run off the screen: use `Sheet`/`V7Dialog` (Views, row actions, more menus).
 - **Rail:** when the Saved list runs past the bottom, it fades out instead of cutting an item in half.
 
+## 9f. Sign-in page
+
+- Two columns on the bare page, no cards: the **Rewrite story** on the left (one outreach line rewritten in three steps: kicker in mono caps, two-line serif title with the copper italic phrase and an underline that draws in, a caption), Google sign-in on the right (large serif "Sign in", dark 54px button with the Google mark and an arrow).
+- The story plays once (5 seconds a step) and rests on the last step. Step bars, Pause and Replay are always there; with reduced motion it shows still and the step bars switch steps.
+- Header holds the logo; a thin mono footer carries the trust line. On phones the story sits above sign-in and both fit on one screen.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",
