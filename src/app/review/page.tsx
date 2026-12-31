@@ -15,6 +15,7 @@ import { DecideButton, DecisionKeys, KeyNav } from "./decide";
 import { BodyEditor } from "./body-editor";
 import { ApproveDraft } from "./approve-draft";
 import { GroupHead, GroupKeys } from "./group-actions";
+import { SearchField } from "@/components/layout/client";
 import { groupByReason } from "@/lib/review-groups";
 import { claimMatches, compareClaim, type ClaimMatch, type DraftClaim } from "@/lib/outreach/claim-match";
 import { sourceWord } from "@/lib/evidence-status";
@@ -34,13 +35,15 @@ const toneOf = (t: ReviewType) => (DANGER.has(t) ? "rose" : t === "draft_approva
 const DAY = 86_400_000;
 const ageLabel = (d: Date) => { const days = Math.floor((Date.now() - d.getTime()) / DAY); return days >= 1 ? `${days}d` : ago(d).replace(/ ago$/, ""); };
 
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ type?: string; kind?: string; status?: string; view?: string; pick?: string; list?: string }> }) {
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ type?: string; kind?: string; status?: string; view?: string; pick?: string; list?: string; q?: string }> }) {
   const sp = await searchParams;
   // ?type= takes one type or a comma list (each tile's own list); ?kind= is the Checks / Sign-offs grouping.
   const kind = sp.kind === "exception" || sp.kind === "approval" ? sp.kind : undefined;
   const typeList = (sp.type ?? "").split(",").filter((t) => t in DECISION_KIND) as ReviewType[];
   const types = typeList.length ? typeList : kind ? typesFor(kind) : undefined;
-  const typeWhere = types ? { type: { in: types } } : {};
+  // A search narrows the list and the groups alike (a group action covers exactly the items listed).
+  const q = sp.q?.trim() ?? "";
+  const typeWhere = { ...(types ? { type: { in: types } } : {}), ...(q ? { OR: [{ account: { name: { contains: q, mode: "insensitive" as const } } }, { contact: { fullName: { contains: q, mode: "insensitive" as const } } }, { reason: { contains: q, mode: "insensitive" as const } }] } : {}) };
   // Waiting (default) or the last 14 days' decisions, read-only.
   const decided = sp.status === "decided";
   const since = new Date(Date.now() - 14 * DAY);
@@ -88,7 +91,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     db.reviewItem.count({ where: { ...base, createdAt: { gte: threeAgo, lt: dayStart } } }),
     db.reviewItem.count({ where: { ...base, createdAt: { lt: threeAgo } } }),
   ]);
-  const href = (q: Record<string, string | undefined>) => `/review?${new URLSearchParams(Object.entries({ type: sp.type, kind, status: decided ? "decided" : undefined, list: sp.list === "one" ? "one" : undefined, ...q }).filter(([, v]) => v) as [string, string][])}`;
+  const href = (qq: Record<string, string | undefined>) => `/review?${new URLSearchParams(Object.entries({ type: sp.type, kind, status: decided ? "decided" : undefined, list: sp.list === "one" ? "one" : undefined, q: q || undefined, ...qq }).filter(([, v]) => v) as [string, string][])}`;
   const idx = Math.max(0, items.findIndex((i) => i.id === sp.pick));
   const r = items[idx];
   const prev = idx > 0 ? href({ pick: items[idx - 1].id }) : undefined;
@@ -170,10 +173,14 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           ))}
         </PickMenu>
       </Toolbar>
+      <div className="pf-bar2 rv7-bar">
+        <SearchField placeholder="Search the approval queue" />
+        <span className="pf-bar2-r"><span className="pf-count tnum">{items.length}{items.length === 50 ? "+" : ""} shown</span>{q && <Link href={href({ q: undefined, pick: undefined })} className="co7-reset">Reset</Link>}</span>
+      </div>
 
       {items.length === 0 ? (
         <div className="k-table-wrap"><EmptyState icon={<ClipboardCheck size={20} />}
-          title={decided ? "Nothing decided in the last 14 days" : types ? "Nothing waiting here" : "Nothing waiting for you"}
+          title={q ? "Nothing matches" : decided ? "Nothing decided in the last 14 days" : types ? "Nothing waiting here" : "Nothing waiting for you"}
           text={decided ? "Decisions made here show up for 14 days, with what was decided." : types ? `No open ${kind && !typeList.length ? DECISION_FILTER_LABEL[kind].toLowerCase() : typeList.map((t) => reviewLabel(t).toLowerCase()).join(" or ")} right now.` : "When the pipeline needs a decision, it lands here with its reason and evidence."}
           action={types || decided ? <Link href="/review" className="btn btn-secondary btn-sm">See everything waiting</Link> : undefined} />
           {elsewhere.length > 0 && <Elsewhere items={elsewhere} />}

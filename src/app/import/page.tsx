@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, FileSpreadsheet, MousePointerClick, ScanSearch, Shapes } from "lucide-react";
 import { ago } from "@/components/ui";
 import { db } from "@/lib/db";
 import { ensureSellerPacks } from "@/lib/seller";
@@ -17,6 +17,9 @@ const WHEN: Record<string, { when: string; what: string; go: string }> = {
   "/import/lookalikes": { when: "You have a best customer", what: "Enter one website. Companies with the same business model are found and scored, and wait for your approval.", go: "Find" },
   "/import/apollo": { when: "Companies are already looking at you", what: "Companies visiting your website. Find the right people, then add the ones you want to the pipeline.", go: "Open" },
 };
+
+/** Card icons, as in the v7 reference (the rail keeps its own). */
+const ICON: Record<string, typeof Shapes> = { "/import/upload": FileSpreadsheet, "/import/describe": ScanSearch, "/import/lookalikes": Shapes, "/import/apollo": MousePointerClick };
 
 type Stats = Partial<Record<"accountsCreated" | "accountsUpdated" | "accountsUnchanged" | "contactsCreated" | "contactsUpdated" | "contactsUnchanged", number>>;
 
@@ -58,7 +61,7 @@ export default async function ImportHub({ searchParams }: { searchParams: Promis
         {ways.map((p) => {
           const w = WHEN[p.href] ?? { when: p.label, what: p.blurb, go: "Open" };
           const n = waitingOf[p.href] ?? 0;
-          const Icon = p.icon;
+          const Icon = ICON[p.href] ?? p.icon;
           const off = p.href === "/import/apollo" && !apollo;
           return (
             <Link key={p.href} href={p.href} className="ih2-way">

@@ -9,6 +9,7 @@ import { breakerState } from "@/lib/pipeline/stages/engagement";
 import { ActionButton, ActionForm, Modal, SubmitButton } from "@/components/client";
 import { Avatar, Badge, Meter, TierBadge, ago } from "@/components/ui";
 import { GroupedBars, daily } from "@/components/viz/cards";
+import { SearchField } from "@/components/layout/client";
 import { EmptyNote, Page, PageHead, Tile, Tiles, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { QuickSelect } from "@/components/layout/client";
 import { peopleInView } from "@/lib/people";
@@ -21,7 +22,7 @@ export const metadata = { title: "Emails" };
 
 const CH = { email: Mail, linkedin: Linkedin, call: Phone, task: Timer };
 
-type SP = { tab?: string; view?: string; c?: string; peek?: string; f?: string; owner?: string; s?: string; st?: string; seq?: string; e?: string; pg?: string };
+type SP = { tab?: string; view?: string; c?: string; peek?: string; f?: string; owner?: string; s?: string; st?: string; seq?: string; e?: string; pg?: string; q?: string };
 
 /** Emails (docs/design/redesign/01-engage.md §3): conversations for sellers, sending health for managers. */
 export default async function OutreachPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -87,7 +88,11 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
         <Toolbar sticky={false} views={tabs}>
           <QuickSelect f={{ key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "No owner" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] }} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
         </Toolbar>
-        <EmailThreads selected={sp.c} filter={filter} owner={ownerEff} href={(patch) => href(patch)} />
+        <div className="pf-bar2 em7-bar">
+          <SearchField placeholder="Search conversations" />
+          {sp.q && <span className="pf-bar2-r"><Link href={href({ q: undefined, c: undefined })} className="co7-reset">Reset</Link></span>}
+        </div>
+        <EmailThreads selected={sp.c} filter={filter} owner={ownerEff} q={sp.q?.trim() || undefined} href={(patch) => href(patch)} />
       </Page>
     );
   }

@@ -698,3 +698,9 @@
 .sg-page .ho-how { margin: 18px 0 0; }
 .ih7-bar { margin: 14px 0 12px; }
 .sh-body .pp7-bar.pf-bar { align-items: center; justify-content: flex-start; border-bottom: 0; box-shadow: none; }
+.rv7-bar, .em7-bar { margin: 14px 0 18px; }
+.ho7-bar { margin: 18px 0 6px; }
+.tk7-bar { margin: 14px 0 8px; }
+/* Today: room either side of the divider, as in the reference */
+.sh-body .td4-split { gap: 36px; }
+.sh-body .td4-rail { padding-left: 36px; }

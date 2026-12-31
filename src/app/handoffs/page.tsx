@@ -8,6 +8,7 @@ import { latestBrief } from "@/lib/brain/strategist";
 import { sellerFor } from "@/lib/seller";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { Avatar, Badge, StageBadge, ago } from "@/components/ui";
+import { SearchField } from "@/components/layout/client";
 import { EmptyNote, Page, PageHead, Toolbar, ViewTabs } from "@/components/layout/frame";
 import { QuickSelect } from "@/components/layout/client";
 import { peopleInView } from "@/lib/people";
@@ -49,7 +50,7 @@ function TimerBar({ due, now }: { due: Date | null; now: Date }) {
   );
 }
 
-type SP = { show?: string; owner?: string; pick?: string };
+type SP = { show?: string; owner?: string; pick?: string; q?: string };
 
 /** Hand-offs (docs/design/redesign/01-engage.md §4): the packet for the first call, and a clear accept or send-back in time. */
 export default async function HandoffsPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -59,7 +60,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   // Reps start on their own hand-offs ("Mine"); "any" in the address means everyone's.
   const ownerEff = sp.owner === "any" ? undefined : sp.owner ?? (defaultMine(here) ? here.id ?? undefined : undefined);
   const [allRaw, owners] = await Promise.all([
-    db.handoff.findMany({ where: ownerEff === "none" ? { ownerId: null } : ownerEff ? { ownerId: ownerEff } : {}, orderBy: { createdAt: "desc" }, take: 60, include: { account: true, owner: true } }),
+    db.handoff.findMany({ where: { ...(ownerEff === "none" ? { ownerId: null } : ownerEff ? { ownerId: ownerEff } : {}), ...(sp.q?.trim() ? { account: { name: { contains: sp.q.trim(), mode: "insensitive" as const } } } : {}) }, orderBy: { createdAt: "desc" }, take: 60, include: { account: true, owner: true } }),
     peopleInView(),
   ]);
   // Waiting for a decision first (most overdue on top), then held ones; decided ones in their own views.
@@ -115,8 +116,12 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         <QuickSelect f={{ key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "Unassigned" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] }} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
       </Toolbar>
       <p className="ho-how">When an account is ready (a positive reply, or engagement of {CONFIG.engagement.stages.MQA}), its owner gets this packet and outreach pauses. Accept it, or send it back to nurture with a reason.</p>
+      <div className="pf-bar2 ho7-bar">
+        <SearchField placeholder="Search hand-offs" />
+        <span className="pf-bar2-r"><span className="pf-count tnum">{handoffs.length} shown</span>{sp.q && <Link href={`/handoffs${sp.owner ? `?owner=${encodeURIComponent(sp.owner)}` : ""}`} className="co7-reset">Reset</Link>}</span>
+      </div>
 
-      {handoffs.length === 0 && <div className="pf-table"><EmptyNote title="No hand-offs yet" text="They appear when an account becomes ready for sales or someone replies positively." /></div>}
+      {handoffs.length === 0 && <div className="pf-table"><EmptyNote title={sp.q ? "No hand-offs match" : "No hand-offs yet"} text={sp.q ? "Try another company name." : "They appear when an account becomes ready for sales or someone replies positively."} /></div>}
       {handoffs.length > 0 && (show === "waiting" || show === "overdue") && active.length === 0 && <p className="ho-none"><Check size={15} /> {show === "overdue" ? "Nothing overdue." : "Nothing waiting: every hand-off has been decided."}</p>}
 
       <div className={compact ? "ho-split" : "ho-stack"}>

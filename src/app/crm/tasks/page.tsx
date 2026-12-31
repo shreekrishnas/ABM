@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SearchField } from "@/components/layout/client";
 import { peopleInView } from "@/lib/people";
 import { CheckCircle2, Circle, ListTodo, Phone, Plus, Timer, UserPlus as Linkedin } from "lucide-react";
 import { db } from "@/lib/db";
@@ -14,7 +15,7 @@ import { ListKeys } from "@/components/peek/list-keys";
 
 export const metadata = { title: "Tasks" };
 
-export default async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; peek?: string; when?: string; who?: string; pg?: string }> }) {
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; peek?: string; when?: string; who?: string; pg?: string; q?: string }> }) {
   const sp = await searchParams;
   const view = sp.view ?? "open";
   const keep = { view: sp.view, when: sp.when, who: sp.who };
@@ -37,10 +38,13 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const doneCount = await db.task.count({ where: { status: "done", ...whoWhere } });
   const PER = 50;
   const pg = Math.max(1, Number(sp.pg) || 1);
-  const listWhere = view === "done" ? { status: "done" as const, ...whoWhere } : { ...open, ...whoWhere, ...(when ? WHEN[when] : {}) };
+  // Search: task title, company or owner.
+  const term = sp.q?.trim() ?? "";
+  const termWhere = term ? { AND: [{ OR: [{ title: { contains: term, mode: "insensitive" as const } }, { account: { name: { contains: term, mode: "insensitive" as const } } }, { assignee: { name: { contains: term, mode: "insensitive" as const } } }] }] } : {};
+  const listWhere = view === "done" ? { status: "done" as const, ...whoWhere, ...termWhere } : { ...open, ...whoWhere, ...(when ? WHEN[when] : {}), ...termWhere };
   const total = await db.task.count({ where: listWhere });
   const openCount = Object.values(counts).reduce((a, b) => a + Number(b), 0);
-  const q = (patch: Record<string, string | undefined>) => { const n = new URLSearchParams(Object.entries({ view: sp.view, when: sp.when, who: sp.who, pg: undefined, ...patch }).filter(([, v]) => v) as [string, string][]); return `/crm/tasks${n.size ? `?${n}` : ""}`; };
+  const q = (patch: Record<string, string | undefined>) => { const n = new URLSearchParams(Object.entries({ view: sp.view, when: sp.when, who: sp.who, q: sp.q, pg: undefined, ...patch }).filter(([, v]) => v) as [string, string][]); return `/crm/tasks${n.size ? `?${n}` : ""}`; };
   const [tasks, accounts, users] = await Promise.all([
     db.task.findMany({
       where: listWhere,
@@ -92,6 +96,10 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           { key: "none", label: "Unassigned", href: q({ who: "none" }), on: who === "none" },
         ]} />
       </Toolbar>
+      <div className="pf-bar2 tk7-bar">
+        <SearchField placeholder="Find a task, company or owner" />
+        <span className="pf-bar2-r"><span className="pf-count tnum">{total} shown</span>{term && <Link href={q({ q: undefined })} className="co7-reset">Reset</Link>}</span>
+      </div>
       <ActionForm action={completeTasksAction}>
       {view !== "done" && tasks.length > 0 && <div className="tk-bulk"><label className="inline-flex items-center gap-2 text-xs"><SelectAllBox /> Select all</label><SubmitButton className="btn btn-secondary btn-sm"><CheckCircle2 size={14} /> Mark ticked done</SubmitButton></div>}
       <Card pad={false}>

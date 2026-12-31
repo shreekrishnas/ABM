@@ -26,26 +26,27 @@ export const THREAD_FILTERS = [
 export type ThreadFilter = (typeof THREAD_FILTERS)[number]["key"];
 
 /** Who is in the conversation list: everyone the brain has drafted for, narrowed by filter and owner. */
-export function threadWhere(f: ThreadFilter, owner?: string): Prisma.ContactWhereInput {
+export function threadWhere(f: ThreadFilter, owner?: string, q?: string): Prisma.ContactWhereInput {
   const and: Prisma.ContactWhereInput[] = [{ mergedIntoId: null, drafts: { some: {} } }];
   if (f === "replied") and.push({ replies: { some: {} } });
   if (f === "waiting") and.push({ messages: { some: { sentAt: { not: null } } }, replies: { none: {} } });
   if (f === "bounced") and.push({ messages: { some: { status: "bounced" } } });
   if (owner === "none") and.push({ account: { ownerId: null } });
   else if (owner) and.push({ account: { ownerId: owner } });
+  if (q) and.push({ OR: [{ fullName: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, { account: { name: { contains: q, mode: "insensitive" } } }] });
   return { AND: and };
 }
 
 /** Emails as conversations: everyone we are writing to on the left, the whole thread on the right. */
-export async function EmailThreads({ selected, filter, owner, href }: { selected?: string; filter: ThreadFilter; owner?: string; href: (patch: Record<string, string | undefined>) => string }) {
+export async function EmailThreads({ selected, filter, owner, q, href }: { selected?: string; filter: ThreadFilter; owner?: string; q?: string; href: (patch: Record<string, string | undefined>) => string }) {
   const [people, counts] = await Promise.all([
     db.contact.findMany({
-      where: threadWhere(filter, owner),
+      where: threadWhere(filter, owner, q),
       include: { account: { select: { name: true } }, drafts: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true, status: true, subject: true } }, _count: { select: { replies: true } } },
       orderBy: { updatedAt: "desc" },
       take: 80,
     }),
-    Promise.all(THREAD_FILTERS.map((t) => db.contact.count({ where: threadWhere(t.key, owner) }))),
+    Promise.all(THREAD_FILTERS.map((t) => db.contact.count({ where: threadWhere(t.key, owner, q) }))),
   ]);
 
   const filters = (
@@ -59,7 +60,7 @@ export async function EmailThreads({ selected, filter, owner, href }: { selected
   );
 
   if (people.length === 0) {
-    if (filter !== "all" || owner) {
+    if (filter !== "all" || owner || q) {
       return (
         <div className="em-grid">
           <nav className="em-list" aria-label="Conversations">{filters}</nav>
