@@ -23,3 +23,7 @@ shots/
 # v7 design reference assets (repo is public; see design/reference/README.md)
 design/reference/*.html
 design/reference/screens/
+
+# Private project notes: kept on this machine, never in the repo
+ABM_PROJECT_BRIEF.md
+ABM_UI_SNAPSHOT.html
