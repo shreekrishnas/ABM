@@ -1,4 +1,4 @@
-import { tierLabel } from "@/lib/tier-label";
+import { TIER_SHORT, tierLabel } from "@/lib/tier-label";
 import { peopleInView } from "@/lib/people";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
@@ -29,7 +29,6 @@ export const metadata = { title: "Companies" };
 
 const PAGE = 50;
 /** The tier word after the score, as the bulk "Priority…" menu names them. */
-const TIER_SHORT: Record<string, string> = { T1: "Top", T2: "Mid", T3: "Broad" };
 /** "25 Dec" this year, "25 Dec 2025" before it. */
 const shortDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }), timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata" });
 const SORTS = {

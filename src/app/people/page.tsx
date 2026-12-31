@@ -2,7 +2,7 @@ import { PersonPeek } from "@/components/peek/peek";
 import { ListKeys } from "@/components/peek/list-keys";
 import Link from "next/link";
 import type { JourneyStage, Prisma } from "@prisma/client";
-import { Columns3, Download, Eye, List, MoreHorizontal, Pencil, Phone, Trash2, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Columns3, Download, Eye, List, MessagesSquare, MoreHorizontal, Pencil, Phone, Trash2, Upload } from "lucide-react";
 import { SavedViews } from "@/components/saved-views";
 import { BUILT_IN, savedViews } from "@/lib/views";
 import { getMe } from "@/lib/me";
@@ -13,8 +13,9 @@ import { JOURNEY_STAGES, STAGE_INFO, stageLabel, CLOSED } from "@/lib/journey/st
 import { eligibleToCall, nextAction } from "@/lib/journey/engine";
 import { ActionButton, ActionForm, SubmitButton } from "@/components/client";
 import { Avatar, Badge, ago } from "@/components/ui";
-import { EmptyNote, Page, PageHead, Pager, Seg, Toolbar, ViewTabs } from "@/components/layout/frame";
-import { BulkBar, FilterChips, QuickSelect, SearchField, SelectAllRows, type FilterDef } from "@/components/layout/client";
+import { EmptyNote, Page, Pager, ViewTabs } from "@/components/layout/frame";
+import { BulkBar, FilterChips, FilterSidebar, FiltersToggle, QuickSelect, SearchField, SelectAllRows, type FilterDef } from "@/components/layout/client";
+import { TIER_SHORT } from "@/lib/tier-label";
 import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import { bulkUpdateAction, deletePersonAction } from "../actions";
 
@@ -58,7 +59,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const [people, total, campaigns, senders, stageCounts, owners] = await Promise.all([
     db.contact.findMany({
       where,
-      include: { account: { select: { id: true, name: true, doNotContact: true, stage: true, disqualifyReason: true } }, journeys: { where: scope, include: { sender: { select: { name: true } }, campaign: { select: { name: true } } }, orderBy: { updatedAt: "desc" } } },
+      include: { account: { select: { id: true, name: true, doNotContact: true, stage: true, disqualifyReason: true, tier: true, intentScore: true, owner: { select: { name: true } } } }, journeys: { where: scope, include: { sender: { select: { name: true } }, campaign: { select: { name: true } } }, orderBy: { updatedAt: "desc" } } },
       orderBy: { updatedAt: "desc" },
       skip: (page - 1) * PAGE,
       take: PAGE,
@@ -79,7 +80,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const laneTotals = LANES.map((l) => l.stages.reduce((n, k) => n + (stageCounts.find((x) => x.stage === k)?._count ?? 0), 0));
   const allJourneys = laneTotals.reduce((a, b) => a + b, 0);
   const skewed = allJourneys > 0 && Math.max(...laneTotals) / allJourneys > 0.6;
-  const view = sp.view === "list" || sp.view === "board" ? sp.view : skewed ? "list" : "board";
+  // v7: conversations (list + details) first; the table and the board stay one click away.
+  void skewed;
+  const view = sp.view === "list" || sp.view === "board" ? sp.view : "chat";
   const boardJourneys = view === "board" ? await db.journey.findMany({ where: { ...scope, contact: { AND: and } }, take: 800, orderBy: { updatedAt: "desc" }, include: { contact: { select: { id: true, fullName: true, titleNormalized: true, title: true, account: { select: { name: true, stage: true, disqualifyReason: true } } } }, sender: { select: { name: true } } } }) : [];
   const cards: BoardCard[] = boardJourneys.map((j) => ({ journeyId: j.id, contactId: j.contact.id, name: j.contact.fullName, title: j.contact.titleNormalized ?? j.contact.title, company: j.contact.account.name, sender: j.sender.name, stage: j.stage, followUps: j.followUpCount, last: j.lastEngagementAt ?? j.updatedAt,
     due: (() => {
@@ -93,7 +96,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const connected = c(["connection_accepted", "follow_up_sent", "replied_neutral", "details_requested", "details_shared", "interested", "nurture", "referred", "call_scheduled", "demo_scheduled", "opportunity", "closed_won"]);
   const replied = c(["replied_neutral", "details_requested", "details_shared", "interested", "nurture", "referred", "not_interested", "call_scheduled", "demo_scheduled", "opportunity", "closed_won", "closed_lost"]);
   const meetings = c(["call_scheduled", "demo_scheduled", "opportunity", "closed_won"]);
-  const pct = (n: number) => (contacted ? ` (${Math.round((n / contacted) * 100)}%)` : "");
+  const pctN = (n: number) => (contacted ? Math.round((n / contacted) * 100) : null);
 
   // ── Filters (instant; the address keeps them) ──
   const meId = here.id;
@@ -113,43 +116,126 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
     db.contact.count({ where: peopleWhere({ owner: ownerEff }).where }),
     ...viewList.map((v) => db.contact.count({ where: peopleWhere({ ...Object.fromEntries(new URLSearchParams(v.query)), owner: ownerEff }).where })),
   ]);
+  const laneCounts = await Promise.all(LANES.map((l) => db.contact.count({ where: peopleWhere({ ...sp, page: undefined, sel: undefined, lane: l.id, stage: undefined, owner: ownerEff }).where })));
+  const laneAll = await db.contact.count({ where: peopleWhere({ ...sp, page: undefined, sel: undefined, lane: undefined, stage: undefined, owner: ownerEff }).where });
   const withOwner = (q: string) => { const p = new URLSearchParams(q); if (sp.owner) p.set("owner", sp.owner); if (sp.view) p.set("view", sp.view); return `/people${p.size ? `?${p}` : ""}`; };
   const exportHref = `/people/export${(() => { const n = new URLSearchParams(Object.entries({ q: sp.q, campaign: sp.campaign, sender: sp.sender, stage: sp.stage }).filter(([, v]) => v) as [string, string][]); return n.size ? `?${n}` : ""; })()}`;
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
+  const selected = people.find((p) => p.id === sp.sel) ?? (view === "chat" ? people[0] : undefined);
+  const sideN = [sp.campaign, sp.stage, sp.call].filter(Boolean).length;
+  const showAs = [
+    { key: "chat", label: "Conversations", icon: MessagesSquare, href: qs({ view: undefined, page: undefined }) },
+    { key: "list", label: "List", icon: List, href: qs({ view: "list" }) },
+    { key: "board", label: "Board", icon: Columns3, href: qs({ view: "board", page: undefined }) },
+  ];
+
   return (
-    <Page className="pp-page">
-      <PageHead
-        eyebrow="Accounts"
-        title="People"
-        sub={<span className="pp-line tnum"><b>{total.toLocaleString()}</b> {total === 1 ? "person" : "people"} · <b>{connected}</b> connected{pct(connected)} · <b>{replied}</b> replied{pct(replied)} · <b>{meetings}</b> meetings &amp; deals{pct(meetings)}</span>}
-        actions={<><a href={exportHref} className="btn btn-secondary"><Download size={15} /> Export</a><Link href="/import" className="btn btn-primary"><Upload size={15} /> Import</Link></>}
-      />
+    <Page className="pp-page pp7">
+      <header className="pf-head pp7-head">
+        <div>
+          <h1 className="page-title">People</h1>
+          <p className="pp7-count tnum">{total.toLocaleString()} {total === 1 ? "person" : "people"}{total !== allCount ? ` · ${allCount.toLocaleString()} in all` : ""}</p>
+        </div>
+        <div className="pf-head-act">
+          <a href={exportHref} className="btn btn-secondary"><Download size={16} /> Export</a>
+          <Link href="/import" className="btn btn-primary"><Upload size={16} /> Import</Link>
+        </div>
+      </header>
 
-      <Toolbar
-        views={<ViewTabs label="Views" items={[
-          { key: "all", label: "All", n: allCount, href: withOwner(""), on: !viewQ },
-          ...viewList.map((v, i) => ({ key: `v${i}`, label: v.name, n: viewCounts[i], href: withOwner(v.query), on: viewQ === v.query })),
-        ]} />}
-      >
-        <SavedViews page="people" builtIn={[]} views={views} />
-      </Toolbar>
-
-      <div className="pf-bar2">
-        <SearchField placeholder="Name, email, title or company" />
-        <QuickSelect f={filters.owner} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
-        <QuickSelect f={filters.campaign} />
-        <QuickSelect f={filters.sender} />
-        <QuickSelect f={filters.stage} />
-        <QuickSelect f={filters.call} />
-        <span className="pf-bar2-r">
-          <span className="pf-count tnum">{total.toLocaleString()} {total === 1 ? "person" : "people"}</span>
-          <Seg label="Show as" items={[{ key: "board", label: <><Columns3 size={13} /> Board</>, href: qs({ view: "board", page: undefined }), on: view === "board" }, { key: "list", label: <><List size={13} /> List</>, href: qs({ view: "list" }), on: view === "list" }]} />
-        </span>
+      <div className="pp7-nums tnum" aria-label="Where people are">
+        {[{ n: connected, l: "Connected" }, { n: replied, l: "Replied" }, { n: meetings, l: "Meetings & deals" }].map((x) => (
+          <span key={x.l}><b>{x.n.toLocaleString()}</b> {x.l}{pctN(x.n) != null && <em>{pctN(x.n)}%</em>}</span>
+        ))}
       </div>
-      <FilterChips chips={chips} />
 
-      {view === "board" ? <JourneyBoard cards={cards} keep={qs({ view: "list", page: undefined })} /> : (
+      <section className="pp7-conv" aria-labelledby="pp7-h">
+        <div className="pp7-between">
+          <h2 id="pp7-h" className="card-title">Conversations</h2>
+          {selected && <Link href={`/people/${selected.id}`} className="pp7-link">View {selected.fullName} <ArrowRight size={15} aria-hidden /></Link>}
+        </div>
+        <ViewTabs label="Where they are" items={[
+          { key: "all", label: "All", n: laneAll, href: qs({ lane: undefined, stage: undefined, page: undefined }), on: !lane && !stage },
+          ...LANES.map((l, i) => ({ key: l.id, label: l.title, n: laneCounts[i], href: qs({ lane: l.id, stage: undefined, page: undefined }), on: lane?.id === l.id })),
+        ]} />
+
+        <div className="pf-bar2 pp7-bar">
+          <SearchField placeholder="Name or company" />
+          <QuickSelect f={filters.sender} label="Sender" />
+          <QuickSelect f={filters.owner} value={sp.owner ?? ownerEff ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
+          <FiltersToggle target="pp-layout" active={sideN} />
+          <SavedViews page="people" builtIn={BUILT_IN.people} views={views} />
+          <span className="pf-bar2-r">
+            <span className="pf-count tnum">{total.toLocaleString()} {total === 1 ? "person" : "people"}</span>
+            <span className="pp7-show" role="group" aria-label="Show as">
+              {showAs.map((x) => <Link key={x.key} href={x.href} className={view === x.key ? "on" : undefined} aria-current={view === x.key ? "true" : undefined} aria-label={x.label} title={x.label}><x.icon size={16} aria-hidden /></Link>)}
+            </span>
+          </span>
+        </div>
+        <FilterChips chips={chips} />
+
+        <div className="pf-withside" id="pp-layout">
+          <FilterSidebar id="pp-layout" groups={[{ label: "Outreach", filters: [filters.campaign, filters.stage, filters.call] }]} />
+          <div className="pf-withside-main">
+      {view === "chat" ? (
+        people.length === 0 ? <EmptyNote title="No people match" text={sp.q || scoped || stage || lane || sp.call ? "Loosen a filter or clear the search." : "Import a CSV of companies and people to get started."} action={<Link href={sp.q || scoped || stage || lane || sp.call ? "/people" : "/import"} className="btn btn-secondary btn-sm">{sp.q || scoped || stage || lane || sp.call ? "Clear filters" : "Import companies & people"}</Link>} /> : (
+          <div className="pp7-split">
+            <ul className="pp7-list" aria-label="Conversations">
+              {people.map((p) => {
+                const j = p.journeys[0];
+                const info = j ? STAGE_INFO[j.stage] : null;
+                const on = selected?.id === p.id;
+                return (
+                  <li key={p.id}>
+                    <Link href={qs({ sel: p.id })} scroll={false} className={`pp7-row${on ? " on" : ""}`} aria-current={on ? "true" : undefined}>
+                      <Avatar name={p.fullName} id={p.id} size={40} round />
+                      <span className="pp7-who"><b>{p.fullName}</b><small>{p.account.name}</small></span>
+                      <span className="pp7-st"><span><i style={{ background: info?.color ?? "var(--muted)" }} aria-hidden />{j ? stageLabel(j.stage, j.followUpCount) : "No journey"}</span><small>{ago(j?.lastEngagementAt ?? p.updatedAt)}</small></span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {selected && (() => {
+              const p = selected;
+              const j = p.journeys[0];
+              const next = j ? nextAction({ stage: j.stage, followUpCount: j.followUpCount, replyCount: j.replyCount, lastEngagementAt: j.lastEngagementAt, lastEngagement: j.lastEngagement }, now, { disqualifyReason: p.account.stage === "DISQUALIFIED" ? p.account.disqualifyReason : null }) : null;
+              const at = j ? LANES.findIndex((l) => l.stages.includes(j.stage)) : -1;
+              const call = eligibleToCall({ phone: p.phone, suppressed: p.state === "suppressed", doNotContact: p.state === "do_not_contact" || p.account.doNotContact, companyDisqualified: p.account.stage === "DISQUALIFIED" }, j?.stage ?? null);
+              return (
+                <aside className="pp7-detail" aria-label="Conversation details">
+                  <div className="pp7-eyebrow">Conversation details</div>
+                  <div className="pp7-id">
+                    <Avatar name={p.fullName} id={p.id} size={64} round />
+                    <div>
+                      <h3><Link href={`/people/${p.id}`}>{p.fullName}</Link></h3>
+                      <Link href={`/accounts/${p.account.id}`} className="pp7-co">{p.account.name} <ArrowUpRight size={14} aria-hidden /></Link>
+                      {p.title && <small>{p.title}</small>}
+                    </div>
+                  </div>
+                  <div className="pp7-prog" aria-label={j ? `Stage: ${stageLabel(j.stage, j.followUpCount)}` : "No journey yet"}>{LANES.map((l, i) => <i key={l.id} className={i <= at ? "on" : undefined} title={l.title} />)}</div>
+                  <div className="pp7-between pp7-now"><b>{j ? stageLabel(j.stage, j.followUpCount) : "No journey yet"}</b><span>{ago(j?.lastEngagementAt ?? p.updatedAt)}</span></div>
+                  {j?.lastEngagement && j.lastEngagement.toLowerCase() !== stageLabel(j.stage, j.followUpCount).toLowerCase() && <p className="pp7-last">{j.lastEngagement}</p>}
+                  {next && <div className="pp7-next"><small>Next step</small><b>{next.text}</b></div>}
+                  <dl className="pp7-facts">
+                    <div><dt>Sender</dt><dd>{j?.sender.name ?? "—"}</dd></div>
+                    <div><dt>Campaign</dt><dd>{j?.campaign.name ?? "—"}</dd></div>
+                    <div><dt>Account owner</dt><dd>{p.account.owner?.name ?? "Unassigned"}</dd></div>
+                    <div><dt>Company priority</dt><dd>{p.account.tier ? `${TIER_SHORT[p.account.tier] ?? p.account.tier} priority` : "Not set"}</dd></div>
+                    <div><dt>Intent score</dt><dd className="tnum">{p.account.intentScore != null ? `${Math.round(p.account.intentScore)} / 100` : "—"}</dd></div>
+                    {j && j.replyCount > 0 && <div><dt>Replies</dt><dd className="tnum">{j.replyCount}</dd></div>}
+                    <div><dt>Call</dt><dd>{call.ok && p.phone ? <a href={`tel:${p.phone}`} className="pp-call"><Phone size={13} aria-hidden /> {p.phone}</a> : <span title={call.reason}>Not now</span>}</dd></div>
+                  </dl>
+                  <div className="pp7-acts">
+                    <Link href={`/accounts/${p.account.id}`} className="btn btn-primary">View company <ArrowRight size={16} aria-hidden /></Link>
+                    <Link href={`/people/${p.id}`} className="btn btn-secondary">Open person</Link>
+                  </div>
+                </aside>
+              );
+            })()}
+          </div>
+        )
+      ) : view === "board" ? <JourneyBoard cards={cards} keep={qs({ view: "list", page: undefined })} /> : (
         <div className={sp.sel ? "split" : undefined}>
           <ListKeys />
           {people.length === 0 ? (
@@ -239,7 +325,11 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {view === "list" && <Pager from={(page - 1) * PAGE + 1} to={Math.min(page * PAGE, total)} total={total} prev={page > 1 ? qs({ page: String(page - 1) }) : undefined} next={page < pages ? qs({ page: String(page + 1) }) : undefined} />}
+          </div>
+        </div>
+      </section>
+
+      {view !== "board" && <Pager from={(page - 1) * PAGE + 1} to={Math.min(page * PAGE, total)} total={total} prev={page > 1 ? qs({ page: String(page - 1) }) : undefined} next={page < pages ? qs({ page: String(page + 1) }) : undefined} />}
     </Page>
   );
 }
