@@ -1,4 +1,5 @@
 import { TIER_SHORT, tierLabel } from "@/lib/tier-label";
+import { Sheet } from "@/components/v7-dialog";
 import { peopleInView } from "@/lib/people";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
@@ -280,16 +281,13 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
             <SubmitButton className="btn btn-secondary btn-sm" name="op" value="owner">Set owner</SubmitButton>
             <select name="tier" className="glass-select" aria-label="Priority for ticked companies" defaultValue=""><option value="" disabled>Priority…</option><option value="T1">Top</option><option value="T2">Mid</option><option value="T3">Broad</option><option value="auto">Automatic</option></select>
             <SubmitButton className="btn btn-secondary btn-sm" name="op" value="priority">Set priority</SubmitButton>
-            <details className="pf-more">
-              <summary className="btn btn-secondary btn-sm">More</summary>
-              <div className="pf-menu up" role="menu">
+            <Sheet trigger={<>More</>} title="More for ticked companies" triggerClass="btn btn-secondary btn-sm">
                 <SubmitButton className="btn" name="op" value="pause">Pause outreach</SubmitButton>
                 <SubmitButton className="btn" name="op" value="resume">Resume outreach</SubmitButton>
                 <SubmitButton className="btn" name="op" value="customer">Mark customer</SubmitButton>
                 <SubmitButton className="btn" name="op" value="competitor">Mark competitor</SubmitButton>
                 <ExportTicked />
-              </div>
-            </details>
+              </Sheet>
           </BulkBar>
         </ActionForm>
       )}

@@ -1,8 +1,12 @@
 "use client";
+
+import { askConfirm } from "@/components/v7-dialog";
 // Small controls for the People table: a role picker that saves on change, an "add client"
 // picker, and a ⋯ menu for the less common actions.
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { V7Dialog } from "@/components/v7-dialog";
+import { toast } from "@/components/client";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, Plus, X } from "lucide-react";
 import { ROLE_HELP, type Role } from "@/lib/roles";
@@ -21,8 +25,8 @@ export function ClientChip({ userId, userName, clientId, clientName, role, super
     setMsg(res && !res.ok ? res.message : null);
     router.refresh();
   });
-  const unassign = () => {
-    if (!confirm(`Remove ${userName} from ${clientName}?`)) return;
+  const unassign = async () => {
+    if (!(await askConfirm(`Remove ${userName} from ${clientName}?`, "Remove"))) return;
     start(async () => { await setAssignmentAction(userId, clientId, false); router.refresh(); });
   };
   return (
@@ -57,27 +61,29 @@ export function RowMenu({ userId, userName, userEmail, status, canSignOut, child
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => { setOpen(false); setEditing(false); setMsg(null); };
   const router = useRouter();
-  const run = (fn: () => Promise<{ ok: boolean; message: string } | unknown>, ask?: string) => {
-    if (ask && !confirm(ask)) return;
+  const run = async (fn: () => Promise<{ ok: boolean; message: string } | unknown>, ask?: string) => {
+    if (ask) { setOpen(false); if (!(await askConfirm(ask))) return; }
     start(async () => {
       const r = (await fn()) as { ok?: boolean; message?: string } | undefined;
-      if (r && r.ok === false && r.message) alert(r.message);
-      ref.current?.removeAttribute("open");
+      if (r && r.ok === false && r.message) toast({ ok: false, message: r.message });
+      setOpen(false);
       router.refresh();
     });
   };
   const save = (fd: FormData) => start(async () => {
     const r = await updateUserAction(userId, null, fd);
     setMsg(r?.ok ? null : r?.message ?? "Something went wrong");
-    if (r?.ok) { setEditing(false); ref.current?.removeAttribute("open"); router.refresh(); }
+    if (r?.ok) { setEditing(false); setOpen(false); router.refresh(); }
   });
   const active = status === "active";
   return (
-    <details className="pp-menu" ref={ref} onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) { setEditing(false); setMsg(null); } }}>
-      <summary aria-label={`More for ${userName}`}><MoreHorizontal size={16} /></summary>
-      <div className="pp-menu-pop" role="menu">
+    <>
+      <button type="button" className="pp-menu-btn" aria-haspopup="dialog" aria-label={`More for ${userName}`} onClick={() => setOpen(true)}><MoreHorizontal size={16} /></button>
+      <V7Dialog open={open} onClose={close} title={userName}>
+      <div className="v7-rows pp-menu-pop" role="menu">
         {editing ? (
           <form className="pp-edit" action={save}>
             <label>Name<input name="name" className="glass-input" defaultValue={userName} required maxLength={120} /></label>
@@ -99,6 +105,7 @@ export function RowMenu({ userId, userName, userEmail, status, canSignOut, child
           </>
         )}
       </div>
-    </details>
+      </V7Dialog>
+    </>
   );
 }

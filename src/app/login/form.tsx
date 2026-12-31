@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2, Mail } from "lucide-react";
 
 // Sign in with Google: a plain link to /login/google (a route handler, not a server action: the
 // request gate refuses every server action from a signed-out visitor). Errors come back as a short
@@ -23,9 +23,9 @@ export function LoginForm({ next, domains, ready, notice, error, otherAccount }:
   const domainText = domains.map((d) => `@${d}`).join(" or ");
   return (
     <div className="lg-form">
-      <p className="lg-eyebrow">Team sign-in</p>
-      <h2>Welcome back</h2>
-      <p className="lg-sub">Sign in with your <b>{domainText}</b> Google work account.</p>
+      <span className="lg-tile" aria-hidden><Mail size={19} strokeWidth={1.7} /></span>
+      <h2>Sign in</h2>
+      <p className="lg-sub">Use your Google work account. Only <b>{domainText}</b> addresses can sign in.</p>
       {message && (
         <div className={`lg-alert${error ? " bad" : ""}`} role="alert">
           <AlertCircle size={17} aria-hidden />
@@ -39,7 +39,7 @@ export function LoginForm({ next, domains, ready, notice, error, otherAccount }:
       ) : (
         <button type="button" className="lg-gbtn" disabled><GoogleMark /> Continue with Google</button>
       )}
-      <p className="lg-fine">Only people your administrator has added can sign in. You stay signed in on this device for 7 days.</p>
+      <p className="lg-fine">Only people on the team list can sign in. You stay signed in on this device for 7 days.</p>
     </div>
   );
 }

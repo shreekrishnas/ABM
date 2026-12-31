@@ -9,7 +9,7 @@ import { createAccountAction } from "../actions";
 export async function NewCompany() {
   const users = await peopleInView();
   return (
-    <Modal trigger={<><Plus size={15} /> Add company</>} title="Add a company" eyebrow="Companies" triggerClass="btn btn-primary">
+    <Modal trigger={<><Plus size={15} /> Add company</>} title="Add company" triggerClass="btn btn-primary">
       <ActionForm action={createAccountAction} className="grid gap-3">
         <FormField label="Company name" required><input name="name" required className="glass-input" placeholder="Northwind Analytics" /></FormField>
         <div className="grid grid-cols-2 gap-3">
@@ -19,7 +19,7 @@ export async function NewCompany() {
           <FormField label="Country (2 letters)"><input name="country" className="glass-input" placeholder="IN" maxLength={2} /></FormField>
         </div>
         <FormField label="Owner"><select name="ownerId" className="glass-select"><option value="">Unassigned</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></FormField>
-        <div className="mt-1 flex justify-end"><SubmitButton className="btn btn-primary">Create company</SubmitButton></div>
+        <div className="mt-1 flex justify-end"><SubmitButton className="btn btn-primary">Add company</SubmitButton></div>
       </ActionForm>
     </Modal>
   );

@@ -148,7 +148,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         </div>
         <div className="pv-actions">
           {c.phone && call.ok && <a href={`tel:${c.phone}`} className="btn btn-ghost"><Phone size={15} /> Call</a>}
-          <Modal trigger={<><Pencil size={15} /> Edit</>} title={`Edit ${c.fullName}`} eyebrow="People" triggerClass="btn btn-ghost">{editForm}</Modal>
+          <Modal trigger={<><Pencil size={15} /> Edit</>} title={`Edit ${c.fullName}`} triggerClass="btn btn-ghost">{editForm}</Modal>
           <AddTaskButton target={{ contactId: c.id, label: c.fullName }} className="btn btn-ghost" />
           {j ? <Modal trigger={<><Plus size={15} /> Log LinkedIn step</>} title="Log a LinkedIn step" eyebrow={`${c.fullName} · ${j.sender.name} · ${j.campaign.name}`} triggerClass="btn btn-primary">{logForm}</Modal> : startJourney("btn btn-primary")}
           <MoreMenu label="Person actions">
@@ -275,7 +275,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             <div className="pv-sec">Record</div>
             <Field k="Data source" v={c.source} />
             <Field k="Added" v={date(c.createdAt)} />
-            <div className="pv-sec pv7-between">Notes<Modal trigger="Edit" title={`Edit ${c.fullName}`} eyebrow="People" triggerClass="rc7-link">{editForm}</Modal></div>
+            <div className="pv-sec pv7-between">Notes<Modal trigger="Edit" title={`Edit ${c.fullName}`} triggerClass="rc7-link">{editForm}</Modal></div>
             {c.personNotes ? <p className="pv7-notes">{c.personNotes}</p> : <p className="pv7-notes muted">No notes yet.</p>}
           </section>
           <WebVisitsCard contactId={c.id} />

@@ -21,7 +21,7 @@ let browser: Browser;
 let ctx: BrowserContext;
 const errors: string[] = [];
 
-// The tests use the wide rail (every module's pages listed in place); one test checks the narrow rail.
+// The tests use the wide rail (Approvals, Tasks and Ask Vega listed with counts); one test checks the narrow rail.
 async function wide(c: BrowserContext): Promise<BrowserContext> {
   await c.addInitScript(() => { try { localStorage.setItem("abm-nav", "full"); } catch {} });
   return c;
@@ -101,9 +101,9 @@ describe("3. Long tasks don't hold up the app", () => {
     await p.locator("[data-peek-open]").click();
     await p.waitForURL(/\/accounts\/[^/?]+$/);
     const t = Date.now();
-    // The pipeline run sits in the page's ⋯ menu, under Research again › Continue.
-    await p.locator(".pf-rh .pf-more > summary").first().click();
-    await p.getByRole("button", { name: /^Continue/ }).click();
+    // The pipeline run sits in the page's ⋯ pop-up, under Research again › Continue.
+    await p.locator('.pf-rh button[aria-label="Company actions"]').first().click();
+    await p.locator("dialog[open]").getByRole("button", { name: /^Continue/ }).click();
     await p.waitForSelector("text=/Started:|Already running|Live research is off/", { timeout: 10_000 });
     expect(Date.now() - t).toBeLessThan(5_000);
     const t2 = Date.now();
@@ -394,7 +394,9 @@ describe("9. One Approvals workspace for every decision", () => {
   it("filters by Checks and Sign-offs, with counts that match the shared totals", async () => {
     const p = await open("/review?kind=approval");
     // The Type menu lists All types, Checks, Sign-offs first.
-    const seg = await p.locator('.pf-pick [role="menu"] a').allTextContents();
+    await p.locator(".pf-pick-btn", { hasText: /^Type:/ }).first().click();
+    const seg = await p.locator('dialog[open] [role="menu"] a').allTextContents();
+    await p.keyboard.press("Escape");
     const n = (s: string) => Number(s.match(/\d+/)?.[0]);
     expect(n(seg[0])).toBe(n(seg[1]) + n(seg[2]));
     expect(await p.locator(".dz-item").count()).toBe(Math.min(n(seg[2]), 50));
@@ -483,7 +485,15 @@ describe("11. Navigation", () => {
   const FIRST = new Set(["/accounts", "/import", "/work/today", "/overview", "/admin"]);
   const consoleErrors: string[] = [];
   const watch = (p: Page, where: string) => p.on("console", (m: any) => m.type() === "error" && !/status of 404/.test(m.text()) && consoleErrors.push(`${where}: ${m.text().slice(0, 160)}`));
-  const tabs = async (p: Page) => (await p.locator(".ab-sb .ab-ni .ab-ni-l").allInnerTexts()).map((t: string) => t.replace(/\d+$/, "").trim());
+  // A module's pages are listed in its rail pop-up: open it, read them, close it.
+  const tabs = async (p: Page, section = "Admin") => {
+    await p.locator(`.ab-sb .rl-way[title="${section}"]`).click();
+    const d = p.getByRole("dialog", { name: section });
+    const out = (await d.locator(".v7-link").allInnerTexts()).map((t: string) => t.replace(/\d+$/, "").trim());
+    await p.keyboard.press("Escape");
+    await d.waitFor({ state: "detached" });
+    return out;
+  };
   async function as(role: "rep" | "viewer" | "limited" | "full") {
     const c = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
     await c.addCookies([
@@ -500,8 +510,16 @@ describe("11. Navigation", () => {
       expect(await p.title(), pg.href).toBe(`${pg.title ?? pg.label} · ABM Intelligence`);
       if (pg.h1 !== null) expect((await p.locator("main h1").first().textContent())?.trim(), pg.href).toMatch(pg.h1 ?? new RegExp(`^${pg.label}$`));
       expect((await p.locator('.nav-crumbs [aria-current="page"]').textContent())?.trim(), pg.href).toBe(FIRST.has(pg.href) ? pg.section : pg.label);
-      expect((await p.locator(".ab-sb .ab-ni.on .ab-ni-l").innerText()).trim(), pg.href).toBe(pg.label);
-      expect((await p.locator(".ab-sb .ab-grp:has(.ab-ni.on) :is(.rl-cap, .rl-long)").first().textContent())?.trim(), pg.href).toBe(pg.section);
+      if (pg.section === "Accounts") {
+        // The records sit in the rail itself.
+        expect((await p.locator(".ab-sb .rl-grp.direct .ab-ni.on .ab-ni-l").innerText()).trim(), pg.href).toBe(pg.label);
+      } else {
+        // Every other module is one rail button, lit while on one of its pages; its pop-up marks the page.
+        const way = p.locator(".ab-sb .rl-way.current");
+        expect(await way.getAttribute("title"), pg.href).toBe(pg.section);
+        await way.click();
+        expect((await p.locator('dialog[open] a[aria-current="page"]').innerText()).trim(), pg.href).toContain(pg.label);
+      }
       await p.close();
     }
     const home = await open("/");
@@ -527,7 +545,7 @@ describe("11. Navigation", () => {
     await p.close();
   });
 
-  it("the narrow rail opens a module's pages beside it, and widening is remembered", async () => {
+  it("the narrow rail opens a module's pages in a pop-up, and widening is remembered", async () => {
     const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await c.addCookies([{ name: "abm_session", value: session.token, url: BASE }, { name: "abm_mode", value: "super", url: BASE }, { name: "abm_client", value: session.client, url: BASE }]);
     const p = await c.newPage();
@@ -535,9 +553,9 @@ describe("11. Navigation", () => {
     await p.goto(`${BASE}/accounts`, { waitUntil: "networkidle" });
     expect(await p.locator('.ab-sb a[href="/review"]').isVisible()).toBe(false);
     await p.locator(".rl-way", { hasText: "Engage" }).click();
-    await p.locator('.ab-sb a[href="/review"]').click();
+    await p.getByRole("dialog", { name: "Engage" }).locator('a[href="/review"]').click();
     await p.waitForURL(/\/review/);
-    expect(await p.locator('.rl-grp.here .rl-way').count()).toBe(1);
+    expect(await p.locator(".rl-way.current").count()).toBe(1);
     await p.locator(".rl-id").click();
     expect(await p.evaluate(() => [document.documentElement.dataset.nav, localStorage.getItem("abm-nav")])).toEqual(["wide", "full"]);
     expect(await p.locator('.ab-sb a[href="/crm/tasks"]').isVisible()).toBe(true);
@@ -641,9 +659,12 @@ describe("12. Session security", () => {
   }
   /** Use a row's menu on Team & Access, and wait until the change has been saved. */
   async function menu(admin: Page, name: string, item: string) {
-    await admin.locator(`summary[aria-label="More for ${name}"]`).first().click();
+    await admin.locator(`button[aria-label="More for ${name}"]`).first().click();
     const saved = admin.waitForResponse((r: { request: () => { method: () => string; headers: () => Record<string, string> } }) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]));
-    await admin.getByRole("menuitem", { name: item }).click();
+    await admin.locator("dialog[open]").getByRole("menuitem", { name: item }).click();
+    // A step that ends access asks first, in the v7 confirm pop-up.
+    const ask = admin.getByRole("dialog", { name: "Are you sure?" });
+    if (await ask.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await ask.getByRole("button", { name: "Confirm" }).click();
     await saved;
   }
 
@@ -670,7 +691,6 @@ describe("12. Session security", () => {
 
     // A Super Admin signs the Rep out everywhere from Team & Access.
     const admin = await open("/team?tab=people");
-    admin.on("dialog", (d: { accept: () => Promise<void> }) => d.accept());
     await menu(admin, "E2E Rep", "Sign out everywhere");
 
     // The Rep's very next click: sent to sign in, told why, and the old cookie is gone.
@@ -839,25 +859,18 @@ describe("14. Motion", () => {
     await p.close();
   }, 60_000);
 
-  it("menus grow out of the button that opened them, from the corner they hang from", async () => {
+  it("menus open as v7 pop-ups that ease in", async () => {
     const p = await open("/people?view=list");
-    // A row's ⋯ menu hangs from the right edge of its button: it grows from its top right corner.
-    const more = p.locator(".pp-rowact .pf-more").first();
-    await more.locator("summary").click();
-    const row = await more.locator(".pf-menu").evaluate((el: HTMLElement) => {
-      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), b = el.parentElement!.querySelector("summary")!.getBoundingClientRect();
-      return { name: cs.animationName, origin: cs.transformOrigin, w: cs.width, right: r.right, top: r.top, btnRight: b.right, btnBottom: b.bottom };
-    });
-    expect(row.name).toBe("menu-in");
-    expect(row.origin).toBe(`${row.w} 0px`);
-    expect(Math.abs(row.right - row.btnRight)).toBeLessThan(2);
-    expect(row.top).toBeGreaterThanOrEqual(row.btnBottom);
-    await more.locator("summary").click();
-    // The account menu opens upward from the bottom of the sidebar: it grows from its bottom left corner.
+    // A row's ⋯ opens a centred pop-up titled with the person, listing their actions.
+    await p.locator('button[aria-label^="Actions for"]').first().click();
+    const row = p.locator("dialog.v7d[open]");
+    expect(await row.evaluate((el: HTMLElement) => getComputedStyle(el).animationName)).toBe("v7d-in");
+    expect(await row.locator('[role="menu"] :is(a, button)').count()).toBeGreaterThan(0);
+    await p.keyboard.press("Escape");
+    await row.waitFor({ state: "detached" });
+    // The account button opens the workspace pop-up.
     await p.getByRole("button", { name: /^Account:/ }).click();
-    const acc = await p.locator(".ab-pop.up").evaluate((el: HTMLElement) => { const cs = getComputedStyle(el); return { name: cs.animationName, origin: cs.transformOrigin, h: cs.height }; });
-    expect(acc.name).toBe("menu-in");
-    expect(acc.origin).toBe(`0px ${acc.h}`);
+    expect(await p.locator("dialog.v7d[open]").evaluate((el: HTMLElement) => getComputedStyle(el).animationName)).toBe("v7d-in");
     await p.close();
   });
 
@@ -871,7 +884,7 @@ describe("14. Motion", () => {
     await p.locator(`input[name="ids"][value="${id}"]`).waitFor({ state: "detached", timeout: 15_000 });
     expect(await folds(p), "no frame of a row closing up").toEqual([]);
     await p.getByRole("button", { name: /^Account:/ }).click();
-    expect(await p.locator(".ab-pop.up").evaluate((el: HTMLElement) => getComputedStyle(el).animationName)).toBe("none");
+    expect(await p.locator("dialog.v7d[open]").evaluate((el: HTMLElement) => getComputedStyle(el).animationName)).toBe("none");
     await p.close();
   });
 });
@@ -887,12 +900,11 @@ describe("15. Page entrances leave nothing behind", () => {
       return m.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) ? [] : [el.textContent!.trim()];
     }));
   const settle = (p: Page) => p.waitForTimeout(700); // the entrance (420 ms, staggered) has played
-  const openMenu = async (p: Page, details: Page): Promise<Page> => {
-    const summary = details.locator(":scope > summary");
-    await summary.evaluate((el: HTMLElement) => el.scrollIntoView({ block: "center" }));
-    await summary.click();
-    await p.waitForTimeout(250); // the menu's grow-in
-    const menu = details.locator(':scope > [role="menu"]');
+  const openMenu = async (p: Page, button: Page): Promise<Page> => {
+    await button.evaluate((el: HTMLElement) => el.scrollIntoView({ block: "center" }));
+    await button.click();
+    await p.waitForTimeout(300); // the pop-up's ease-in
+    const menu = p.locator('dialog[open] [role="menu"]');
     expect(await menu.locator("a, button").count(), "the menu opened").toBeGreaterThan(0);
     return menu;
   };
@@ -906,9 +918,9 @@ describe("15. Page entrances leave nothing behind", () => {
   });
 
   it.each<[string, string, (p: Page) => Page]>([
-    ["Today: the ⋯ menu, over the first card", "/work/today", (p) => p.locator("header.pf-head details.pf-more")],
-    ["Approvals: the Type filter, over the evidence", "/review", (p) => p.locator("details.pf-pick", { has: p.locator("summary", { hasText: /^Type:/ }) })],
-    ["People: the last row's menu, over the pager", "/people?view=list", (p) => p.locator("details.pf-more", { has: p.locator('summary[aria-label^="Actions for"]') }).last()],
+    ["Today: the ⋯ menu, over the first card", "/work/today", (p) => p.locator('header.pf-head button[aria-label="More actions"]').first()],
+    ["Approvals: the Type filter, over the evidence", "/review", (p) => p.locator(".pf-pick-btn", { hasText: /^Type:/ }).first()],
+    ["People: the last row's menu, over the pager", "/people?view=list", (p) => p.locator('button[aria-label^="Actions for"]').last()],
   ])("menus open on top. %s", async (_name, path, find) => {
     const p = await open(path);
     await settle(p);
@@ -927,7 +939,7 @@ describe("15. Page entrances leave nothing behind", () => {
     const at = await bar.evaluate((el: HTMLElement) => { const b = el.getBoundingClientRect(); return { gap: innerHeight - b.bottom, off: b.left + b.width / 2 - innerWidth / 2 }; });
     expect(Math.abs(at.gap - 24), "24 px above the bottom of the screen, not of the list").toBeLessThan(2);
     expect(Math.abs(at.off), "centred on the screen").toBeLessThan(2);
-    const menu = await openMenu(p, bar.locator("details.pf-more"));
+    const menu = await openMenu(p, bar.locator('button[aria-haspopup="dialog"]').first());
     expect(await covered(menu)).toEqual([]);
     await p.close();
   });
@@ -938,7 +950,7 @@ describe("15. Page entrances leave nothing behind", () => {
     // The shell's top bar also sticks at the top and sits over the stuck toolbar; take it out of
     // the way so the toolbar is compared with the list alone.
     await p.addStyleTag({ content: "header.nav { visibility: hidden !important; }" });
-    await p.locator('summary[aria-label^="Actions for"]').nth(12).evaluate((el: HTMLElement) => el.scrollIntoView({ block: "start" }));
+    await p.locator('button[aria-label^="Actions for"]').nth(12).evaluate((el: HTMLElement) => el.scrollIntoView({ block: "start" }));
     await p.waitForTimeout(100);
     const r = await p.locator(".pf-bar.sticky").evaluate((bar: HTMLElement) => {
       const b = bar.getBoundingClientRect(), list = document.querySelector(".pf-table")!.getBoundingClientRect();
@@ -952,7 +964,7 @@ describe("15. Page entrances leave nothing behind", () => {
   it("with reduced motion nothing animates in, and menus open on top", async () => {
     const p = await open("/work/today");
     await p.emulateMedia({ reducedMotion: "reduce" });
-    const menu = await openMenu(p, p.locator("header.pf-head details.pf-more"));
+    const menu = await openMenu(p, p.locator('header.pf-head button[aria-label="More actions"]').first());
     expect(await covered(menu)).toEqual([]);
     await p.close();
   });
@@ -1128,8 +1140,8 @@ describe("18. A company record leads with the next step, why it fits and its sco
   it("has one main button, with both research options in More", async () => {
     const p = await openRecord();
     expect(await p.locator(".rc7-head .pf-act > .btn-primary").count()).toBe(1);
-    await p.locator(".rc7-head .pf-more > summary").click();
-    const menu = p.locator(".rc7-head .pf-menu");
+    await p.locator('.rc7-head button[aria-label="Company actions"]').first().click();
+    const menu = p.locator('dialog[open] [role="menu"]');
     expect(await menu.locator(".rc-menu-h").textContent()).toBe("Research again");
     expect(await menu.locator(".rc-menu-2").allTextContents()).toEqual([expect.stringMatching(/^Continue/), expect.stringMatching(/^Start over/)]);
     await p.close();
@@ -1212,7 +1224,7 @@ describe("22. One list of company stages", () => {
   it("the Companies stage filter lists exactly the nine stages and three side states", async () => {
     const p = await open("/accounts?owner=any");
     const opts = await p.locator('select[aria-label="Status"] option').allInnerTexts();
-    expect(opts[0]).toBe("Any stage");
+    expect(opts[0]).toBe("All statuses");
     expect(opts.slice(1).map((o: string) => o.replace(/ \(\d+\)$/, ""))).toEqual(NAMES);
     await p.close();
   });

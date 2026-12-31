@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { askConfirm } from "@/components/v7-dialog";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Building2, ChevronRight, CornerDownLeft, Loader2, Search, User, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, ChevronRight, CornerDownLeft, Loader2, Search, User, Zap, X } from "lucide-react";
 import { SECTIONS } from "@/lib/nav";
 import { assignToMeAction, manualHandoffAction, runAccountAction } from "@/app/actions";
 import { toast } from "@/components/client";
@@ -122,9 +123,9 @@ export function CommandPalette({ canAct = true, extras = true, superAdmin = fals
       { id: "task", label: "Add a task", sub: "About this company", run: () => { setOpen(false); openTask({ accountId: id, label: target.label, origin: "palette" }); } },
     ];
   }, [target, canAct, go, router]);
-  const runVerb = (v: Verb | undefined) => {
+  const runVerb = async (v: Verb | undefined) => {
     if (!v || busy) return;
-    if (v.confirm && !window.confirm(v.confirm)) return;
+    if (v.confirm && !(await askConfirm(v.confirm))) return;
     void v.run();
   };
   const list: (Hit | Verb)[] = target ? verbs : hits;
@@ -134,6 +135,7 @@ export function CommandPalette({ canAct = true, extras = true, superAdmin = fals
   return (
     <div className="palette-backdrop" onMouseDown={() => setOpen(false)}>
       <div className="palette" role="dialog" aria-label="Command palette" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="v7d-h"><h2>{target ? target.label : "Search"}</h2><button type="button" className="v7d-x" onClick={() => setOpen(false)} aria-label="Close"><X size={18} strokeWidth={1.7} aria-hidden /></button></div>
         <div className="palette-input">
           {target ? <button type="button" className="br-icon" onClick={() => { setTarget(null); setI(0); }} aria-label="Back"><ArrowLeft size={16} /></button> : <Search size={17} />}
           {target && <span className="pal-target">{target.label}</span>}

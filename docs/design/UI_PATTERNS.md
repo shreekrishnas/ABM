@@ -112,6 +112,28 @@ renders, so the links follow tabs and empty sections with no second list to main
 selector to narrow it (`index="h2.ig2-h"` on Integrations lists groups, not every service). It
 shows from three headings up, scrolls smoothly (instantly under reduced motion) and is hidden in print.
 
+## 9d. Menu and pop-ups (v7)
+
+The rail and every pop-up follow the reference's single `<dialog>` pattern.
+
+- **Rail**: Pages, Search; Home and the four records; one button per module (Discover, Engage,
+  Insights, Admin) that opens the module's pages in a pop-up and is lit (`.rl-way.current`)
+  while you're on one of them; Approvals, Tasks and Ask Vega with counts in the wide menu only;
+  Saved; the account button. Pages opens "All screens" (wide pop-up, searchable, three columns).
+- **Pop-up** (`V7Dialog`): centred, 500 px, radius 26, serif title, round ✕, warm blurred
+  backdrop, eases in over 0.22 s (none with reduced motion). Closes on ✕, Escape or a click
+  outside. `variant="wide"` for the screen map, `variant="peek"` for side sheets (446 px, full
+  height, slides in): notifications, background jobs.
+- **Action menus** (`Sheet`): any ⋯ button, row actions, bulk "More", tab "More" and pick
+  filters open a pop-up titled with the thing they act on; picking an item closes it.
+- **Forms in pop-ups**: label above the field, sand fields radius 15, selects as pills, one dark
+  pill submit (`v7-submit`). Add company, New task, New deal and Edit fact all use this.
+- **Confirm** (`askConfirm`): a destructive step asks in a small pop-up ("Are you sure?", the
+  message, a dark confirm pill and Cancel). Never the browser's grey `confirm()`.
+- **Toast**: a dark pill at the bottom centre with an icon and a dismiss ✕.
+- **Record preview**: the peek drawer is a 446 px rounded sheet on the right that slides in.
+- **Toolbar filters**: native selects styled as sand pills reading "All owners", "All statuses".
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

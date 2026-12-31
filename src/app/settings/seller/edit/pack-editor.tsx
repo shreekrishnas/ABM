@@ -11,6 +11,7 @@ import type { SellerProfile } from "@/lib/seller/types";
 import { validatePack } from "@/lib/seller/schema";
 import { changedSections, friendlyProblem, sectionLabel } from "@/lib/seller/diff";
 import { toast } from "@/components/client";
+import { askConfirm } from "@/components/v7-dialog";
 import { Card, cx } from "@/components/ui";
 import { resetPackAction, restorePackAction, savePackAction } from "../actions";
 import { formatDateTime, plural } from "@/lib/plain-text";
@@ -124,7 +125,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
     }
   }
 
-  function save() {
+  async function save() {
     const toSave = mode === "json" ? applyJson() : pack;
     if (!toSave) return;
     const p = validatePack(toSave);
@@ -133,7 +134,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
       toast({ ok: false, message: `${p.length} problem${p.length === 1 ? "" : "s"} to fix before saving` });
       return;
     }
-    if (toSave.autonomy !== base.autonomy && toSave.autonomy !== "review_all" && !window.confirm(`Approval changes to "${AUTONOMY.find((a) => a.value === toSave.autonomy)?.label}". Emails that pass every check will be sent without a person reviewing them. Continue?`)) return;
+    if (toSave.autonomy !== base.autonomy && toSave.autonomy !== "review_all" && !(await askConfirm(`Approval changes to "${AUTONOMY.find((a) => a.value === toSave.autonomy)?.label}". Emails that pass every check will be sent without a person reviewing them. Continue?`))) return;
     start(async () => {
       const r = await savePackAction(sellerId, JSON.stringify(toSave), note);
       setServerProblems(r?.problems ?? []);
@@ -348,7 +349,7 @@ export function PackEditor({ sellerId, base, builtIn, source, revisions }: { sel
             ))}
           </ol>
           {!builtIn && (
-            <button type="button" className="btn btn-ghost btn-sm mt-3" disabled={pending} onClick={() => window.confirm("Go back to the built-in pack from code? Your edits stay in the history and can be restored.") && start(async () => { const res = await resetPackAction(sellerId); toast(res); if (res?.ok) router.refresh(); })}><RotateCcw size={13} /> Reset to built-in</button>
+            <button type="button" className="btn btn-ghost btn-sm mt-3" disabled={pending} onClick={async () => (await askConfirm("Go back to the built-in pack from code? Your edits stay in the history and can be restored.", "Reset")) && start(async () => { const res = await resetPackAction(sellerId); toast(res); if (res?.ok) router.refresh(); })}><RotateCcw size={13} /> Reset to built-in</button>
           )}
         </Card>
       </aside>

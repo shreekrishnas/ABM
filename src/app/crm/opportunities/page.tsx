@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Sheet } from "@/components/v7-dialog";
 import { peopleInView } from "@/lib/people";
 import { PeekPanel, closeHref, peekHref } from "@/components/peek/panel";
 import type { OppStage } from "@prisma/client";
@@ -67,9 +68,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
   // A card's ⋯: move it, or set the close date when it has none (the same actions as before).
   const cardMenu = (o: (typeof opps)[number]) => (
-    <details className="pf-more op-more">
-      <summary className="btn btn-ghost btn-icon btn-sm" aria-label={`Actions for ${o.name}`}><MoreHorizontal size={15} /></summary>
-      <div className="pf-menu" role="menu">
+    <Sheet trigger={<><MoreHorizontal size={15} /></>} title={o.name} label={`Actions for ${o.name}`} triggerClass="btn btn-ghost btn-icon btn-sm">
         {!o.closeDate && !o.closedAt && (
           <ActionForm action={setDealDetailsAction.bind(null, o.id)} className="op-setdate2">
             <label htmlFor={`cd-${o.id}`}>Set close date</label>
@@ -79,8 +78,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         {!["won", "lost"].includes(o.stage) && <OppMoveItems id={o.id} stage={o.stage} />}
         <Link href={peekHref("/crm/opportunities", keep, "a", o.accountId)} scroll={false}>Preview the company</Link>
         <Link href={`/accounts/${o.accountId}?tab=crm`}>Open the company&apos;s deals</Link>
-      </div>
-    </details>
+      </Sheet>
   );
 
   // ── List view: sortable by value, close date, stage and owner ──
@@ -101,7 +99,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         title="Deals"
         help="Opening a deal moves the account to Opportunity and pauses automated outreach. Closed-lost goes to the watchlist and is recycled after 90 days."
         actions={
-          <Modal trigger={<><Plus size={16} /> New deal</>} title="Create a deal" eyebrow="Pipeline" triggerClass="btn btn-primary">
+          <Modal trigger={<><Plus size={16} /> New deal</>} title="New deal" triggerClass="btn btn-primary">
             <ActionForm action={createOpportunityAction} className="grid gap-3">
               <div><label className="field-label" htmlFor="oa">Account</label><select id="oa" name="accountId" required className="glass-select" defaultValue={account ?? ""}><option value="" disabled>Choose an account</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
               <div><label className="field-label" htmlFor="on">Name</label><input id="on" name="name" required className="glass-input" placeholder="Platform — annual" /></div>

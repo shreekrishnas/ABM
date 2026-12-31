@@ -1,12 +1,12 @@
 "use client";
 
-// Notifications: a bell in the top bar and a side panel. Built from existing records on open;
+// Notifications: a bell in the top bar and a v7 side pop-up. Built from existing records on open;
 // "unread" is whatever arrived after this browser last opened the panel.
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { ShieldAlert, AlertTriangle, Bell, CheckCircle2, ClipboardCheck, DollarSign, Globe2, Handshake, ListTodo, MessageSquareReply, TrendingUp, X } from "lucide-react";
+import { V7Dialog } from "@/components/v7-dialog";
+import { ShieldAlert, AlertTriangle, Bell, CheckCircle2, ChevronRight, ClipboardCheck, DollarSign, Globe2, Handshake, ListTodo, MessageSquareReply, TrendingUp } from "lucide-react";
 import type { Notice } from "@/lib/notifications";
 
 const KEY = "abm:notices-seen";
@@ -61,30 +61,22 @@ export function NotificationBell() {
         <Bell size={17} strokeWidth={1.75} />
         {unread > 0 && <span className="nav-dotcount tnum">{unread > 9 ? "9+" : unread}</span>}
       </button>
-      {/* Drawn on <body>: the glass top bar would otherwise trap the fixed panel inside it. */}
-      {open && typeof document !== "undefined" && createPortal(
-        <>
-          <div className="nb-scrim" onMouseDown={() => setOpen(false)} />
-          <aside className="nb-panel" role="dialog" aria-label="Notifications">
-            <header className="nb-head"><h2>Notifications</h2><button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => setOpen(false)} aria-label="Close"><X size={16} /></button></header>
-            <div className="nb-list">
-              {items === null ? <p className="nb-empty">Loading…</p>
-                : items.length === 0 ? <p className="nb-empty"><CheckCircle2 size={18} /> You&apos;re all caught up.</p>
-                : items.map((n) => {
-                    const Icon = ICON[n.kind];
-                    return (
-                      <Link key={n.id} href={n.href} className={`nb-item${!seen || n.at > seen ? " new" : ""}`} onClick={() => setOpen(false)}>
-                        <span className={`nb-ic ${n.tone}`}><Icon size={15} /></span>
-                        <span className="nb-t"><b>{n.title}</b><small>{n.detail}</small></span>
-                        <span className="nb-at">{ago(n.at)}</span>
-                      </Link>
-                    );
-                  })}
-            </div>
-          </aside>
-        </>,
-        document.body,
-      )}
+      <V7Dialog open={open} onClose={() => setOpen(false)} title="Notifications" variant="peek">
+        <div className="v7-list">
+          {items === null ? <p className="v7-none">Loading…</p>
+            : items.length === 0 ? <p className="v7-none"><CheckCircle2 size={18} aria-hidden /> You&apos;re all caught up.</p>
+            : items.map((n) => {
+                const Icon = ICON[n.kind];
+                return (
+                  <Link key={n.id} href={n.href} className={`v7-row${!seen || n.at > seen ? " new" : ""}`} onClick={() => setOpen(false)}>
+                    <span className={`v7-ic ${n.tone}`}><Icon size={16} aria-hidden /></span>
+                    <span className="v7-row-t"><b>{n.title}</b><small>{n.detail} · {ago(n.at)}</small></span>
+                    <ChevronRight size={16} aria-hidden />
+                  </Link>
+                );
+              })}
+        </div>
+      </V7Dialog>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { PersonPeek } from "@/components/peek/peek";
+import { Sheet } from "@/components/v7-dialog";
 import { ListKeys } from "@/components/peek/list-keys";
 import Link from "next/link";
 import type { JourneyStage, Prisma } from "@prisma/client";
@@ -285,15 +286,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                               : <span className="muted" title={call.reason}>No</span>}
                           </td>
                           <td className="pp-rowact">
-                            <details className="pf-more">
-                              <summary className="btn btn-ghost btn-icon btn-sm" aria-label={`Actions for ${p.fullName}`}><MoreHorizontal size={15} /></summary>
-                              <div className="pf-menu" role="menu">
+                            <Sheet trigger={<><MoreHorizontal size={15} /></>} title={p.fullName} label={`Actions for ${p.fullName}`} triggerClass="btn btn-ghost btn-icon btn-sm">
                                 <Link href={`/people/${p.id}`}><Eye size={14} /> Open</Link>
                                 <Link href={`/people/${p.id}?edit=1`}><Pencil size={14} /> Edit</Link>
                                 {p.phone && call.ok && <a href={`tel:${p.phone}`}><Phone size={14} /> Call {p.phone}</a>}
                                 <ActionButton action={deletePersonAction.bind(null, p.id)} className="btn" confirm={`Delete ${p.fullName}? Their journeys and history are removed.`}><Trash2 size={14} /> Delete</ActionButton>
-                              </div>
-                            </details>
+                              </Sheet>
                           </td>
                         </tr>
                       );

@@ -1,4 +1,6 @@
 "use client";
+
+import { askConfirm } from "@/components/v7-dialog";
 import { deniedMessage } from "@/lib/roles";
 
 import { useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -6,6 +8,7 @@ import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 import type { ActionState } from "@/app/actions";
+import { V7Dialog } from "@/components/v7-dialog";
 
 /** Next.js redirect() works by throwing; those must pass through. */
 function isRedirect(e: unknown) {
@@ -35,10 +38,10 @@ function Toast({ state, onClose }: { state: ActionState; onClose: () => void }) 
   }, [state, onClose]);
   if (!state) return null;
   return (
-    <div role="status" className="animate-scale-in fixed bottom-6 right-6 z-[200] flex max-w-md items-start gap-2.5 rounded-2xl px-4 py-3 text-sm" style={{ background: "var(--surface-card-elevated)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-hover)", color: "var(--text-primary)" }}>
-      {state.ok ? <CheckCircle2 size={18} className="mt-0.5 shrink-0" style={{ color: "var(--status-success)" }} /> : <XCircle size={18} className="mt-0.5 shrink-0" style={{ color: "var(--status-danger)" }} />}
-      <span className="flex-1">{state.message}</span>
-      <button onClick={onClose} className="btn-icon btn -m-1 h-7 w-7" aria-label="Dismiss"><X size={14} /></button>
+    <div role="status" className={`v7-toast${state.ok ? "" : " bad"}`}>
+      {state.ok ? <CheckCircle2 size={16} aria-hidden /> : <XCircle size={16} aria-hidden />}
+      <span>{state.message}</span>
+      <button type="button" onClick={onClose} className="v7-toast-x" aria-label="Dismiss"><X size={14} aria-hidden /></button>
     </div>
   );
 }
@@ -53,8 +56,8 @@ export function ActionButton({ action, children, className = "btn btn-secondary"
         className={className}
         disabled={pending || disabled}
         title={title}
-        onClick={() => {
-          if (confirm && !window.confirm(confirm)) return;
+        onClick={async () => {
+          if (confirm && !(await askConfirm(confirm))) return;
           start(async () => {
             try {
               toast(await action());
@@ -172,38 +175,22 @@ function PendingAware({ children }: { children: (pending: boolean) => ReactNode 
   return <>{children(pending)}</>;
 }
 
-/** Glass modal opened by a trigger button. */
+/** A button that opens a v7 pop-up (title, round close, form inside). A successful ActionForm inside closes it. */
 export function Modal({ trigger, title, eyebrow, children, triggerClass = "btn btn-primary" }: { trigger: ReactNode; title: string; eyebrow?: string; children: ReactNode; triggerClass?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    // A successful ActionForm inside the modal closes it.
     const onSuccess = () => setOpen(false);
-    window.addEventListener("keydown", onKey);
     window.addEventListener("abm:form-success", onSuccess);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("abm:form-success", onSuccess);
-    };
+    return () => window.removeEventListener("abm:form-success", onSuccess);
   }, [open]);
   return (
     <>
-      <button className={triggerClass} onClick={() => setOpen(true)}>{trigger}</button>
-      {open && (
-        <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div className="glass-modal" role="dialog" aria-modal="true" aria-label={title}>
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
-                <h2 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>{title}</h2>
-              </div>
-              <button className="btn btn-icon" onClick={() => setOpen(false)} aria-label="Close"><X size={18} /></button>
-            </div>
-            {children}
-          </div>
-        </div>
-      )}
+      <button type="button" className={triggerClass} onClick={() => setOpen(true)}>{trigger}</button>
+      <V7Dialog open={open} onClose={() => setOpen(false)} title={title}>
+        {eyebrow && <p className="v7-sub v7-lead">{eyebrow}</p>}
+        <div className="v7-form">{children}</div>
+      </V7Dialog>
     </>
   );
 }

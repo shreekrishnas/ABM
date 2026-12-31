@@ -44,7 +44,10 @@ export function SearchField({ param = "q", placeholder = "Search…" }: { param?
 }
 
 
-/** A filter that applies the moment it changes, for the toolbar ("Owner: Mine ▾"). */
+// What "any" reads as in a toolbar select (v7: "All owners", "All statuses").
+const ALL: Record<string, string> = { Owner: "All owners", Status: "All statuses", Stage: "All stages", Priority: "All priorities", Sender: "All senders", Campaign: "All campaigns" };
+
+/** A filter that applies the moment it changes, for the toolbar (v7: a plain select, "All owners ▾"). */
 export function QuickSelect({ f, value, label, anyValue = "" }: { f: FilterDef; value?: string; label?: string; anyValue?: string }) {
   const { sp, set, pending } = useUrlParams();
   // anyValue: what "any" writes to the address when the page has a default of its own (e.g. "Mine" for Reps).
@@ -52,9 +55,9 @@ export function QuickSelect({ f, value, label, anyValue = "" }: { f: FilterDef; 
   const v = raw === anyValue ? "" : raw;
   return (
     <label className={`pf-quick${v ? " on" : ""}${pending ? " busy" : ""}`}>
-      <span>{label ?? f.label}</span>
+      <span className="sr-only">{label ?? f.label}</span>
       <select value={v} onChange={(e) => set({ [f.key]: e.target.value || anyValue || null })} aria-label={label ?? f.label}>
-        <option value="">{f.any}</option>
+        <option value="">{ALL[label ?? f.label] ?? f.any}</option>
         {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}{o.n != null ? ` (${o.n})` : ""}</option>)}
       </select>
     </label>

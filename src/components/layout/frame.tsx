@@ -3,6 +3,7 @@
 // Server-safe pieces only; the interactive ones (search, filters, chips, bulk bar) are in ./client.tsx.
 
 import { SectionIndex } from "./section-index";
+import { Sheet } from "@/components/v7-dialog";
 import { HelpTip } from "@/components/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -33,13 +34,10 @@ export function PageHead({ eyebrow, title, sub, help, actions, more, lead, index
   return index ? <>{head}<SectionIndex levels={typeof index === "string" ? index : undefined} /></> : head;
 }
 
-/** The ⋯ menu for actions that don't earn a button. Children are links or buttons (each gets the menu-item look). */
+/** The ⋯ button for actions that don't earn a button: opens a v7 pop-up of rows (links or buttons). */
 export function MoreMenu({ children, label = "More actions", align = "right" }: { children: ReactNode; label?: string; align?: "left" | "right" }) {
   return (
-    <details className={cx("pf-more", align === "left" && "left")}>
-      <summary className="btn btn-secondary btn-icon" aria-label={label} title={label}><MoreHorizontal size={16} /></summary>
-      <div className="pf-menu" role="menu">{children}</div>
-    </details>
+    <Sheet trigger={<MoreHorizontal size={16} />} title={label === "More actions" ? "Actions" : label} label={label} triggerClass={cx("btn btn-secondary btn-icon", align === "left" && "left")}>{children}</Sheet>
   );
 }
 
@@ -98,15 +96,12 @@ export function ViewTabs({ items, label = "Views" }: { items: ViewItem[]; label?
 }
 
 /**
- * A filter picked from a short menu ("Type: All types ▾"). Children are links; the one with
- * aria-current="true" is shown as chosen. Server-rendered, so every option is a shareable address.
+ * A filter picked from a v7 pop-up ("Type: All types ▾"). Children are links; the one with
+ * aria-current="true" is shown as chosen. Every option is a shareable address.
  */
 export function PickMenu({ label, current, on, children }: { label: string; current: ReactNode; on?: boolean; children: ReactNode }) {
   return (
-    <details className="pf-more pf-pick">
-      <summary className={cx("btn btn-secondary btn-sm", on && "on")}>{label}: <b>{current}</b> <ChevronDown size={13} aria-hidden /></summary>
-      <div className="pf-menu" role="menu" aria-label={label}>{children}</div>
-    </details>
+    <Sheet trigger={<>{label}: <b>{current}</b> <ChevronDown size={13} aria-hidden /></>} title={label} triggerClass={cx("btn btn-secondary btn-sm pf-pick-btn", on && "on")}>{children}</Sheet>
   );
 }
 

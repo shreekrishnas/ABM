@@ -46,3 +46,7 @@ each page its own v7 layout and check every feature, metric and action is still 
   fonts and icons included; only prototype-only parts are left out. The app-wide top strip
   (trail, jobs, notifications) stays for now.
 - Known, not from this batch: the signal timeline chart logs a hydration warning in development.
+- Menu and pop-ups corrected to the reference: the rail opens each module in a pop-up, the
+  account button opens the workspace pop-up, and every dropdown, form window, notification
+  panel, search, record preview, confirm and toast uses the v7 dialog look. Login card now
+  matches the reference (icon tile, "Sign in", dark button) while keeping Google sign-in.

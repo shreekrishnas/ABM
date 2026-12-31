@@ -29,28 +29,19 @@ const ROLES: Record<string, NavViewer | undefined> = {
 const admin = SECTIONS.find((s) => s.key === "admin")!;
 const labels = (items: { label: string }[]) => items.map((p) => p.label);
 const counts = { review: 0, handoffs: 0, tasks: 0 };
-// The rail lists every page by module (in place when wide, beside it when narrow); this reads the labels in one module.
+// The rail shows one button per module; this renders it for a viewer.
 const asAccess = (viewer: NavViewer | undefined): Access => ({ name: "Pat Rep", email: "pat@example.com", canSuperAdmin: Boolean(viewer?.can), superAdmin: Boolean(viewer?.on), clients: ["a"], state: "ok", choices: [{ id: "a", name: "Client A" }], picked: "a", everyClient: false });
 const menu = (at: string, viewer: NavViewer | undefined, extras = true) => {
   path = at;
   return renderToStaticMarkup(<Shell counts={counts} access={asAccess(viewer)} extras={extras}><p>page</p></Shell>);
 };
-const groupOf = (html: string, heading: string) => {
-  const groups = html.split(/class="ab-grp/).slice(1);
-  // A module opens from a button in the rail; its pages sit in a group labelled with its name. The
-  // records (Accounts) and Clients are listed directly under a caption.
-  const g = groups.find((x) => new RegExp(`role="group" aria-label="${heading}"|class="ab-h rl-cap"><span>${heading}<`).test(x)) ?? "";
-  return g;
-};
-const tabsOn = (at: string, viewer: NavViewer | undefined, extras = true) =>
-  [...groupOf(menu(at, viewer, extras), admin.label).matchAll(/class="ab-ni-l">([^<]+)</g)].map((m) => m[1].replace(/&amp;/g, "&"));
-
 describe("module tabs by role", () => {
   it("lists Integrations and Team & Access only for Super Admins with the mode on", () => {
     for (const [role, viewer] of Object.entries(ROLES)) {
       const want = viewer?.on ? ["Overview", "Integrations", "Account Brain", "Settings", "Team & Access"] : ["Overview", "Account Brain", "Settings"];
       expect(labels(shown(admin.items, true, "/admin", viewer)), role).toEqual(want);
-      expect(tabsOn("/admin", viewer), role).toEqual(want);
+      // The rail offers Admin as one button for every role; its pages open in the v7 section pop-up.
+      expect(menu("/admin", viewer), role).toMatch(/class="rl-way current" title="Admin" aria-haspopup="dialog"/);
     }
   });
 
@@ -84,8 +75,8 @@ describe("top-bar trail and active tab", () => {
     path = "/crm/opportunities";
     const html = renderToStaticMarkup(<AppNav counts={counts} discover={0} sellerName="A" superAdmin={ROLES.rep} />);
     expect(html).toMatch(/<span aria-current="page" title="Deals">Deals<\/span>/);
-    // The left menu lights the same page.
-    expect(menu("/crm/opportunities", ROLES.rep)).toMatch(/class="ab-ni on" aria-current="page"[^>]*>[\s\S]*?class="ab-ni-l">Deals</);
+    // The left menu lights the section that holds it (its pages open in the section pop-up).
+    expect(menu("/crm/opportunities", ROLES.rep)).toMatch(/class="rl-way current" title="Engage"/);
   });
 
   it("below a page (a company, a person, a client's settings) links back up instead of claiming to be that page", () => {
