@@ -51,12 +51,14 @@ describe("hot intent is the act colour, never danger", () => {
   });
 });
 
-describe("cards have a visible edge", () => {
-  it("cards and the table box use the darker border; table row dividers keep the light one", () => {
-    for (const sel of [/^\.glass-card, \.glass-card-static$/, /^\.pf-rail$/, /^\.k-table-wrap$/]) {
-      const r = rules(sel).find((x) => /border: 1px solid/.test(x)) ?? "";
-      expect(r, String(sel)).toMatch(/border: 1px solid var\(--border-2\)/);
-    }
-    expect(rules(/^table\.data td, \.dir-table td/).join("")).toMatch(/border-bottom: 1px solid var\(--border-soft\)/);
+describe("v7: sections are flat, divided by hairlines", () => {
+  const v7 = readFileSync("src/app/v7.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  it("inside the app frame, cards lose their box (no border, shadow or fill) and the table box is open", () => {
+    expect(v7).toMatch(/\.sh-body :is\(\.glass-card,\.glass-card-static,[^)]*\)\{border:0;border-radius:0;box-shadow:none;background:transparent/);
+    expect(rules(/^\.k-table-wrap$/).join("")).toMatch(/border: 0/);
+  });
+  it("neighbouring sections are separated by a hairline, and table rows by the row line", () => {
+    expect(v7).toMatch(/\+:is\(\.glass-card-static,[^)]*\)\{padding-top:24px;border-top:1px solid var\(--border\)\}/);
+    expect(rules(/^table\.data td, \.dir-table td/).join("")).toMatch(/border-bottom: 1px solid var\(--border\)/);
   });
 });

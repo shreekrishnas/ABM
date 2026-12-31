@@ -6,6 +6,7 @@ import { activeSeller, resolveScope } from "@/lib/scope";
 import "./globals.css";
 import "./design.css";
 import "./ab.css";
+import "./v7.css";
 import { AppNav } from "@/components/shell/AppNav";
 import { NavProgress } from "@/components/shell/NavProgress";
 import { Shell } from "@/components/shell/Shell";
