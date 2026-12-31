@@ -134,6 +134,17 @@ The rail and every pop-up follow the reference's single `<dialog>` pattern.
 - **Record preview**: the peek drawer is a 446 px rounded sheet on the right that slides in.
 - **Toolbar filters**: native selects styled as sand pills reading "All owners", "All statuses".
 
+## 9e. Polish rules (alignment, fields, tables)
+
+- **Dropdowns:** every `<select>` in the app and in pop-ups uses one look: sand pill, no border, the same small chevron 14–19px from the right edge, `appearance: none`. Never the browser's own arrow, never a second style.
+- **Search bars** in a list toolbar (`.pf-bar2 .pf-search`) are at least 270px wide so the hint text fits; on phones they take the full row.
+- **Serif is for headings only.** A chip, caption or byline inside a serif heading (for example "Needs attention", a quote's byline) is set in the sans font.
+- **Stat tiles** sit at the top of their cell (`justify-content: flex-start`); wrapping labels get a two-line minimum so values in one row line up. Tiles that wrap onto a second row have no separator indent.
+- **Side-by-side sections** (two charts, a list and a side column) always have a visible gap (32–48px); a box with a border always has inner padding.
+- **Tables on phones** scroll sideways. Cells keep a minimum width (96px, first column 168px) so text never breaks one letter per line.
+- **Menus** never use an anchored drop-down that can run off the screen: use `Sheet`/`V7Dialog` (Views, row actions, more menus).
+- **Rail:** when the Saved list runs past the bottom, it fades out instead of cutting an item in half.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

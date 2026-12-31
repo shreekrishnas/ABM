@@ -50,3 +50,4 @@ each page its own v7 layout and check every feature, metric and action is still 
   account button opens the workspace pop-up, and every dropdown, form window, notification
   panel, search, record preview, confirm and toast uses the v7 dialog look. Login card now
   matches the reference (icon tile, "Sign in", dark button) while keeping Google sign-in.
+- 2026-12-31 polish pass: one dropdown style app-wide, wider search bars, serif kept to headings, stat tiles aligned, side columns spaced, phone tables scroll, Integrations grid aligned, Views menu moved into a v7 pop-up, rail Saved list fades (UI_PATTERNS 9e).

@@ -50,5 +50,6 @@ Reuse these before writing new markup. When a new reusable part is added, list i
 | `components/vega/*`, `assistant/*` | Ask Vega panel |
 | `layout/section-index.tsx` (`SectionIndex`) | "On this page" copper section links under a long page's header; use `PageHead index` (or a heading selector string) |
 | `v7-dialog.tsx` (`V7Dialog`) | The v7 pop-up: native `<dialog>`, serif title, ✕, Escape/backdrop close; `variant` wide or peek |
+| `saved-views.tsx` (`SavedViews`) | "Views": built-in and saved filter sets and "Save this view", in a `V7Dialog` |
 | `v7-dialog.tsx` (`Sheet`) | A button that opens an action list in a `V7Dialog`; used by `MoreMenu`, `PickMenu`, `TabMore` and row actions |
 | `v7-dialog.tsx` (`askConfirm`, `ConfirmHost`) | v7 confirm pop-up; `await askConfirm(message, okLabel)` returns true on confirm. Host is mounted in the root layout |
