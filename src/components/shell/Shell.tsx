@@ -31,6 +31,8 @@ export type Access = {
 // and admin. Every page keeps its address and its module (the top strip still reads "Engage ▾").
 const ORDER = ["prospecting", "engage", "insights", "admin"];
 const SHORT: Record<string, string> = { prospecting: "Discover" };
+const SAVED_KEY = "abm-saved";
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 /**
  * The frame every signed-in page lives in: the rail on the left and the page on the right.
@@ -46,6 +48,26 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
   // Modules someone folded away in the wide rail (remembered). The module you are in always shows.
   const [folded, setFolded] = useState<string[]>([]);
   const railRef = useRef<HTMLElement>(null);
+  // "Saved": the company and person records opened most recently in this browser (real records only).
+  const [saved, setSaved] = useState<{ href: string; name: string }[]>([]);
+  const [pagesOpen, setPagesOpen] = useState(false);
+  useEffect(() => {
+    try { setSaved(JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]")); } catch {}
+  }, []);
+  useEffect(() => {
+    if (!/^\/(accounts|people)\/[^/]+$/.test(path) || path === "/accounts/coverage") return;
+    // The page sets its title to the record's name once it has loaded.
+    const t = setTimeout(() => {
+      const name = document.title.split(" · ")[0]?.trim();
+      if (!name || /^(Company|Person|Page not found|ABM Intelligence)$/i.test(name)) return;
+      setSaved((list) => {
+        const next = [{ href: path, name }, ...list.filter((x) => x.href !== path)].slice(0, 3);
+        try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }, 900);
+    return () => clearTimeout(t);
+  }, [path]);
   useEffect(() => {
     setWide(document.documentElement.dataset.nav === "wide");
     try { setFolded(JSON.parse(localStorage.getItem("abm-nav-folded") ?? "[]")); } catch {}
@@ -82,6 +104,7 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
     try { localStorage.setItem("abm-nav", next ? "full" : "mini"); } catch {}
   };
   const toggleGroup = (key: string, el: HTMLElement) => {
+    if (inline() && key === "pages") { setPagesOpen((o) => !o); return; }
     if (inline()) {
       setFolded((f) => {
         const next = f.includes(key) ? f.filter((k) => k !== key) : [...f, key];
@@ -91,7 +114,7 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
       return;
     }
     const r = el.getBoundingClientRect();
-    setFly((f) => (f?.key === key ? null : { key, top: Math.max(8, Math.min(r.top - 6, window.innerHeight - 380)) }));
+    setFly((f) => (f?.key === key ? null : { key, top: key === "pages" ? 72 : Math.max(8, Math.min(r.top - 6, window.innerHeight - 380)) }));
   };
   const accounts = SECTIONS.find((s) => s.key === "accounts")!;
   const sections = ORDER.map((k) => SECTIONS.find((s) => s.key === k)!).filter(Boolean);
@@ -124,12 +147,27 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
           </div>
 
           <nav className="ab-sb-scroll rl-scroll" aria-label="Pages">
+            <div className={`ab-grp rl-grp rl-pages${fly?.key === "pages" ? " flown" : ""}${pagesOpen ? "" : " shut"}`} style={fly?.key === "pages" ? ({ "--fly-top": `${fly.top}px` } as React.CSSProperties) : undefined}>
+              <button type="button" className="ab-h rl-way" onClick={(e) => toggleGroup("pages", e.currentTarget)} aria-expanded={fly?.key === "pages" || pagesOpen} aria-controls="rl-pages" title="All screens">
+                <span className="ab-ic" aria-hidden><LayoutGrid size={18} strokeWidth={1.7} /></span>
+                <span className="rl-h-l"><span className="rl-short">Pages</span><span className="rl-long">All screens</span></span>
+                <ChevronDown size={12} strokeWidth={2} className="ab-h-i" aria-hidden />
+              </button>
+              {/* Drawn only while open, so each page has one link in the menu at rest. */}
+              {(fly?.key === "pages" || pagesOpen) && <div className="rl-list" id="rl-pages" role="group" aria-label="All screens">
+                <div className="rl-fly-h">All screens</div>
+                <button type="button" className="ab-ni ab-add" onClick={() => { setFly(null); window.dispatchEvent(new CustomEvent("abm:task", { detail: {} })); }} title="New task">
+                  <span className="ab-ic" aria-hidden><Plus size={18} strokeWidth={1.7} /></span><span className="ab-ni-l">New task</span>
+                </button>
+                {[{ key: "home", label: "Home", items: [{ href: "/", label: "Home", blurb: "", icon: HomeIcon } as NavPage] }, accounts, ...sections].map((s) => {
+                  const pages = shown(s.items, extras, path, viewer);
+                  return pages.length ? <div key={s.key} className="rl-sub"><div className="rl-sub-h">{s.label}</div>{pages.map((p) => item(p, Boolean(p.superAdmin)))}</div> : null;
+                })}
+              </div>}
+            </div>
             <div className="rl-tools">
               <button type="button" className="ab-ni ab-search" onClick={() => window.dispatchEvent(new Event("abm:palette"))} aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)">
                 <span className="ab-ic" aria-hidden><Search size={18} strokeWidth={1.7} /></span><span className="ab-ni-l">Search</span><kbd>⌘K</kbd>
-              </button>
-              <button type="button" className="ab-ni ab-add" onClick={() => window.dispatchEvent(new CustomEvent("abm:task", { detail: {} }))} aria-label="New task" title="New task">
-                <span className="ab-ic" aria-hidden><Plus size={18} strokeWidth={1.7} /></span><span className="ab-ni-l"><span className="rl-short">Task</span><span className="rl-long">New task</span></span>
               </button>
             </div>
 
@@ -161,6 +199,18 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
                 </div>
               );
             })}
+
+            {saved.length > 0 && (
+              <div className="ab-grp rl-grp direct rl-saved">
+                <div className="ab-h rl-cap rl-cap-on"><span>Saved</span></div>
+                {saved.map((x) => (
+                  <Link key={x.href} href={x.href} className={`ab-ni${path === x.href ? " on" : ""}`} aria-current={path === x.href ? "page" : undefined} title={x.name}>
+                    <span className="ab-ic rl-init" aria-hidden>{initials(x.name)}</span>
+                    <span className="ab-ni-l"><span className="rl-short">{x.name.split(/\s+/)[0]}</span><span className="rl-long">{x.name}</span></span>
+                  </Link>
+                ))}
+              </div>
+            )}
 
             {access && many && (
               <div className="ab-grp rl-grp direct">

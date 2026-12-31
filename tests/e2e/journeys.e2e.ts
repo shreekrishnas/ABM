@@ -907,7 +907,6 @@ describe("15. Page entrances leave nothing behind", () => {
 
   it.each<[string, string, (p: Page) => Page]>([
     ["Today: the ⋯ menu, over the first card", "/work/today", (p) => p.locator("header.pf-head details.pf-more")],
-    ["Companies: the ⋯ menu, over the sticky toolbar", "/accounts", (p) => p.locator("header.pf-head details.pf-more")],
     ["Approvals: the Type filter, over the evidence", "/review", (p) => p.locator("details.pf-pick", { has: p.locator("summary", { hasText: /^Type:/ }) })],
     ["People: the last row's menu, over the pager", "/people?view=list", (p) => p.locator("details.pf-more", { has: p.locator('summary[aria-label^="Actions for"]') }).last()],
   ])("menus open on top. %s", async (_name, path, find) => {
@@ -1088,33 +1087,32 @@ describe("17. Loading screens and the done check", () => {
   });
 });
 
-describe("18. A company record leads with what is true and one number", () => {
+describe("18. A company record leads with the next step, why it fits and its scores", () => {
   const openRecord = async () => {
     const p = await open("/review");
     await p.locator('.rv2-head a[href^="/accounts/"]').first().click();
     await p.waitForURL(/\/accounts\/[^/?]+$/);
-    await p.locator(".rc-band").waitFor();
+    await p.locator(".rc7-head").waitFor();
     return p;
   };
   const inView = (p: Page, sel: string) => p.locator(sel).evaluateAll((els: Element[]) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
 
-  it("shows the summary band and at least three quote cards without scrolling at 1440 × 900", async () => {
+  it("shows the header, outreach line, steps and the account scores without scrolling at 1440 × 900", async () => {
     const p = await openRecord();
     expect(p.viewportSize()).toEqual({ width: 1440, height: 900 });
-    expect(await inView(p, ".rc-band")).toBe(1);
-    expect(await inView(p, ".rc-ev .rc-q")).toBeGreaterThanOrEqual(3);
+    for (const sel of [".rc7-head", ".rc7-status", ".rc7-steps", ".rc7-scores h2"]) expect(await inView(p, sel), sel).toBe(1);
+    expect(await p.locator(".rc7-steps li").count()).toBe(9);
     await p.close();
   });
 
-  it("shows one score number until 'How the score is built' is opened", async () => {
+  it("shows four scores as bars, and the full breakdown under 'How the score is built'", async () => {
     const p = await openRecord();
-    const numbers = () => p.locator(".rc-pri-v b, .rc-built .rc-sv b").evaluateAll((els: HTMLElement[]) => els.filter((e) => e.checkVisibility()).length);
-    expect(await numbers()).toBe(1);
-    expect(await p.locator(".rc-pri-d").textContent()).toMatch(/fit|signal|company/);
+    expect(await p.locator(".rc7-scores dt").allInnerTexts()).toEqual(["Priority", "Fit", "Intent", "Engagement"]);
+    for (const t of await p.locator(".rc7-scores dd b").allInnerTexts()) expect(t).toMatch(/^(\d+|—)\/\d+$/);
+    expect(await p.locator(".rc7-note").textContent()).toMatch(/fit|signal|company|scored/);
     await p.locator(".rc-built > summary").click();
-    expect(await numbers()).toBeGreaterThanOrEqual(5);
     expect(await p.locator(".rc-built .rc-sn").first().textContent()).toMatch(/^Intent \d+ · Fit \d+ · Value \d+ · Timing \d+$/);
-    expect(await p.locator(".rc-built .rc-fit").count(), "the fit breakdown moved in here").toBe(1);
+    expect(await p.locator(".rc-built .rc-fit").count(), "the fit breakdown stays in here").toBe(1);
     await p.close();
   });
 
@@ -1129,9 +1127,9 @@ describe("18. A company record leads with what is true and one number", () => {
 
   it("has one main button, with both research options in More", async () => {
     const p = await openRecord();
-    expect(await p.locator(".rc-band .pf-act > .btn-primary").count()).toBe(1);
-    await p.locator(".rc-band .pf-more > summary").click();
-    const menu = p.locator(".rc-band .pf-menu");
+    expect(await p.locator(".rc7-head .pf-act > .btn-primary").count()).toBe(1);
+    await p.locator(".rc7-head .pf-more > summary").click();
+    const menu = p.locator(".rc7-head .pf-menu");
     expect(await menu.locator(".rc-menu-h").textContent()).toBe("Research again");
     expect(await menu.locator(".rc-menu-2").allTextContents()).toEqual([expect.stringMatching(/^Continue/), expect.stringMatching(/^Start over/)]);
     await p.close();
@@ -1142,13 +1140,14 @@ describe("20. Each colour means one thing", () => {
   const rgb = (p: Page, sel: string, prop: "color" | "backgroundColor" | "borderTopColor") => p.locator(sel).first().evaluate((el: Element, k: string) => getComputedStyle(el)[k as "color"], prop);
   const tokenRgb = (p: Page, token: string) => p.evaluate((t: string) => { const d = document.createElement("i"); d.style.color = `var(${t})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, token);
 
-  it("a hot company on Companies is a green pill, not rose", async () => {
+  it("a hot company on Companies shows green intent bars, not rose", async () => {
     const p = await open("/accounts");
-    const hot = p.locator(".dir-intent.hot");
+    const hot = p.locator(".co7-int.hot");
     expect(await hot.count(), "the sample data has a hot company").toBeGreaterThan(0);
-    const [bg, rose, danger, pill] = await Promise.all([rgb(p, ".dir-intent.hot", "backgroundColor"), tokenRgb(p, "--rose-ink"), tokenRgb(p, "--danger"), tokenRgb(p, "--pill")]);
-    expect(bg).toBe(pill);
-    expect([rose, danger]).not.toContain(await rgb(p, ".dir-intent.hot", "color"));
+    const sel = ".co7-int.hot .seg i.on";
+    const [bar, rose, danger, jade] = await Promise.all([rgb(p, sel, "backgroundColor"), tokenRgb(p, "--rose"), tokenRgb(p, "--danger"), tokenRgb(p, "--jade-3")]);
+    expect(bar).toBe(jade);
+    expect([rose, danger]).not.toContain(bar);
     await p.close();
   });
 
@@ -1212,7 +1211,7 @@ describe("22. One list of company stages", () => {
 
   it("the Companies stage filter lists exactly the nine stages and three side states", async () => {
     const p = await open("/accounts?owner=any");
-    const opts = await p.locator('select[aria-label="Stage"] option').allInnerTexts();
+    const opts = await p.locator('select[aria-label="Status"] option').allInnerTexts();
     expect(opts[0]).toBe("Any stage");
     expect(opts.slice(1).map((o: string) => o.replace(/ \(\d+\)$/, ""))).toEqual(NAMES);
     await p.close();
@@ -1221,16 +1220,16 @@ describe("22. One list of company stages", () => {
   it("a company shows the same stage word on Companies, its record and its preview, and the filter finds it", async () => {
     const p = await open("/accounts?owner=any");
     const row = p.locator("table tbody tr[data-row-select]").first();
-    const word = (await row.locator(".badge:has(.dot)").first().innerText()).trim();
+    const word = (await row.locator(".co7-stage").first().innerText()).trim();
     expect(NAMES).toContain(word);
     const peek = (await row.getAttribute("data-row-select"))!;
     const id = /peek=a_([^&]+)/.exec(peek)![1];
 
     const rec = await open(`/accounts/${id}`);
     expect((await rec.locator(".pf-rh-chips .badge:has(.dot)").first().innerText()).trim()).toBe(word);
-    const step = (await rec.locator(".pf-steps li.now span, .pf-steps li.stop span").first().innerText()).trim();
+    const step = (await rec.locator(".rc7-steps li.now span, .rc7-steps li.stop span").first().innerText()).trim();
     if (!["Paused", "Watching", "Ruled out"].includes(word)) expect(step).toBe(word);
-    expect(await rec.locator(".pf-steps li").count()).toBe(9);
+    expect(await rec.locator(".rc7-steps li").count()).toBe(9);
     await rec.close();
 
     const pk = await open(peek);
@@ -1238,11 +1237,11 @@ describe("22. One list of company stages", () => {
     if (!["Paused", "Watching", "Ruled out"].includes(word)) expect(now).toBe(word);
     await pk.close();
 
-    const label = (await p.locator('select[aria-label="Stage"] option').allInnerTexts()).find((o: string) => o.replace(/ \(\d+\)$/, "") === word)!;
-    await p.locator('select[aria-label="Stage"]').selectOption({ label });
+    const label = (await p.locator('select[aria-label="Status"] option').allInnerTexts()).find((o: string) => o.replace(/ \(\d+\)$/, "") === word)!;
+    await p.locator('select[aria-label="Status"]').selectOption({ label });
     await p.waitForURL(/[?&]stage=/);
     await p.waitForLoadState("networkidle");
-    const shown = await p.locator("table tbody tr[data-row-select] .badge:has(.dot)").allInnerTexts();
+    const shown = await p.locator("table tbody tr[data-row-select] .co7-stage").allInnerTexts();
     expect(shown.length).toBeGreaterThan(0);
     expect(new Set(shown.map((s: string) => s.trim()))).toEqual(new Set([word]));
     await p.close();
