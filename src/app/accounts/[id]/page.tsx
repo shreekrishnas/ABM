@@ -3,7 +3,7 @@ import { peopleInView } from "@/lib/people";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { FieldStatus } from "@prisma/client";
-import { AlertTriangle, CheckCircle2, ExternalLink, FileText, Flag, Handshake, Pencil, Lightbulb, Play, RotateCcw, ShieldAlert, Users, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, CircleCheck, Clock, ExternalLink, FileText, Flag, Handshake, Pencil, Lightbulb, Play, RotateCcw, ShieldAlert, Users, XCircle } from "lucide-react";
 import { db } from "@/lib/db";
 import { CONFIG } from "@/lib/config";
 import { PIPELINE_STATUS_LABEL, PROGRESS_LABEL } from "@/lib/stage-docs";
@@ -21,10 +21,9 @@ import { ResearchSummary } from "./research-summary";
 import { JobNote } from "@/components/job-note";
 import { WhyThisEmail } from "@/components/why-this-email";
 import type { DraftBrief } from "@/lib/outreach/brief";
-import { Crumbs } from "@/components/shell/Crumbs";
+import { tierLabel } from "@/lib/tier-label";
 import { FLOW_STEPS, accountStep } from "@/components/peek/stepper";
 import { stoppedWhy } from "@/lib/company-stage";
-const TAB_LABEL: Record<string, string> = { research: "Research", intake: "Imported data", people: "Buying group", outreach: "Outreach", activity: "Activity", crm: "Deals & tasks", pipeline: "Audit trail" };
 import { WebVisitsCard } from "@/components/web-visits";
 import { AddTaskButton } from "@/components/shell/QuickTask";
 import { BuyingGroupPlan } from "./buying-group";
@@ -38,7 +37,7 @@ import { MoreMenu, NextCard, RailCard, RailRow, RecordGrid, Seg } from "@/compon
 import { glanceForOne } from "@/lib/accounts/glance";
 import { StakeholdersCard } from "./stakeholders-card";
 import { EvidenceCards } from "./evidence-cards";
-import { TIER_WORD, dollars, isSalesReady, orderFacts, primaryAction, priorityDrivers, type RecordFact } from "@/lib/record-view";
+import { dollars, isSalesReady, orderFacts, primaryAction, priorityDrivers, type RecordFact } from "@/lib/record-view";
 import { researchAllowed } from "@/lib/admin/research-clients";
 import { formatDate, industryLabel, reasonText } from "@/lib/plain-text";
 
@@ -163,44 +162,59 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const drivers = priorityDrivers(a.priorityParts as Parameters<typeof priorityDrivers>[0]);
   const groups = new Set(a.contacts.map((c) => c.buyingRole ?? "unknown").filter((r) => r !== "unknown")).size;
 
-  return (
-    <div className="pf page-enter rc">
-      <Crumbs items={[{ label: "Companies", href: "/accounts" }, { label: a.name, href: tab !== "overview" ? `/accounts/${a.id}` : undefined }, ...(tab !== "overview" ? [{ label: TAB_LABEL[tab] ?? tab }] : [])]} />
+  // What to do next: a decision first, then a stop, then the next best action (shown once per page).
+  const nextSplit = (t: string) => {
+    // "What happened — what to do" reads best as the step (title) over what happened.
+    const cut = t.lastIndexOf(" — ");
+    const step = cut > 20 ? t.slice(cut + 3).split(/[;.]/)[0].trim() : "";
+    if (step.length >= 6 && step.length <= 70) return { title: step.charAt(0).toUpperCase() + step.slice(1), text: t.slice(0, cut).trim() + (t.slice(cut + 3).trim().length > step.length + 1 ? ` (${t.slice(cut + 3 + step.length).replace(/^[;.]\s*/, "").trim()})` : "") };
+    return { title: null as string | null, text: t };
+  };
+  const next: { tone?: "rose" | "olive"; label: string; title: string | null; text: string; action: (cls: string) => React.ReactNode } | null =
+    blockers.length > 0 ? { tone: "rose", label: blockers[0].type === "proposed_rejection" ? "Rejection proposed" : "Possible blocker", title: "Decide on this company", text: `${blockers[0].reason}. Nothing is ruled out until a person decides.`, action: (cls) => <Link href={`/review?type=${blockers[0].type}&pick=${blockers[0].id}`} className={cls}>Decide <ArrowRight size={15} aria-hidden /></Link> }
+    : stopReason && step ? { tone: "olive", label: "Stopped", title: step.label, text: stopReason, action: (cls) => step.kind === "research" ? <ActionButton action={reResearchAction.bind(null, a.id)} className={cls}><RotateCcw size={14} aria-hidden /> {step.label}</ActionButton>
+        : step.kind === "run" ? <ActionButton action={runAccountAction.bind(null, a.id, undefined)} className={cls}><Play size={14} aria-hidden /> {step.label}</ActionButton>
+        : <Link href={step.href} className={cls}>{step.label} <ArrowRight size={15} aria-hidden /></Link> }
+    : nextText ? { label: "Recommended next step", ...nextSplit(nextText), action: (cls) => pendingDrafts > 0 ? <Link href={`/accounts/${a.id}?tab=outreach`} className={cls}>Open drafts ({pendingDrafts}) <ArrowRight size={15} aria-hidden /></Link> : drafts.length > 0 ? <Link href={`/accounts/${a.id}?tab=outreach`} className={cls}>Review outreach <ArrowRight size={15} aria-hidden /></Link> : null }
+    : null;
+  const mqa = CONFIG.engagement.stages.MQA;
+  const scoreBars: { label: string; v: number | null; max: number; tone?: string }[] = [
+    { label: "Priority", v: a.priorityScore, max: 100, tone: "warm" },
+    { label: "Fit", v: a.fitScore, max: 100 },
+    { label: "Intent", v: reading ? Math.round(reading.score) : null, max: 100 },
+    { label: "Engagement", v: Math.round(a.engagementScore), max: mqa },
+  ];
+  const groupList = a.contacts.filter((c) => c.buyingRole && c.buyingRole !== "unknown").concat(a.contacts.filter((c) => !c.buyingRole || c.buyingRole === "unknown")).slice(0, 3);
 
-      <header className="pf-rh rc-band">
-        <Avatar name={a.name} id={a.id} size={52} />
+  return (
+    <div className="pf page-enter rc rc7">
+      <Link href="/accounts" className="rc7-back"><ArrowLeft size={16} aria-hidden /> Companies</Link>
+
+      <header className="pf-rh rc7-head">
+        <Avatar name={a.name} id={a.id} size={64} />
         <div className="pf-rh-id">
           <h1 className="pf-rh-name">{a.name}</h1>
           <div className="pf-rh-facts">
-            {a.domain && <a href={`https://${a.domain}`} target="_blank" rel="noreferrer">{a.domain}<ExternalLink size={11} /></a>}
-            <span>{industryLabel(a.industry) || "Industry unknown"}</span>
+            {a.domain && <a href={`https://${a.domain}`} target="_blank" rel="noreferrer">{a.domain}</a>}
+            {industryLabel(a.industry) && <span>{industryLabel(a.industry)}</span>}
             {[a.city, a.country].filter(Boolean).length > 0 && <span>{[a.city, a.country].filter(Boolean).join(", ")}</span>}
             {a.employees ? <span>{a.employees.toLocaleString()} employees</span> : null}
-            {a.linkedinUrl && <a href={a.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn<ExternalLink size={11} /></a>}
+            {a.linkedinUrl && <a href={a.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn<ExternalLink size={11} aria-hidden /></a>}
           </div>
           <div className="pf-rh-chips">
             <StageBadge a={a} />
-            {a.relationship !== "prospect" && <Badge color="var(--text-2)">{a.relationship}</Badge>}
-            <span className="rc-chip">Owner {a.owner?.name ?? "unassigned"}</span>
-            <span className={`rc-chip ${ELIG_TONE[elig.tone]}`} title={elig.why}>Outreach: {elig.label}</span>
+            {a.tier && <span className="rc7-chip">{tierLabel(a.tier)}</span>}
+            {a.relationship !== "prospect" && <span className="rc7-chip">{humanize(a.relationship)}</span>}
+            <span className="rc7-owner">Owner <b>{a.owner?.name ?? "unassigned"}</b></span>
           </div>
-          <ol className="pf-steps" aria-label={`Progress: ${stepNow}${stoppedAt ? `, stopped (${stoppedAt})` : ""}`}>
-            {FLOW_STEPS.map((s, i) => <li key={s} className={i < stepIdx ? "done" : i === stepIdx ? (stoppedAt ? "stop" : "now") : undefined} title={i === stepIdx && stoppedAt ? stoppedAt : undefined}><i /><span>{s}</span></li>)}
-          </ol>
-        </div>
-        {/* One number before "How the score is built": Priority, its tier word and its two biggest reasons. */}
-        <div className="rc-pri" title="Priority (0–100) decides who comes first. How it is built is below, under the evidence.">
-          <span className="rc-pri-l">Priority</span>
-          <span className="rc-pri-v"><b className="tnum">{a.priorityScore ?? "—"}</b>{a.tier && TIER_WORD[a.tier] && <em>{TIER_WORD[a.tier]}</em>}</span>
-          <span className="rc-pri-d">{a.priorityScore != null && drivers.length ? drivers.join(", ") : "Scored after research"}</span>
         </div>
         <div className="pf-act">
-          {primary.kind === "approve" ? <Link href={draftReview ? `/review?type=draft_approval&pick=${draftReview.id}` : `/accounts/${a.id}?tab=outreach`} className="btn btn-primary">{primary.label}</Link>
-            : primary.kind === "handoff" ? <ActionButton action={manualHandoffAction.bind(null, a.id)} className="btn btn-primary" confirm="Hand this account to its owner now? Automated outreach will pause."><Handshake size={14} /> {primary.label}</ActionButton>
-            : primary.kind === "research" ? <ActionButton action={reResearchAction.bind(null, a.id)} className="btn btn-primary" title="Research again from scratch under the current rules, in the background"><RotateCcw size={14} /> {primary.label}</ActionButton>
+          {primary.kind !== "task" && <AddTaskButton target={{ accountId: a.id, label: a.name }} className="btn btn-secondary" />}
+          {primary.kind === "approve" ? <Link href={draftReview ? `/review?type=draft_approval&pick=${draftReview.id}` : `/accounts/${a.id}?tab=outreach`} className="btn btn-primary">{primary.label} <ArrowRight size={16} aria-hidden /></Link>
+            : primary.kind === "handoff" ? <ActionButton action={manualHandoffAction.bind(null, a.id)} className="btn btn-primary" confirm="Hand this account to its owner now? Automated outreach will pause.">{primary.label} <ArrowRight size={16} aria-hidden /></ActionButton>
+            : primary.kind === "research" ? <ActionButton action={reResearchAction.bind(null, a.id)} className="btn btn-primary" title="Research again from scratch under the current rules, in the background"><RotateCcw size={15} aria-hidden /> {primary.label}</ActionButton>
             : <AddTaskButton target={{ accountId: a.id, label: a.name }} className="btn btn-primary" />}
           <MoreMenu label="Company actions">
-            {primary.kind !== "task" && <AddTaskButton target={{ accountId: a.id, label: a.name }} className="btn" />}
             <div className="rc-menu-h">Research again</div>
             <ActionButton action={runAccountAction.bind(null, a.id, undefined)} className="btn rc-menu-2"><Play size={14} /><span>Continue<small>Picks up from the next step and keeps what we have</small></span></ActionButton>
             <ActionButton action={reResearchAction.bind(null, a.id)} className="btn rc-menu-2"><RotateCcw size={14} /><span>Start over<small>Researches from scratch under today&apos;s rules, in the background</small></span></ActionButton>
@@ -212,24 +226,20 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         </div>
       </header>
 
+      {/* Whether outreach can go to this company now, and why (code decides; this explains it). */}
+      <div className={`rc7-status ${elig.tone}`}>
+        <span><Clock size={17} aria-hidden /> Outreach: {elig.label}{elig.why ? ` · ${elig.why}` : ""}</span>
+        <Link href={pendingDrafts > 0 ? `/accounts/${a.id}?tab=outreach` : openDecision ? `/review?type=${openDecision.type}&pick=${openDecision.id}` : `/accounts/${a.id}?tab=outreach`} className="rc7-link">{pendingDrafts > 0 ? `Review draft${pendingDrafts === 1 ? "" : "s"}` : openDecision ? "Open decision" : "Outreach"} <ArrowRight size={15} aria-hidden /></Link>
+      </div>
+
+      <ol className="rc7-steps" aria-label={`Progress: ${stepNow}${stoppedAt ? `, stopped (${stoppedAt})` : ""}`}>
+        {FLOW_STEPS.map((st, i) => <li key={st} className={i < stepIdx ? "done" : i === stepIdx ? (stoppedAt ? "stop" : "now") : undefined} title={i === stepIdx && stoppedAt ? stoppedAt : undefined}>{i < stepIdx ? <CircleCheck size={16} aria-hidden /> : <i aria-hidden />}<span>{st}</span></li>)}
+      </ol>
+
       <JobNote sellerId={a.sellerId} accountId={a.id} kinds={["run_account", "research_question", "profile_refresh"]} />
 
       {/* One "what's next" for every tab: a decision first, then a stop, then the next best action. */}
-      {blockers.length > 0 ? (
-        <NextCard tone="rose" label={blockers[0].type === "proposed_rejection" ? "Rejection proposed" : "Possible blocker"} action={<Link href={`/review?type=${blockers[0].type}&pick=${blockers[0].id}`} className="btn btn-primary btn-sm">Decide</Link>}>
-          {blockers[0].reason}. Nothing is ruled out until a person decides.
-        </NextCard>
-      ) : stopReason && step ? (
-        <NextCard tone="olive" label="Stopped" action={step.kind === "research" ? <ActionButton action={reResearchAction.bind(null, a.id)} className="btn btn-secondary btn-sm"><RotateCcw size={14} /> {step.label}</ActionButton>
-          : step.kind === "run" ? <ActionButton action={runAccountAction.bind(null, a.id, undefined)} className="btn btn-secondary btn-sm"><Play size={14} /> {step.label}</ActionButton>
-          : <Link href={step.href} className="btn btn-secondary btn-sm">{step.label}</Link>}>
-          {stopReason}
-        </NextCard>
-      ) : nextText ? (
-        <NextCard label="Next step" action={pendingDrafts > 0 ? <Link href={`/accounts/${a.id}?tab=outreach`} className="btn btn-secondary btn-sm">Open drafts ({pendingDrafts})</Link> : undefined}>
-          {nextText}
-        </NextCard>
-      ) : null}
+      {tab !== "overview" && next && <NextCard tone={next.tone} label={next.label} action={next.action("btn btn-secondary btn-sm")}>{next.text}</NextCard>}
 
       <div className="rec-tabs">
         <TabLinks
@@ -253,13 +263,28 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       {tab === "overview" && (
         <RecordGrid
           main={<>
-            <EvidenceCards accountId={a.id} facts={facts} researchOn={researchOn} />
+            {next && (
+              <section className={`rc7-next${next.tone ? ` ${next.tone}` : ""}`} aria-label={next.label}>
+                <div className="rc7-eyebrow">{next.label}</div>
+                <div className="rc7-next-b">
+                  {next.title && <h2>{next.title}</h2>}
+                  <p>{next.text}</p>
+                  {next.action("rc7-link")}
+                </div>
+              </section>
+            )}
 
-            <section className="pf-rail rc-card" id="fit">
-              <header><h2>Worth pursuing?</h2>{glance && <VerdictPill verdict={glance.verdict} />}</header>
+            <section className="rc7-why" id="fit">
+              <h2>Why this account fits</h2>
+              {glance && <span className="rc7-fit"><VerdictPill verdict={glance.verdict} score={a.fitScore} /></span>}
               {glance?.verdict.why && <p>{glance.verdict.why}</p>}
               {brief && (brief.verdictWhy !== glance?.verdict.why || brief.painPoints[0]) && <p className="rc-sum">{brief.verdictWhy !== glance?.verdict.why && <><b>Account summary:</b> {brief.verdictWhy} </>}{brief.painPoints[0] ? <><b>Top pain:</b> {brief.painPoints[0].pain}</> : null}</p>}
+              <h3>Why now {reading && <span className="ch-chips">{reading.families.map((f) => <FamilyChip key={f} family={f} />)}</span>}</h3>
+              {reading ? <WhyNow brief={brief} fallback={reading.whyNow} /> : <p className="co-muted">No buying signals read yet.</p>}
+              <Link href={`/accounts/${a.id}?tab=research`} className="rc7-link">View research <ArrowRight size={15} aria-hidden /></Link>
             </section>
+
+            <EvidenceCards accountId={a.id} facts={facts} researchOn={researchOn} />
 
             <HeaderSignals account={a} brief={brief} intent={reading ? { score: reading.score, level: reading.level } : null} progress={{ step: stepIdx, steps: [...FLOW_STEPS], stopped: stoppedAt }} variant="built">
                 <details className="rc-fit" open>
@@ -284,11 +309,6 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
                 </details>
             </HeaderSignals>
 
-            <section className="pf-rail rc-card">
-              <header><h2>Why now</h2>{reading && <span className="ch-chips">{reading.families.map((f) => <FamilyChip key={f} family={f} />)}</span>}</header>
-              {reading ? <WhyNow brief={brief} fallback={reading.whyNow} /> : <p className="co-muted">No buying signals read yet.</p>}
-            </section>
-
             <TimelineCard accountId={a.id} />
 
             <section className="pf-rail rc-card">
@@ -303,11 +323,30 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
             </section>
           </>}
           rail={<>
-            <RailCard title="Who to contact" action={<Link href={`/accounts/${a.id}?tab=people`} className="td2-link">Buying group</Link>}>
-              {glance?.contact ? <p><Link href={`/people/${glance.contact.id}`} className="rc-strong">{glance.contact.name}</Link><br /><span className="muted">{[glance.contact.title, glance.contact.role].filter(Boolean).join(" · ")}</span></p> : <p className="muted">Not found yet</p>}
-              <RailRow label="People found">{people}</RailRow>
+            <section className="rc7-scores" aria-labelledby="rc7-sc">
+              <h2 id="rc7-sc">Account scores</h2>
+              <dl>
+                {scoreBars.map((b) => (
+                  <div key={b.label}>
+                    <dt>{b.label}</dt>
+                    <dd><span className={`rc7-bar${b.tone ? ` ${b.tone}` : ""}`}><i style={{ width: `${b.v != null ? Math.min(100, (b.v / b.max) * 100) : 0}%` }} /></span><b className="tnum">{b.v ?? "—"}/{b.max}</b></dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="rc7-note">{a.priorityScore != null && drivers.length ? `Priority: ${drivers.join(", ")}` : "Priority is scored after research"}{reading?.level ? ` · intent ${reading.level}` : ""}</p>
+              <details className="rc7-how">
+                <summary>How to read these scores</summary>
+                <p><b>Priority</b> decides who comes first: intent, fit, company value and timing, weighted in the Account Brain. <b>Fit</b> says whether they match who you sell to. <b>Intent</b> says whether now is the moment (signals, decayed by age). <b>Engagement</b> counts how they respond; at {mqa} the company is ready for sales.</p>
+              </details>
+            </section>
+
+            <section className="rc7-group" aria-labelledby="rc7-bg">
+              <div className="rc7-between"><h2 id="rc7-bg">Buying group</h2><Link href={`/accounts/${a.id}?tab=people`} className="rc7-link">{people} {people === 1 ? "person" : "people"} <ArrowRight size={15} aria-hidden /></Link></div>
+              {glance?.contact && !groupList.some((c) => c.id === glance.contact!.id) && <Link href={`/people/${glance.contact.id}`} className="rc7-person"><b>{glance.contact.name}</b><span>{[glance.contact.title, glance.contact.role].filter(Boolean).join(" · ")}</span></Link>}
+              {groupList.map((c) => <Link key={c.id} href={`/people/${c.id}`} className="rc7-person"><b>{c.fullName}</b><span>{[c.title, c.buyingRole && c.buyingRole !== "unknown" ? humanize(c.buyingRole) : null].filter(Boolean).join(" · ") || "Role not known yet"}</span></Link>)}
+              {people === 0 && <p className="muted">Not found yet</p>}
               <RailRow label="Buying roles covered">{groups}</RailRow>
-            </RailCard>
+            </section>
 
             <RailCard title="Details">
               {a.technologies.length > 0 && (
@@ -330,7 +369,6 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
               <RailRow label="Research spend">{dollars(spent)} of {money(cap)}</RailRow>
               <p className="pf-rh-origin" title="Who brought this company in, how, and who approved it">{originLine(a)}</p>
             </RailCard>
-
             <RailCard title="Owner & settings">
               <ActionForm action={updateAccountAction} className="grid gap-3" resetOnSuccess={false}>
                 <input type="hidden" name="id" value={a.id} />

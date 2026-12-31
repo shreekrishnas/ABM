@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, House as HomeIcon, Layers, LayoutGrid, LogOut, Menu, Moon, PanelLeft, Plug, Plus, Search, Settings2, ShieldCheck, Sparkles, Sun, Users, Wrench } from "lucide-react";
+import { Check, ChevronDown, House as HomeIcon, Layers, LayoutGrid, LogOut, Menu, Moon, PanelLeft, Plug, Plus, Search, Settings2, ShieldCheck, MessageSquareReply, Sun, Users, Wrench } from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { signOutAction, switchClientAction, switchModeAction } from "@/app/login/actions";
 import { Toggle } from "@/components/toggle";
@@ -174,7 +174,7 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
             {sup && (
               <div className="ab-grp rl-grp direct ab-sup">
                 <button type="button" className="ab-ni ab-vega" onClick={() => window.dispatchEvent(new Event(VEGA_OPEN_EVENT))} title="Ask Vega (Ctrl+J)">
-                  <span className="ab-ic" aria-hidden><Sparkles size={18} strokeWidth={1.7} /></span><span className="ab-ni-l"><span className="rl-short">Vega</span><span className="rl-long">Ask Vega</span></span><kbd>⌘J</kbd>
+                  <span className="ab-ic" aria-hidden><MessageSquareReply size={18} strokeWidth={1.7} /></span><span className="ab-ni-l"><span className="rl-short">Vega</span><span className="rl-long">Ask Vega</span></span><kbd>⌘J</kbd>
                 </button>
                 <VegaKey />
               </div>

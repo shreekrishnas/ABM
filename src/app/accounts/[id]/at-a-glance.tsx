@@ -9,9 +9,9 @@ const TONE: Record<GlanceTone, { fg: string; bg: string }> = {
 };
 
 /** The "Worth pursuing?" verdict as a coloured pill (strong / possible / weak / ruled out). */
-export function VerdictPill({ verdict }: { verdict: Glance["verdict"] }) {
+export function VerdictPill({ verdict, score }: { verdict: Glance["verdict"]; score?: number | null }) {
   const t = TONE[verdict.tone];
-  return <span className="aag-pill" style={{ color: t.fg, background: t.bg }}>{verdict.label}</span>;
+  return <span className="aag-pill" style={{ color: t.fg, background: t.bg }}>{verdict.label}{score != null && <span className="tnum"> · {score}/100</span>}</span>;
 }
 
 /** Plain meanings of the words the company page uses. */

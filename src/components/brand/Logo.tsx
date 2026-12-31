@@ -30,12 +30,11 @@ export function LogoType({ height = 28, tone = "ink" }: { height?: number; tone?
   );
 }
 
-/** Square app mark (menu): white letters on a copper tile, sand upright (v7). */
+/** The app mark (v7, ABM-v7-Full.html): an "A" drawn in three copper strokes, no tile. */
 export function LogoMark({ size = 40, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
-      <rect width="48" height="48" rx="13" fill="var(--warm, #9E4528)" />
-      <g transform="translate(7 13.4) scale(0.5)"><Glyph color={PAPER} bar="var(--ink-btn-icon, #EFC599)" /></g>
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" stroke="var(--warm-2, #8E3C1D)" strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M4 28 16 6Q18 3 20 6L32 28M12 28 19 15M21 28l3-5" />
     </svg>
   );
 }

@@ -139,7 +139,9 @@
 
 /* ── Type ── */
 html, body, button, input, select, textarea, .nav, .lg-root { font-family: var(--font-sans); }
-body { font-size: var(--fs-14); line-height: 1.5; color: var(--text); background: var(--canvas); -webkit-font-smoothing: antialiased; }
+body { font-size: var(--fs-14); line-height: 1.5; color: var(--text); background: var(--canvas); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+/* v7 icons: Lucide drawn at a 1.7 stroke (ABM-v7-Full.html). Icons given their own stroke keep it. */
+svg.lucide[stroke-width="2"] { stroke-width: 1.7; }
 code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 /* Three weights only: anything heavier renders as semibold. */
 b, strong, h1, h2, h3, h4, th, [class*="title"], [class*="-name"], [class*="-v"] b { font-weight: var(--fw-semibold); }

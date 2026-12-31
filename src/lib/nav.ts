@@ -2,7 +2,7 @@
 // Used by the top bar (trail and sibling pages), the hub pages and the command palette.
 
 import {
-  Activity, BarChart3, Brain, BriefcaseBusiness, Building2, CalendarRange, ClipboardCheck, Compass, FileSpreadsheet, Gauge, Handshake, Icon, Import, LayoutDashboard, Lightbulb, ListChecks, Mail, MousePointerClick, Network, Plug, ScanSearch, Send, Settings2, Shapes, SlidersHorizontal, Sunrise, TrendingUp, UserCog, UsersRound, Workflow,
+  Activity, Brain, BriefcaseBusiness, Building2, CalendarRange, ChartNoAxesCombined, ClipboardCheck, Compass, Gauge, Globe, Handshake, Icon, Import, Inbox, LayoutDashboard, Lightbulb, ListChecks, Mail, Plug, Radar, Search, Shapes, SlidersHorizontal, Sunrise, TrendingUp, Upload, UserCog, Users, Workflow,
 } from "lucide-react";
 
 export type Counts = { review: number; handoffs: number; tasks: number };
@@ -15,10 +15,10 @@ export type NavPage = { href: string; label: string; blurb: string; icon: Icon; 
 export type NavSection = { key: string; label: string; blurb: string; icon: Icon; items: NavPage[] };
 
 export const IMPORT_PAGES: NavPage[] = [
-  { href: "/import/upload", label: "Upload CSV", blurb: "Map columns, preview, import", icon: FileSpreadsheet },
-  { href: "/import/describe", label: "Describe companies", blurb: "Find companies from a description", icon: ScanSearch },
+  { href: "/import/upload", label: "Upload CSV", blurb: "Map columns, preview, import", icon: Upload },
+  { href: "/import/describe", label: "Describe companies", blurb: "Find companies from a description", icon: Search },
   { href: "/import/lookalikes", label: "Lookalikes", blurb: "Companies like one website", icon: Shapes, extra: true },
-  { href: "/import/apollo", label: "Website visitors", blurb: "Companies visiting your website", icon: MousePointerClick },
+  { href: "/import/apollo", label: "Website visitors", blurb: "Companies visiting your website", icon: Globe },
 ];
 
 // The product's modules. Every page keeps its address; modules only group them.
@@ -27,8 +27,8 @@ export const SECTIONS: NavSection[] = [
     key: "accounts", label: "Accounts", blurb: "Every company, its people and the signals behind it", icon: Building2,
     items: [
       { href: "/accounts", label: "Companies", blurb: "Every company: filter, sort, table or priority map", icon: Building2 },
-      { href: "/people", label: "People", blurb: "The buying group at each company", icon: UsersRound },
-      { href: "/accounts/coverage", label: "Coverage", blurb: "Buying groups by role: who is found, contacted, engaged", icon: Network, extra: true },
+      { href: "/people", label: "People", blurb: "The buying group at each company", icon: Users },
+      { href: "/accounts/coverage", label: "Coverage", blurb: "Buying groups by role: who is found, contacted, engaged", icon: Radar, extra: true },
       { href: "/signals", label: "Signals", blurb: "Buying events, with sources", icon: Activity, extra: true },
     ],
   },
@@ -42,7 +42,7 @@ export const SECTIONS: NavSection[] = [
   },
   {
     // Outreach and what follows it (hand-offs, deals, tasks) are one area: fewer places to look.
-    key: "engage", label: "Engage", blurb: "Today's work, approvals, conversations, hand-offs and deals", icon: Send,
+    key: "engage", label: "Engage", blurb: "Today's work, approvals, conversations, hand-offs and deals", icon: Inbox,
     items: [
       { href: "/work/today", label: "Today", blurb: "Replies, approvals, follow-ups and hot companies", icon: Sunrise },
       { href: "/review", label: "Approvals", blurb: "Drafts and decisions waiting for you", icon: ClipboardCheck, count: "review" },
@@ -53,7 +53,7 @@ export const SECTIONS: NavSection[] = [
     ],
   },
   {
-    key: "insights", label: "Insights", blurb: "How the program is doing", icon: BarChart3,
+    key: "insights", label: "Insights", blurb: "How the program is doing", icon: ChartNoAxesCombined,
     items: [
       { href: "/overview", label: "Program overview", blurb: "Coverage, pipeline and results", icon: LayoutDashboard },
       { href: "/overview/weekly", label: "Weekly report", blurb: "This week on one page, ready to print or share", icon: CalendarRange },
@@ -62,7 +62,7 @@ export const SECTIONS: NavSection[] = [
     ],
   },
   {
-    key: "admin", label: "Admin", blurb: "Connections, brain, team and settings", icon: Settings2,
+    key: "admin", label: "Admin", blurb: "Connections, brain, team and settings", icon: SlidersHorizontal,
     items: [
       { href: "/admin", label: "Overview", blurb: "Workspace settings in one place", icon: Gauge },
       { href: "/admin/integrations", label: "Integrations", blurb: "Every connection, its status and last sync", icon: Plug, superAdmin: true },
