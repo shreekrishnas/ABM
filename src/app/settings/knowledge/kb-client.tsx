@@ -1,14 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { KIND_LABEL } from "@/lib/knowledge-kinds";
 import { FileUp, Loader2, Search } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { addDocumentAction, searchAction, type SearchHit } from "./actions";
-
-export const KIND_LABEL: Record<string, string> = {
-  playbook: "Playbook", persona: "Persona", objection: "Objection", example: "Example message", market_fact: "Market fact", norm: "Market norm",
-  research: "Research", case_study: "Case study", product: "Product / use case", competitor: "Competitor", document: "Document",
-};
 
 /** Try the retrieval the writer uses: type what a message is about, see what comes back and why. */
 export function KnowledgeSearch() {

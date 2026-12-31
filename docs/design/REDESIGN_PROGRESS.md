@@ -52,3 +52,4 @@ each page its own v7 layout and check every feature, metric and action is still 
   matches the reference (icon tile, "Sign in", dark button) while keeping Google sign-in.
 - 2026-12-31 polish pass: one dropdown style app-wide, wider search bars, serif kept to headings, stat tiles aligned, side columns spaced, phone tables scroll, Integrations grid aligned, Views menu moved into a v7 pop-up, rail Saved list fades (UI_PATTERNS 9e).
 - 2026-12-31 sign-in page: the "Rewrite" timing study replaces the floating screens; Google sign-in unchanged (UI_PATTERNS 9f).
+- 2026-12-31 click and hover audit, every page at desktop and phone: fixed Deals Save colour, Today pop-up row, Knowledge Type filter, Signals row columns, company record pinned tabs and action descriptions, phone filter drawer, Signals and weekly report width on phones, Vega header on phones (UI_PATTERNS 9g).

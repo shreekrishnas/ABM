@@ -65,30 +65,49 @@ export function QuickSelect({ f, value, label, anyValue = "" }: { f: FilterDef; 
 }
 
 const SIDEBAR_KEY = "abm-filters-open";
+const FILTERS_EVENT = "abm:filters";
+/** Below this width the filter panel is a drawer over the page, not a column beside it. */
+const drawerMode = () => typeof window !== "undefined" && window.matchMedia("(max-width: 1180px)").matches;
+
+/** Opens or closes a page's filter panel. Only the side-column choice on wide screens is remembered. */
+function setFilters(target: string, open: boolean) {
+  document.getElementById(target)?.setAttribute("data-filters", open ? "open" : "closed");
+  if (!drawerMode()) { try { localStorage.setItem(SIDEBAR_KEY, open ? "1" : "0"); } catch {} }
+  window.dispatchEvent(new CustomEvent(FILTERS_EVENT, { detail: { target, open } }));
+}
 
 /** "≡ Filters" in the toolbar: opens or closes the filter sidebar and remembers the choice on this device. */
 export function FiltersToggle({ target, active = 0 }: { target: string; active?: number }) {
   const [open, setOpen] = useState<boolean | null>(null);
   useEffect(() => {
-    const el = document.getElementById(target);
     let saved: string | null = null;
     try { saved = localStorage.getItem(SIDEBAR_KEY); } catch {}
-    // v7: the panel starts closed (the toolbar's Filters button opens it); a device's own choice wins.
-    const o = saved === "1";
-    el?.setAttribute("data-filters", o ? "open" : "closed");
-    setOpen(o);
-  }, [target]);
-  const flip = () => {
-    const o = !open;
+    // v7: the panel starts closed (the toolbar's Filters button opens it); a wide screen's own choice wins.
+    // As a drawer it always starts closed, so it never covers the page on arrival.
+    const o = saved === "1" && !drawerMode();
     document.getElementById(target)?.setAttribute("data-filters", o ? "open" : "closed");
-    try { localStorage.setItem(SIDEBAR_KEY, o ? "1" : "0"); } catch {}
     setOpen(o);
-  };
+    const sync = (e: Event) => { const d = (e as CustomEvent<{ target: string; open: boolean }>).detail; if (d?.target === target) setOpen(d.open); };
+    window.addEventListener(FILTERS_EVENT, sync);
+    return () => window.removeEventListener(FILTERS_EVENT, sync);
+  }, [target]);
   return (
-    <button type="button" className={`btn btn-secondary btn-sm${active ? " on" : ""}`} aria-expanded={open ?? undefined} aria-controls={`${target}-side`} onClick={flip}>
+    <button type="button" className={`btn btn-secondary btn-sm${active ? " on" : ""}`} aria-expanded={open ?? undefined} aria-controls={`${target}-side`} onClick={() => setFilters(target, !open)}>
       <ListFilter size={14} /> Filters{active ? <span className="pf-n tnum">{active}</span> : null}
     </button>
   );
+}
+
+/** While the filter panel is a drawer: Escape closes it. */
+function useDrawerEscape(id: string) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !drawerMode()) return;
+      if (document.getElementById(id)?.getAttribute("data-filters") === "open") setFilters(id, false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [id]);
 }
 
 /**
@@ -99,12 +118,15 @@ export function FilterSidebar({ id, groups, extra }: { id: string; groups: { lab
   const { sp, set, pending } = useUrlParams();
   const keys = groups.flatMap((g) => g.filters.map((f) => f.key));
   const n = keys.filter((k) => sp.get(k)).length + (sp.get("intent") ? 1 : 0);
+  useDrawerEscape(id);
   return (
+    <>
+    <div className="pf-side-scrim" aria-hidden onClick={() => setFilters(id, false)} />
     <aside id={`${id}-side`} className={`pf-side${pending ? " busy" : ""}`} aria-label="Filters">
       <header>
         <b>Filters</b>
         {n > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => set(Object.fromEntries([...keys, "intent"].map((k) => [k, null])))}>Clear all</button>}
-        <button type="button" className="pf-side-x" aria-label="Close filters" onClick={() => { document.getElementById(id)?.setAttribute("data-filters", "closed"); try { localStorage.setItem(SIDEBAR_KEY, "0"); } catch {} document.querySelector<HTMLButtonElement>(`[aria-controls="${id}-side"]`)?.setAttribute("aria-expanded", "false"); }}><X size={15} /></button>
+        <button type="button" className="pf-side-x" aria-label="Close filters" onClick={() => setFilters(id, false)}><X size={15} /></button>
       </header>
       {groups.map((g) => {
         const on = g.filters.filter((f) => sp.get(f.key)).length;
@@ -126,6 +148,7 @@ export function FilterSidebar({ id, groups, extra }: { id: string; groups: { lab
       })}
       {extra}
     </aside>
+    </>
   );
 }
 

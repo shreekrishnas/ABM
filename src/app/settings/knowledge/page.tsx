@@ -12,7 +12,8 @@ import { Page, PageHead, PickMenu, Pager, Toolbar, ViewTabs } from "@/components
 import { SearchField } from "@/components/layout/client";
 import { ActionButton } from "@/components/client";
 import { deleteDocumentAction, reindexAction } from "./actions";
-import { AddDocumentForm, KIND_LABEL, KnowledgeSearch } from "./kb-client";
+import { AddDocumentForm, KnowledgeSearch } from "./kb-client";
+import { KIND_LABEL } from "@/lib/knowledge-kinds";
 
 export const metadata = { title: "Knowledge base" };
 export const dynamic = "force-dynamic";

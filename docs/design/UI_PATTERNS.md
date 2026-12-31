@@ -151,6 +151,16 @@ The rail and every pop-up follow the reference's single `<dialog>` pattern.
 - The story plays once (5 seconds a step) and rests on the last step. Step bars, Pause and Replay are always there; with reduced motion it shows still and the step bars switch steps.
 - Header holds the logo; a thin mono footer carries the trust line. On phones the story sits above sign-in and both fit on one screen.
 
+## 9g. Interaction rules (click and hover audit)
+
+- Save and other main buttons inside pop-ups use the dark-brown button (`--ink-btn`, hover `--ink-btn-h`), never the green pill.
+- Pop-up rows with an icon keep icon and label together on the left. A row with a description puts it in a `<small>` under the label: plain 12px muted text that wraps, not the mono section-heading style.
+- Anything pinned while scrolling (e.g. the company record's tab bar) has the page colour behind it, so content never shows through.
+- Expanded rows in a column list (Signals) sit on the same columns as the header: points under Points, person under Status/Owner, time under When.
+- Below 1180px the filter panel is a drawer: it always starts closed, has a dimmed backdrop matching the dialogs, and closes on a tap outside, Escape or ×. Only the wide-screen side-column choice is remembered.
+- Lists that stack into cards on narrow screens (Signals, weekly report) are never given a fixed table width.
+- On a phone the Vega panel header wraps: name and status first, week picker and tools on the second line.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",
