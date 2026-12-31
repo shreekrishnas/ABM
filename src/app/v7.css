@@ -692,3 +692,7 @@
 .cv7 .cv7-next:hover { color: var(--text); }
 .cv7-table td { vertical-align: middle; }
 .sh-body .cv7 .cv7-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 10px; }
+
+/* ══ Signals: search row above the explainer (src/app/signals/page.tsx) ══ */
+.sg7-bar { margin: 22px 0 18px; }
+.sg-page .ho-how { margin: 18px 0 0; }

@@ -8,7 +8,7 @@ import { CONFIG } from "@/lib/config";
 import { ActionForm, Modal, SubmitButton } from "@/components/client";
 import { StageBadge, ago } from "@/components/ui";
 import { EmptyNote, Page, PageHead, PickMenu, Toolbar, ViewTabs } from "@/components/layout/frame";
-import { QuickSelect } from "@/components/layout/client";
+import { QuickSelect, SearchField } from "@/components/layout/client";
 import { peopleInView } from "@/lib/people";
 import { defaultMine, whoAmIHere } from "@/lib/my-role";
 import type { Prisma } from "@prisma/client";
@@ -53,7 +53,7 @@ function groupByCompany(signals: Sig[]) {
   return [...by.values()].map((g) => ({ ...g, kinds: [...g.kinds].sort((a, b) => b[1] - a[1]) })).sort((a, b) => b.points - a.points);
 }
 
-type SP = { peek?: string; view?: string; type?: string; owner?: string };
+type SP = { peek?: string; view?: string; type?: string; owner?: string; q?: string };
 
 /** Signals (docs/design/redesign/02-accounts.md §6): who is active now, and why it matters. */
 export default async function SignalsPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -84,7 +84,15 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
     const p = new URLSearchParams(Object.entries({ ...sp, peek: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
     return `/signals${p.size ? `?${p}` : ""}`;
   };
-  const keep = { view: sp.view, type, owner: sp.owner };
+  const keep = { view: sp.view, type, owner: sp.owner, q: sp.q };
+  // Search: a company, a person or a kind of signal ("pricing", "reply").
+  const q = sp.q?.trim().toLowerCase() ?? "";
+  const hit = (...xs: (string | null | undefined)[]) => !q || xs.some((x) => x?.toLowerCase().includes(q));
+  const grouped = view === "company" ? groupByCompany(signals).filter((g) => hit(g.name, g.owner, ...g.people, ...g.kinds.map(([k]) => signalWord(k)))) : [];
+  const listed = view === "all" ? signals.filter((x) => hit(x.account.name, x.contact?.fullName, signalWord(x.type), x.detail)) : [];
+  const surged = surging.filter((a) => hit(a.name, a.owner?.name, a.industry));
+  const shown = view === "company" ? grouped.length : view === "all" ? listed.length : surged.length;
+  const narrowed = Boolean(q || sigType || (sp.owner && sp.owner !== "any"));
   const meId = here.id;
 
   return (
@@ -126,15 +134,22 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
         <QuickSelect f={{ key: "owner", label: "Owner", any: "Anyone", options: [...(meId ? [{ value: meId, label: "Mine" }] : []), { value: "none", label: "No owner" }, ...owners.filter((u) => u.id !== meId).map((u) => ({ value: u.id, label: u.name }))] }} value={sp.owner ?? owner ?? ""} anyValue={defaultMine(here) ? "any" : ""} />
       </Toolbar>
       <p className="ho-how">Intent, website visits, job changes and engagement feed one account-level score. Anonymous activity counts at half weight; signals fade with a {CONFIG.engagement.halfLifeDays}-day half-life; sales-ready at {CONFIG.engagement.stages.MQA} points.</p>
+      <div className="pf-bar2 sg7-bar">
+        <SearchField placeholder="Search companies or signals" />
+        <span className="pf-bar2-r">
+          <span className="pf-count tnum">{shown} shown</span>
+          {narrowed && <Link href={view === "company" ? "/signals" : `/signals?view=${view}`} className="co7-reset">Reset</Link>}
+        </span>
+      </div>
 
       {view === "surging" ? (
         <div className="pf-table">
-          {surging.length === 0 ? <EmptyNote title="No intent surges right now" text={`Surge threshold: ${CONFIG.intent.surgeThreshold}`} /> : (
+          {surged.length === 0 ? <EmptyNote title="No intent surges right now" text={`Surge threshold: ${CONFIG.intent.surgeThreshold}`} /> : (
             <div className="table-scroll">
               <table className="dir-table">
                 <thead><tr><th>Company</th><th>Intent</th><th>Status</th><th>Owner</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody>
-                  {surging.map((a) => (
+                  {surged.map((a) => (
                     <tr key={a.id} data-row-select={peekHref("/signals", keep, "a", a.id)} data-selected={peek === `a_${a.id}` ? "" : undefined}>
                       <td><Link href={peekHref("/signals", keep, "a", a.id)} scroll={false} className="dir-co"><span className="min-w-0"><b>{a.name}</b><small>{[a.domain, industryLabel(a.industry)].filter(Boolean).join(" · ")}</small></span></Link></td>
                       <td><span className="dir-intent hot">{Math.round(a.intentScore)}</span></td>
@@ -149,13 +164,13 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
             </div>
           )}
         </div>
-      ) : signals.length === 0 ? (
-        <div className="pf-table"><EmptyNote title="No signals yet" text={owner ? "None for these companies in the last 30 days. Try everyone's." : "Signals appear as the tracking script, intent provider and engagement report activity."} /></div>
+      ) : (view === "company" ? grouped.length : listed.length) === 0 ? (
+        <div className="pf-table"><EmptyNote title={q && signals.length ? "Nothing matches" : "No signals yet"} text={q && signals.length ? "Try another word, or clear the search." : owner ? "None for these companies in the last 30 days. Try everyone's." : "Signals appear as the tracking script, intent provider and engagement report activity."} /></div>
       ) : view === "company" ? (
         <div className="pf-table">
           <div className="sg-head" aria-hidden><span>Company</span><span>What happened</span><span>Points</span><span>Status</span><span>Owner</span><span>When</span></div>
           <ul className="sg-list sg-list2">
-            {groupByCompany(signals).map((g) => (
+            {grouped.map((g) => (
               <li key={g.accountId}>
                 <details>
                   <summary>
@@ -189,7 +204,7 @@ export default async function SignalsPage({ searchParams }: { searchParams: Prom
             <table className="dir-table">
               <thead><tr><th>Company</th><th>Signal</th><th>Who</th><th className="text-right">Points</th><th>Status</th><th>Owner</th><th>When</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
-                {signals.map((s) => (
+                {listed.map((s) => (
                   <tr key={s.id} data-row-select={peekHref("/signals", keep, "a", s.accountId)} data-selected={peek === `a_${s.accountId}` ? "" : undefined}>
                     <td className="nowrap"><Link href={peekHref("/signals", keep, "a", s.accountId)} scroll={false} className="dir-co"><b>{s.account.name}</b></Link></td>
                     <td>{signalWord(s.type)}{s.detail && <small className="sg-detail">{s.detail}</small>}</td>
