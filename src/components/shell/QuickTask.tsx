@@ -36,7 +36,12 @@ export function QuickTask({ users }: { users: { id: string; name: string }[] }) 
         {t?.contactId && <input type="hidden" name="contactId" value={t.contactId} />}
         <input type="hidden" name="origin" value={t?.origin ?? "manual"} />
         <label>Task<input name="title" defaultValue={t?.title ?? ""} maxLength={150} required /></label>
-        <label>Due date<input type="date" name="dueAt" value={due} onChange={(e) => setDue(e.target.value)} required /></label>
+        <label>Due date<input type="date" name="dueAt" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+        <div className="v7-chips" role="group" aria-label="Quick due dates">
+          {([["Today", 0], ["Tomorrow", 1], ["In 3 days", 3], ["Next week", 7]] as const).map(([l, n]) => (
+            <button key={l} type="button" className={due === day(n) ? "on" : ""} aria-pressed={due === day(n)} onClick={() => setDue(day(n))}>{l}</button>
+          ))}
+        </div>
         <label>Notes<textarea name="body" rows={2} /></label>
         {users.length > 0 && (
           <label>Assign to

@@ -886,3 +886,7 @@ body:has(.palette-backdrop) .sh-body > * { transform: none !important; opacity: 
 .lg-gbtn:hover { background: var(--ink-btn-h) !important; }
 .v7-confirm { margin: 0; color: var(--text-2); line-height: 1.55; }
 .v7-confirm + .v7-spaced { margin-top: 24px; }
+.v7-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.v7-chips button { height: 30px; padding: 0 12px; border-radius: 30px; background: var(--sand); color: var(--text-2); font-size: var(--fs-12); font-weight: 550; }
+.v7-chips button:hover { color: var(--text); }
+.v7-chips button.on { background: var(--warm-chip); color: var(--warm-2); }
