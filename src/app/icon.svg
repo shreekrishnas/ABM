@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="11" fill="#129C77"/>
-  <g transform="translate(7 13.4) scale(0.5)">
-    <g fill="#FFFFFF"><path d="M2 36L15 4h4v10.2L8.6 36z"/><path d="M11.6 24H19v6h-9.9z"/><path d="M25 4h4.5a9 9 0 0 1 6.2 15.5A9 9 0 0 1 31 36h-6v-6h6a3 3 0 0 0 0-6h-6v-6h4.5a3 3 0 0 0 0-6H25z"/><path d="M42 36V4h6.2L55 17.6 61.8 4H68v32h-6V16.6l-4.4 9.2h-5.2L48 16.6V36z"/></g>
-    <rect x="19" y="1" width="6" height="38" fill="#7FD1B0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <!-- The v7 app mark (the rail's copper "A") on a cream tile, so it reads on light and dark tab bars. -->
+  <rect width="36" height="36" rx="8.5" fill="#FCFAF5"/>
+  <rect x=".5" y=".5" width="35" height="35" rx="8" fill="none" stroke="#8E3C1D" stroke-opacity=".16"/>
+  <g transform="translate(18 19.3) scale(.84) translate(-18 -16)" fill="none" stroke="#8E3C1D" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 28 16 6Q18 3 20 6L32 28M12 28 19 15M21 28l3-5"/>
   </g>
 </svg>

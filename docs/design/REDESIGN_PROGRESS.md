@@ -54,3 +54,4 @@ each page its own v7 layout and check every feature, metric and action is still 
 - 2026-12-31 sign-in page: the "Rewrite" timing study replaces the floating screens; Google sign-in unchanged (UI_PATTERNS 9f).
 - 2026-12-31 click and hover audit, every page at desktop and phone: fixed Deals Save colour, Today pop-up row, Knowledge Type filter, Signals row columns, company record pinned tabs and action descriptions, phone filter drawer, Signals and weekly report width on phones, Vega header on phones (UI_PATTERNS 9g).
 - 2027-01-01 Vega redesign: page header with status, pill conversation controls, starters kept when AI is off with a one-line notice, v7 composer, plain email rows; side panel header, pills row, copper section labels and timeline (UI_PATTERNS 9h).
+- 2027-01-01 Browser tab icon and iPhone home-screen icon redrawn with the v7 mark (copper "A" on cream), replacing the old jade "ABM" tile.
