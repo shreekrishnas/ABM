@@ -5,7 +5,7 @@ import { safeNext } from "@/lib/sign-in";
 import { googleConfig } from "@/lib/google-auth";
 import { LoginForm } from "./form";
 import { RewriteStory } from "./rewrite-story";
-import { Logo } from "@/components/brand/Logo";
+import { LogoMark } from "@/components/brand/Logo";
 import { maintenanceOn } from "@/lib/maintenance";
 
 export const metadata = { title: "Sign in" };
@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="lg-root">
       <div className="lr">
-        <header className="lr-head"><Logo height={30} sub="Account intelligence" /></header>
+        <header className="lr-head"><span className="lr-brand" aria-label="ABM Intelligence"><LogoMark size={32} /><span aria-hidden>ABM <b>Intelligence</b></span></span></header>
         <main className="lr-main">
           <RewriteStory />
           <section className="lr-sign" aria-label="Sign in">

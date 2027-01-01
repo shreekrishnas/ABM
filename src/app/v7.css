@@ -1174,3 +1174,7 @@ body:has(.palette-backdrop) .sh-body > * { transform: none !important; opacity: 
 /* AI off, nothing asked yet: the notice sits where the starter questions would be, centred and unboxed. */
 .jv-off.jv-off-empty { margin: auto; max-width: 46ch; justify-content: center; text-align: left; font-size: var(--fs-13-5); }
 .jv-flat .jv-off.jv-off-empty { margin: 4px 0 0; justify-content: flex-start; }
+/* Sign-in: the same lockup as the sidebar (copper "A" + "ABM Intelligence"), a size up. */
+.lr-brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
+.lr-brand b { font-weight: 400; }
+.lr-brand svg { flex-shrink: 0; }
