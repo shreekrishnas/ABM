@@ -288,7 +288,7 @@ describe("8. Vega", () => {
     await home.locator("button.jo").click();
     await home.waitForSelector(".jo-panel .jv-rec");
     const panel = await home.locator(".jo-panel .jv-rec").innerText();
-    expect(panel).toContain("Emails to review, best first");
+    expect(panel).toMatch(/Emails to review, best first/i); // shown as a small-caps section label in the panel
     expect(panel).toContain("Weakest point: 1 claim reworded from its source");
     expect(panel).not.toMatch(/Strong · approve|quality checks/);
     await home.keyboard.press("Escape");
@@ -415,7 +415,7 @@ describe("10. One Vega everywhere", () => {
     await home.locator("button.jo").click();
     await home.waitForSelector(".jo-panel");
     expect(await home.locator(".jo-panel .jo-hist").count()).toBe(1);
-    expect(await home.locator(".jo-panel .jo-head .jv-week").count(), '"This week" sits in the panel header').toBe(1);
+    expect(await home.locator(".jo-panel .jo-tools .jv-week").count(), '"This week" sits in the panel\'s top row of controls').toBe(1);
     await home.keyboard.press("Escape");
     await home.close();
   });
@@ -1203,7 +1203,7 @@ describe("21. Vega says plainly when it can't answer", () => {
     expect(await panel.locator(".jv-card").count(), "no box inside the panel").toBe(0);
     expect(await panel.locator(".jv-chat h2").count(), "the header isn't repeated").toBe(0);
     expect(await panel.locator(".jv-foot").innerText()).toBe("Vega looks things up. Changes need your Confirm.");
-    await panel.locator(".jo-head .jv-week").click();
+    await panel.locator(".jo-tools .jv-week").click();
     await expect.poll(() => panel.locator(".jv-a-title").first().innerText().catch(() => ""), { timeout: 20_000 }).toMatch(/^This week/);
     await p.close();
   });

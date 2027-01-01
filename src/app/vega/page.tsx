@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ChevronDown, Plus } from "lucide-react";
+import { Sheet } from "@/components/v7-dialog";
 import { STAGE_NAME, companyStage } from "@/lib/company-stage";
 import { db } from "@/lib/db";
 import { getMe } from "@/lib/me";
@@ -57,11 +59,15 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
   );
   const dayStart = new Date();
   dayStart.setUTCHours(0, 0, 0, 0);
-  const [setting, acted, spentToday] = await Promise.all([
+  const [setting, acted, spentToday, doneToday] = await Promise.all([
     db.agentSetting.findUnique({ where: { sellerId: client.id } }),
     db.agentAction.findMany({ where: { sellerId: client.id, level: { gt: 0 } }, orderBy: { createdAt: "desc" }, take: 15, select: { id: true, tool: true, level: true, status: true, reason: true, reversible: true, undo: true, error: true, costUsd: true, createdAt: true, accountId: true } }),
     db.agentAction.aggregate({ where: { sellerId: client.id, level: { gt: 0 }, createdAt: { gte: dayStart } }, _sum: { costUsd: true } }),
+    db.agentAction.count({ where: { sellerId: client.id, level: { gt: 0 }, status: "done", createdAt: { gte: dayStart } } }),
   ]);
+  // The same status words as the Vega core on Home.
+  const on = !!setting?.enabled && !setting?.paused;
+  const status = !on ? "Standing by · not acting on its own yet" : doneToday ? `${doneToday} thing${doneToday === 1 ? "" : "s"} done today` : "Watching · nothing needed doing yet";
   const { recommendedApprovals } = await import("@/lib/agent/approvals");
   const { weakPoints } = await import("@/lib/outreach/weak-points");
   const recs = await withScope(scope, () => recommendedApprovals(15)).catch(() => []);
@@ -80,7 +86,11 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
   return (
     <div className="page-enter jv">
       <header className="jv-head">
-        <h1 className="page-title">Vega</h1>
+        <div className="jv-id">
+          <p className="jv-kick">Assistant</p>
+          <h1 className="page-title">Vega</h1>
+          <p className="jv-status"><i className={`jv-dot ${on ? "ok" : "idle"}`} aria-hidden />{status} · looks things up; changes need your Confirm</p>
+        </div>
         <ClientPick clients={clients} current={client.id} />
       </header>
 
@@ -93,12 +103,14 @@ export default async function VegaPage({ searchParams }: { searchParams: Promise
 
       <div className="jv-grid jv2">
         <main className="jv-main">
-        <div className="jv-convs">
-          <span className="jv-convs-l">Conversations</span>
-          <Link prefetch={false} href={href({ a: sp.a, t: sp.t })} className={!sp.conv ? "on" : undefined}>New</Link>
-          {convos.slice(0, 6).map((c) => <Link key={c.id} prefetch={false} href={href({ conv: c.id, a: sp.a, t: sp.t })} className={sp.conv === c.id ? "on" : undefined} title={`${c.title} · ${ago(c.updatedAt)}`}>{c.title}</Link>)}
-        </div>
-          <VegaChat key={`${client.id}:${sp.conv ?? "new"}:${sp.a ?? ""}`} clientId={client.id} clientName={client.name} accountId={acc?.id ?? null} accountName={acc?.name ?? null} conversationId={sp.conv ?? null} initial={history ?? []} />
+          <VegaChat key={`${client.id}:${sp.conv ?? "new"}:${sp.a ?? ""}`} clientId={client.id} clientName={client.name} accountId={acc?.id ?? null} accountName={acc?.name ?? null} conversationId={sp.conv ?? null} initial={history ?? []} nav={<>
+            {convos.length > 0 && (
+              <Sheet title="Earlier conversations" label={`Earlier conversations (${convos.length})`} triggerClass="btn btn-secondary btn-sm jv-pillbtn" trigger={<>Earlier · {convos.length} <ChevronDown size={13} aria-hidden /></>}>
+                {convos.map((c) => <Link key={c.id} prefetch={false} href={href({ conv: c.id, a: sp.a, t: sp.t })} aria-current={sp.conv === c.id ? "true" : undefined}><span>{c.title}<small>{sp.conv === c.id ? "Open now · " : ""}{ago(c.updatedAt)}</small></span></Link>)}
+              </Sheet>
+            )}
+            <Link prefetch={false} href={href({ a: sp.a, t: sp.t })} className="btn btn-secondary btn-sm jv-pillbtn" aria-current={!sp.conv ? "true" : undefined}><Plus size={13} aria-hidden /> New</Link>
+          </>} />
         </main>
 
         <aside className="jv-ctx" aria-label="Approvals, company, autonomy and activity">

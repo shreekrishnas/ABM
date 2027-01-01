@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, RotateCcw, Send, Star, X } from "lucide-react";
 import type { Answer } from "@/lib/assistant/run";
@@ -65,7 +65,7 @@ function ProposalCard({ p, clientId }: { p: Proposal; clientId: string }) {
  * (no jump to /vega); `onConversation` lets the panel keep its "full workspace" link current, and
  * `weekSlot` is the place in the panel's header where the "This week" button goes.
  */
-export function VegaChat({ clientId, clientName, accountId, accountName, conversationId, initial, embedded = false, onConversation, weekSlot }: { clientId: string; clientName: string; accountId: string | null; accountName: string | null; conversationId: string | null; initial: VegaMessage[]; embedded?: boolean; onConversation?: (id: string) => void; weekSlot?: HTMLElement | null }) {
+export function VegaChat({ clientId, clientName, accountId, accountName, conversationId, initial, embedded = false, onConversation, weekSlot, nav }: { clientId: string; clientName: string; accountId: string | null; accountName: string | null; conversationId: string | null; initial: VegaMessage[]; embedded?: boolean; onConversation?: (id: string) => void; weekSlot?: HTMLElement | null; nav?: ReactNode }) {
   const [messages, setMessages] = useState<VegaMessage[]>(initial);
   const [conv, setConv] = useState(conversationId);
   const [text, setText] = useState("");
@@ -139,15 +139,15 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
     });
   };
 
-  const week = <button type="button" className="btn btn-secondary btn-sm jv-week" onClick={thisWeek} disabled={pending} title="What happened in the last 7 days, counted from the records (no AI, free)"><CalendarDays size={13} /> This week</button>;
+  const week = <button type="button" className="btn btn-secondary btn-sm jv-pillbtn jv-week" onClick={thisWeek} disabled={pending} title="What happened in the last 7 days, counted from the records (no AI, free)"><CalendarDays size={13} /> This week</button>;
 
   return (
-    <section className={`jv-chat${embedded ? " jv-flat" : " jv-card"}`} aria-label="Conversation with Vega">
+    <section className={`jv-chat${embedded ? " jv-flat" : " jv-card"}`} aria-label={`Conversation with Vega about ${accountName ?? clientName}`}>
       {embedded ? (weekSlot ? createPortal(week, weekSlot) : <div className="jv-flat-h">{week}</div>) : (
         <div className="jv-card-h">
           <h2>Ask Vega</h2>
-          <span className="muted text-xs">{clientName}{accountName ? ` · ${accountName}` : ""} · looks things up; changes need your Confirm</span>
-          {week}
+          {accountName && <span className="jv-about">About {accountName}</span>}
+          <div className="jv-h-tools">{week}{nav}</div>
         </div>
       )}
       {saved.length > 0 && !off && (
@@ -161,11 +161,8 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
         </div>
       )}
       <div className="jv-msgs" aria-live="polite">
-        {off && ready && (
-          <div className="jv-off" role="status">
-            <p><b>{ready.message}</b></p>
-            <p>{THIS_WEEK_STILL_WORKS}</p>
-          </div>
+        {messages.length === 0 && off && ready && (
+          <p className="jv-off jv-off-empty" role="status"><i className="jv-dot idle" aria-hidden /><span><b>{ready.message}</b> {THIS_WEEK_STILL_WORKS}</span></p>
         )}
         {messages.length === 0 && !off && (
           <div className="jv-empty">
@@ -191,8 +188,11 @@ export function VegaChat({ clientId, clientName, accountId, accountName, convers
       )}
       <form className="jv-input" onSubmit={(e) => { e.preventDefault(); send(text); }}>
         <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} rows={2} maxLength={2000} placeholder={off ? "Questions need AI, which is off right now" : accountName ? `Ask about ${accountName}…` : "Ask about your accounts…"} aria-label="Your question" disabled={pending || off} />
-        <button type="submit" className="btn btn-primary btn-sm" disabled={pending || off || !text.trim()} aria-label="Send"><Send size={14} /></button>
+        <button type="submit" className="btn btn-primary btn-sm" disabled={pending || off || !text.trim()} aria-label="Send"><Send size={15} /></button>
       </form>
+      {off && ready && messages.length > 0 && (
+        <p className="jv-off" role="status"><i className="jv-dot idle" aria-hidden /><span><b>{ready.message}</b> {THIS_WEEK_STILL_WORKS}</span></p>
+      )}
       {embedded && <p className="jv-foot">Vega looks things up. Changes need your Confirm.</p>}
     </section>
   );

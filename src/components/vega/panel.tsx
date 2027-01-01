@@ -84,16 +84,18 @@ export function VegaPanel({ clientId, clientName, status, extra, onClose }: { cl
     <div className="jo-overlay" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <aside className="jo-panel" role="dialog" aria-modal="true" aria-label="Vega">
         <header className="jo-head">
-          <Core size={40} busy />
-          <div className="min-w-0">
+          <Core size={44} busy />
+          <div className="min-w-0 jo-id">
             <b>Vega</b>
-            <span>{clientName}{status ? ` · ${status}` : ""}</span>
+            <span><i className={`jv-dot ${status && !status.startsWith("Standing") ? "ok" : "idle"}`} aria-hidden />{status ? `${status} · ` : ""}{clientName}</span>
           </div>
-          <span ref={setWeekSlot} className="jo-week" />
-          <button type="button" className="jo-hist" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-label="Earlier conversations" title="Earlier conversations"><History size={15} /></button>
-          <Link href={full} className="jo-full" prefetch={false}>Full workspace <ArrowUpRight size={13} /></Link>
           <button type="button" className="jo-x" onClick={onClose} aria-label="Close Vega (Esc)"><X size={16} /></button>
         </header>
+        <div className="jo-tools">
+          <span ref={setWeekSlot} className="jo-week" />
+          <button type="button" className="btn btn-secondary btn-sm jv-pillbtn jo-hist" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-label="Earlier conversations" title="Earlier conversations"><History size={14} aria-hidden /> Earlier</button>
+          <Link href={full} className="jo-full" prefetch={false}>Full workspace <ArrowUpRight size={13} /></Link>
+        </div>
         {focus && (
           <p className="jo-focus">
             {useFocus ? <>Answers about <b>{focus.accountName}</b> ({FROM[focus.from]}).</> : <>Answers about all of {clientName}.</>}{" "}

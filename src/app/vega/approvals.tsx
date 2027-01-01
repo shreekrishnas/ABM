@@ -24,7 +24,6 @@ export function RecommendedApprovals({ items }: { clientId?: string; items: RecI
       <ul className="jv-rec-list">
         {items.map((i) => (
           <li key={i.draftId}>
-            <span className="jv-rec-gap" aria-hidden />
             <div className="min-w-0">
               <div className="jv-rec-top"><b>{i.person}</b><span className="muted"> · {i.company}{i.waitingDays ? ` · waiting ${i.waitingDays}d` : ""}</span></div>
               <div className="jv-rec-subj">{i.subject}</div>

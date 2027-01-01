@@ -161,6 +161,15 @@ The rail and every pop-up follow the reference's single `<dialog>` pattern.
 - Lists that stack into cards on narrow screens (Signals, weekly report) are never given a fixed table width.
 - On a phone the Vega panel header wraps: name and status first, week picker and tools on the second line.
 
+## 9h. Vega (page and side panel)
+
+- Page header: copper mono kicker "Assistant", serif title, then one status line with a dot (jade when Vega is on, olive when standing by) using the same words as the Home core.
+- Conversation controls are sand pills in the "Ask Vega" row: This week · Earlier · N (a v7 pop-up listing conversations, newest first) · + New. No rows of outlined chips.
+- Empty state: the intro line and three starter questions as sand pills. When AI is off no starters are shown (they would fail); the notice (`.jv-off`) sits in their place as one quiet, unboxed line, and moves under the composer once there are messages.
+- Composer: a sand rounded bar with no resize handle, growing with the text, and a round dark-brown send button.
+- Emails to review are plain rows with hairlines and a copper "Review" link; no boxed cards, no empty leading gap.
+- Side panel: orb, serif "Vega" and status line; a second row of pills (This week, Earlier) with "Full workspace" on the right; sections headed by copper mono labels ("Recently", "Emails to review, best first"); recent work as a small timeline with dots.
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

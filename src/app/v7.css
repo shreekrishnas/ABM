@@ -1071,11 +1071,106 @@ body:has(.palette-backdrop) .sh-body > * { transform: none !important; opacity: 
 @keyframes v7-fade { from { opacity: 0; } }
 @keyframes v7-slide-in { from { transform: translateX(-24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pf-side-scrim, .pf-withside > .pf-side { animation: none !important; } }
-/* Vega side panel on a phone: name and status take the full first line; the week picker and tools wrap below. */
-@media (max-width: 560px) {
-  .jo-head { flex-wrap: wrap; row-gap: 10px; }
-  .jo-head .min-w-0 { flex: 1 1 calc(100% - 96px); }
-  .jo-head .jo-x { order: 1; }
-  .jo-head .jo-week { order: 2; margin-right: auto; }
-  .jo-head .jo-hist, .jo-head .jo-full { order: 3; }
+
+/* ── Vega (page and side panel), v7 ─────────────────────────────────────────────────────────── */
+.jv-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--olive-ink); margin-right: 8px; vertical-align: 1px; }
+.jv-dot.ok { background: var(--jade); }
+.jv-pillbtn { height: 34px !important; padding: 0 15px !important; border: 0 !important; border-radius: 30px !important; background: var(--sand) !important; color: var(--text) !important; font-weight: 550; box-shadow: none !important; gap: 7px; }
+.jv-pillbtn:hover { background: var(--hover) !important; }
+.jv-pillbtn.on, .jv-pillbtn[aria-expanded="true"] { background: var(--ink-btn) !important; color: var(--on-ink) !important; }
+/* Page header: kicker, title, live status line. */
+.sh-body .jv-head { align-items: flex-end; }
+.jv-kick { margin: 0 0 10px; font: 600 var(--fs-11)/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--warm); }
+.jv-status { display: flex; align-items: center; margin: 8px 0 0; font-size: var(--fs-14); color: var(--muted); }
+/* Conversation: header row, empty state, composer, AI-off line. */
+.sh-body .jv-chat .jv-card-h { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.sh-body .jv-chat .jv-card-h > span.jv-about { flex: 0 1 auto; font-size: var(--fs-13); color: var(--muted); }
+.jv-h-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.sh-body .jv-starter { background: var(--sand); border-radius: 30px; padding: 10px 17px; font-size: var(--fs-13-5); }
+.sh-body .jv-starter:hover:not(:disabled) { background: var(--hover); }
+.jv-starter:disabled { color: var(--faint); cursor: default; }
+.jv-empty > p { color: var(--muted); }
+.jv-input { align-items: center !important; gap: 10px !important; padding: 7px 7px 7px 20px; border-radius: 32px; background: var(--sand); }
+.jv-input textarea { resize: none !important; min-height: 26px !important; max-height: 140px; padding: 6px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: var(--fs-14); line-height: 1.45; }
+.jv-input textarea:focus { outline: none; }
+.jv-input:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--warm) 35%, transparent); }
+.jv-input button[type="submit"] { flex: none; width: 42px; height: 42px; min-height: 42px; padding: 0 !important; border-radius: 50% !important; justify-content: center; background: var(--ink-btn) !important; color: var(--on-ink) !important; border: 0 !important; }
+.jv-input button[type="submit"]:hover:not(:disabled) { background: var(--ink-btn-h) !important; }
+.jv-input button[type="submit"]:disabled { opacity: .35; }
+.jv-off { display: flex; align-items: baseline; margin: 10px 0 0; padding: 0; border: 0; background: none; font-size: var(--fs-12-5, 12.5px); line-height: 1.5; color: var(--muted); }
+.jv-off b { font-weight: 550; color: var(--text-2); }
+/* Rail: emails to review as plain rows, copper links, no boxes. */
+.jv-rec-list { gap: 0 !important; }
+.jv-rec-list li { grid-template-columns: minmax(0, 1fr) auto !important; gap: 4px 14px !important; padding: 14px 0 !important; border: 0 !important; border-top: 1px solid var(--border) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.jv-rec-list li:first-child { border-top: 0 !important; }
+.jv-rec-top b { font-weight: 600; font-size: var(--fs-14); }
+.jv-rec-subj { white-space: normal; }
+.jv-rec-open { font-size: var(--fs-13); font-weight: 550; color: var(--warm) !important; }
+.jv-rec-foot { margin-top: 6px; }
+.jv-rec-foot .btn-primary { background: var(--ink-btn) !important; color: var(--on-ink) !important; border-radius: 30px; border: 0; }
+.jv-rec-foot .btn-primary:hover { background: var(--ink-btn-h) !important; }
+.sh-body .jv-ctx .jv-card { border: 0; background: none; box-shadow: none; }
+/* Side panel: roomy header, pills row, copper section labels, timeline of recent work. */
+.jo-panel { width: min(470px, var(--vw100)); padding: 22px 26px 20px; gap: 0; }
+.jo-head { gap: 14px; }
+.jo-id { display: grid; gap: 3px; }
+.jo-head .jo-id b { font: 400 30px/1 var(--serif); letter-spacing: -.01em; color: var(--text); }
+.jo-head .jo-id span { display: flex; align-items: baseline; font-size: var(--fs-12-5, 12.5px); color: var(--muted); }
+.jo-head .jo-id .jv-dot { margin-right: 7px; }
+.jo-x { width: 36px; height: 36px; border: 0; background: var(--sand); color: var(--text); }
+.jo-x:hover { background: var(--hover); }
+.jo-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 16px 0 16px; border-bottom: 1px solid var(--border); }
+.jo-tools .jo-hist { width: auto; }
+.jo-tools .jo-full { margin-left: auto; color: var(--warm); font-weight: 550; font-size: var(--fs-13); }
+.jo-week:empty { display: none; }
+.jo-history { margin-top: 12px; border: 0; background: var(--sand); border-radius: 18px; padding: 8px; }
+.jo-history button { border-radius: 12px; padding: 8px 10px; }
+.jo-history button:hover, .jo-history button[aria-current="true"] { background: var(--canvas); }
+.jo-focus { margin: 12px 0 0; }
+.jo-rec, .jo-did { margin: 0; padding: 18px 0 16px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; max-height: none; }
+.jo-rec .jv-card { padding: 0; border: 0; background: none; box-shadow: none; }
+.jo-rec .jv-card-h { margin-bottom: 4px; align-items: baseline; }
+.jo-rec .jv-card-h h2, .jo-did h3 { margin: 0; font: 600 var(--fs-11)/1.3 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--warm); }
+.jo-rec .jv-rec-list { max-height: 250px; }
+.jo-rec .jv-rec-foot > .muted { display: none; }
+.jo-did h3 { margin-bottom: 14px; }
+.jo-did ul { gap: 0; max-height: 190px; }
+.jo-did li { position: relative; padding: 0 0 14px 22px; border: 0 !important; font-size: var(--fs-13-5); line-height: 1.45; }
+.jo-did li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--jade); }
+.jo-did li.failed::before { background: var(--danger); }
+.jo-did li.undone::before { background: var(--faint); }
+.jo-did li::after { content: ""; position: absolute; left: 7px; top: 17px; bottom: 2px; width: 1px; background: var(--border); }
+.jo-did li:last-child { padding-bottom: 0; }
+.jo-did li:last-child::after { display: none; }
+.jo-did small { margin-top: 2px; font-size: var(--fs-12); }
+.jo-chat { padding-top: 16px; }
+.jv-flat .jv-starter { border-radius: 18px; }
+@media (max-width: 640px) { .jo-panel { padding: 18px 18px 16px; } .jo-tools .jo-full { margin-left: 0; } }
+
+/* Vega: spacing between the conversation and the side column; tighter headings; compact composer. */
+@media (min-width: 1200px) {
+  .sh-body .jv-grid.jv2 { column-gap: 48px !important; }
+  .sh-body .jv2 .jv-ctx { padding-left: 40px !important; }
 }
+.sh-body .jv-rec { gap: 0; }
+.sh-body .jv-rec .jv-card-h, .jo-rec .jv-card-h { padding: 0 0 6px !important; margin: 0 !important; min-height: 0; }
+.sh-body .jv-rec .jv-card-h h2 { margin: 0 !important; }
+.jv-input textarea { field-sizing: content; height: auto; min-height: 24px !important; }
+.jo-tools .jo-hist { display: inline-flex !important; align-items: center; place-items: initial; }
+.jo-head .jo-id span { text-wrap: balance; }
+/* Panel: keep the top sections short so the conversation has room. */
+.jo-did ul { max-height: 132px; }
+.jo-rec .jv-rec-list { max-height: 170px; }
+.jv-flat .jv-empty { gap: 10px; }
+.jv-flat .jv-empty > p { margin: 0; font-size: var(--fs-13-5); }
+.jv-flat .jv-starters { gap: 6px; }
+.jv-flat .jv-starter { padding: 7px 14px; font-size: var(--fs-13); }
+.jo-panel .jo-tools .jo-hist { align-items: center !important; justify-content: center; }
+.jo-did ul { mask-image: linear-gradient(to bottom, black 82%, transparent); padding-bottom: 8px; }
+.sh-body .jv-ctx .jv-card-h h2 { font-size: clamp(24px, 2vw, 30px); }
+.sh-body .jv-ctx .jv-card-h > .muted { white-space: nowrap; }
+.jo-chat .jv-starter { background: var(--sand) !important; border: 0 !important; color: var(--text); }
+.jo-chat .jv-starter:disabled { color: var(--faint); }
+/* AI off, nothing asked yet: the notice sits where the starter questions would be, centred and unboxed. */
+.jv-off.jv-off-empty { margin: auto; max-width: 46ch; justify-content: center; text-align: left; font-size: var(--fs-13-5); }
+.jv-flat .jv-off.jv-off-empty { margin: 4px 0 0; justify-content: flex-start; }
