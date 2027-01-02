@@ -14,6 +14,9 @@ import { VEGA_OPEN_EVENT } from "@/components/vega/panel";
 import { VegaKey } from "./VegaKey";
 import { startNavProgress } from "./NavProgress";
 import { UpdatesScreen, UpdateWatcher } from "./Updates";
+import { useTour } from "@/components/tour/store";
+import { TourLayer } from "@/components/tour/tour";
+import { menuTarget } from "@/lib/tour";
 
 export type Access = {
   name: string;
@@ -50,6 +53,8 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
   const [sheet, setSheet] = useState<string | null>(null);
   // "Saved": the company and person records opened most recently in this browser (real records only).
   const [saved, setSaved] = useState<{ href: string; name: string }[]>([]);
+  // The Get started walkthrough, if one is running in this browser: what it points at glows.
+  const tour = useTour();
   useEffect(() => {
     try { setSaved(JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]")); } catch {}
   }, []);
@@ -103,12 +108,19 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
   const many = Boolean(access && (access.choices.length > 1 || sup));
   const engage = SECTIONS.find((s) => s.key === "engage");
   const page = (href: string) => engage?.items.find((p) => p.href === href);
+  // Walkthrough: only for the account in view. At "menu", its route glows: a module (then the page
+  // inside its pop-up) or a page in the rail; on phones the menu button first. Approvals is in the
+  // wide and phone menus; the narrow one has it under Engage.
+  const here = access?.picked ?? (access?.choices.length === 1 ? access.choices[0].id : null);
+  const liveTour = tour && access && (!here || tour.client === here) ? tour : null;
+  const glow = liveTour?.stage === "menu" ? menuTarget(liveTour.at, wide || open) : null;
+  const glowsAt = (href: string) => Boolean(glow && !glow.section && glow.item === href);
 
   const item = (p: NavPage) => {
     const on = at.page?.href === p.href;
     const n = p.count ? counts[p.count] : 0;
     return (
-      <Link key={p.href} href={p.href} className={`ab-ni${on ? " on" : ""}`} aria-current={on ? (path === p.href ? "page" : "true") : undefined} title={p.label}>
+      <Link key={p.href} href={p.href} className={`ab-ni${on ? " on" : ""}${glowsAt(p.href) ? " tour-glow" : ""}`} data-tour-tag={glowsAt(p.href) ? glow?.tag : undefined} aria-current={on ? (path === p.href ? "page" : "true") : undefined} title={p.label}>
         <span className="ab-ic" aria-hidden><p.icon size={20} strokeWidth={1.65} /></span>
         <span className="ab-ni-l">{p.label}</span>
         {n > 0 && <small className="ab-ct tnum">{n > 99 ? "99+" : n}</small>}
@@ -116,11 +128,13 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
     );
   };
   // A module's pages, as the v7 pop-up lists them: name and a chevron, the page you are on marked.
+  const inPop = glow?.section && sheet === glow.section ? glow.item : null;
   const links = (pages: NavPage[]) => (
     <div className="v7-links">
       {pages.map((p) => (
-        <Link key={p.href} href={p.href} className={`v7-link${at.page?.href === p.href ? " on" : ""}`} aria-current={at.page?.href === p.href ? "page" : undefined}>
+        <Link key={p.href} href={p.href} className={`v7-link${at.page?.href === p.href ? " on" : ""}${inPop === p.href ? " tour-glow" : ""}`} aria-current={at.page?.href === p.href ? "page" : undefined}>
           <span>{p.label}</span>
+          {inPop === p.href && <em className="tour-in">Open this</em>}
           {p.superAdmin && <ShieldCheck size={13} className="v7-link-sa" aria-label="Super Admin only" />}
           <ChevronRight size={16} aria-hidden />
         </Link>
@@ -161,7 +175,7 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
                 if (!shown(s.items, extras, path, viewer).length) return null;
                 const due = s.items.reduce((n, p) => n + (p.count === "review" ? counts.review : 0), 0);
                 return (
-                  <button key={s.key} type="button" className={`rl-way${active === s.key ? " current" : ""}`} onClick={() => setSheet(s.key)} title={s.label} aria-haspopup="dialog">
+                  <button key={s.key} type="button" className={`rl-way${active === s.key ? " current" : ""}${glow?.section === s.key ? " tour-glow" : ""}`} data-tour-tag={glow?.section === s.key ? glow.tag : undefined} onClick={() => setSheet(s.key)} title={s.label} aria-haspopup="dialog">
                     <span className="ab-ic" aria-hidden><s.icon size={20} strokeWidth={1.65} />{due > 0 && <i className="rl-dot" />}</span>
                     <span className="rl-h-l"><span className="rl-short">{SHORT[s.key] ?? s.label}</span><span className="rl-long">{s.label}</span></span>
                   </button>
@@ -225,9 +239,11 @@ export function Shell({ counts, access, extras = true, maintenance = false, chil
           </V7Dialog>
         )}
 
+        <TourLayer tour={liveTour} path={path} sheet={sheet} drawerOpen={open} watch={`${liveTour?.at}|${liveTour?.stage}|${open}|${wide}|${path}|${sheet}`} />
+
         <div className="sh-body" id="sh-scroll">
           <div className="ab-mtop">
-            <button type="button" className="ab-mbtn" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu size={18} aria-hidden /></button>
+            <button type="button" className={`ab-mbtn${glow && !open ? " tour-glow" : ""}`} data-tour-tag={glow && !open ? "Open the menu" : undefined} onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu size={18} aria-hidden /></button>
             <Link href="/" className="ab-mbrand" aria-label="ABM home"><LogoMark size={26} /><span>{clientName}</span></Link>
             <button type="button" className="ab-mbtn" onClick={() => window.dispatchEvent(new Event("abm:palette"))} aria-label="Search"><Search size={17} aria-hidden /></button>
           </div>

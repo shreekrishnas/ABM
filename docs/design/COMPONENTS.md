@@ -49,9 +49,10 @@ Reuse these before writing new markup. When a new reusable part is added, list i
 | `components/super-admin-needed.tsx` | "Switch Super Admin on" notice for gated pages |
 | `components/vega/*`, `assistant/*` | Ask Vega panel |
 | `layout/section-index.tsx` (`SectionIndex`) | "On this page" copper section links under a long page's header; use `PageHead index` (or a heading selector string) |
-| `v7-dialog.tsx` (`V7Dialog`) | The v7 pop-up: native `<dialog>`, serif title, ✕, Escape/backdrop close; `variant` wide or peek |
+| `v7-dialog.tsx` (`V7Dialog`) | The v7 pop-up: native `<dialog>`, serif title, ✕, Escape/backdrop close; `variant` wide or peek; focus starts on `[data-autofocus]`, else the first text field |
 | `login/rewrite-story.tsx` (`RewriteStory`) | Sign-in page story: three-step rewrite with step bars, Pause and Replay |
 | `saved-views.tsx` (`SavedViews`) | "Views": built-in and saved filter sets and "Save this view", in a `V7Dialog` |
-| `home/get-started.tsx` (`GetStarted`), `home/get-started-guide.tsx` (`GetStartedGuide`) | Home "Get started" card (state from `lib/get-started.ts`) and the guide box a step's "Help me navigate" opens (`?gs=<step>`); see UI_PATTERNS 9i |
+| `home/get-started.tsx` (`GetStarted`), `home/get-started-guide.tsx` (`GetStartedGuide`) | Home "Get started" card (state from `lib/get-started.ts`); "Help me navigate" starts the walkthrough; the guide box is left for "Add one company" (`?gs=add`); see UI_PATTERNS 9i |
+| `tour/welcome.tsx` (`TourWelcome`), `tour/tour.tsx` (`TourLayer`, `TourPath`), `tour/store.ts` (`useTour`, `startTour`, `moveTour`, `endTour`) | The Get started walkthrough: welcome pop-up, tag beside what glows, page pop-ups, bottom bar and last pop-up. Steps, menu routes and wording are in `lib/tour.ts`; the Shell marks what glows (`.tour-glow`, `data-tour-tag`). See UI_PATTERNS 9i |
 | `v7-dialog.tsx` (`Sheet`) | A button that opens an action list in a `V7Dialog`; used by `MoreMenu`, `PickMenu`, `TabMore` and row actions |
 | `v7-dialog.tsx` (`askConfirm`, `ConfirmHost`) | v7 confirm pop-up; `await askConfirm(message, okLabel)` returns true on confirm. Host is mounted in the root layout |

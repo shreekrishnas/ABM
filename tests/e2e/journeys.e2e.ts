@@ -1306,9 +1306,11 @@ describe("22. A new release: count down, keep what was typed, reload, put it bac
 });
 
 describe("22. Get started", () => {
-  // A context signed in as someone, looking at one account.
-  async function as(token: string, client: string, mode: "super" | "user" = "super"): Promise<{ c: BrowserContext; go: (path: string) => Promise<Page> }> {
-    const c = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
+  // A context signed in as someone, looking at one account. `narrow`: the 88px menu; `phone`: 390px wide.
+  async function as(token: string, client: string, mode: "super" | "user" = "super", view: "wide" | "narrow" | "phone" = "wide"): Promise<{ c: BrowserContext; go: (path: string) => Promise<Page> }> {
+    const c = await browser.newContext({ viewport: view === "phone" ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
+    if (view === "wide") await wide(c);
+    else await c.addInitScript(() => { try { localStorage.setItem("abm-nav", "mini"); } catch {} });
     await c.addCookies([{ name: "abm_session", value: token, url: BASE }, { name: "abm_mode", value: mode, url: BASE }, { name: "abm_client", value: client, url: BASE }]);
     const go = async (path: string) => {
       const p = await c.newPage();
@@ -1320,30 +1322,88 @@ describe("22. Get started", () => {
     return { c, go };
   }
   const step = (p: Page, key: string) => p.locator(`.gs7-steps li[data-step='${key}']`);
+  const pop = (p: Page) => p.locator("dialog.tour-pop[open]");
+  // What glows in the menu (checked while no pop-up is open), and the tag beside it.
+  const glowing = (p: Page) => p.locator(".tour-glow:visible");
+  const tag = (p: Page) => p.locator(".tour-tag");
+  // Follow one step's route: click what glows in the menu, then what glows in the module's pop-up (if any), and land on its page.
+  async function follow(p: Page, menu: string, inPop: string | null, path: string, title: string) {
+    await expect.poll(async () => (await glowing(p).first().innerText()).trim(), { timeout: 10_000 }).toContain(menu);
+    await glowing(p).first().click();
+    if (inPop) {
+      const item = p.locator("dialog[open] .v7-link.tour-glow");
+      await item.waitFor();
+      expect(await item.innerText()).toContain(inPop);
+      expect(await item.innerText()).toContain("Open this");
+      await item.click();
+    }
+    await p.waitForURL((u: URL) => u.pathname === path);
+    await pop(p).waitFor();
+    expect(await pop(p).locator("h2").innerText()).toBe(title);
+  }
 
-  it("a new account: four open steps, Help me navigate on each, add a company, skip, ignore and reopen", async () => {
+  it("a new account: the welcome, then each step's route in the menu glows and its page explains it, to the end", async () => {
+    const { c, go } = await as(session.token, "e2e-fresh");
+    const p = await go("/");
+    // 1. The welcome: the four steps, the first one and where it is in the menu.
+    const w = p.locator("dialog.tour-welcome[open]");
+    await w.waitFor();
+    expect(await w.locator("h2").innerText()).toBe("Welcome to ABM Intelligence");
+    expect(await w.innerText()).toContain("First, the Account Brain: it tells the app what Fresh account sells and who it targets.");
+    expect(await w.locator(".tour-crumb").allInnerTexts()).toEqual(["Admin", "Account Brain"]);
+    expect(await w.locator(".tour-steps li").count()).toBe(4);
+    await w.getByRole("button", { name: "Show me" }).click();
+    await expect.poll(async () => w.count()).toBe(0);
+
+    // 2–4. Admin glows with its tag, then Account Brain inside Admin, then the Account Brain explains itself.
+    await expect.poll(async () => (await tag(p).textContent()) ?? "", { timeout: 10_000 }).toContain("The Account Brain is in here");
+    await follow(p, "Admin", "Account Brain", "/brain", "This is the Account Brain");
+    expect(await pop(p).textContent()).toContain("Step 1 of 4");
+    expect(await pop(p).innerText()).toContain("Fill or Suggest drafts a section");
+    // Work on it: the pop-up closes and a bar keeps the way on.
+    await pop(p).getByRole("button", { name: "Start filling it in" }).click();
+    const bar = p.locator(".tour-bar");
+    await bar.waitFor();
+    expect(await bar.innerText()).toContain("Step 1 of 4 · Account Brain");
+
+    // 5. On to the next steps, the same way.
+    await bar.getByRole("button", { name: /Next: Companies/ }).click();
+    await expect.poll(async () => (await tag(p).textContent()) ?? "").toContain("Add companies from here");
+    await follow(p, "Prospecting", "All ways in", "/import", "This is where companies come in");
+    await pop(p).getByRole("button", { name: /Next: Research/ }).click();
+    await follow(p, "Companies", null, "/accounts", "This is where research shows up");
+    await pop(p).getByRole("button", { name: /Next: First email/ }).click();
+    await follow(p, "Approvals", null, "/review", "This is Approvals");
+    await pop(p).getByRole("button", { name: "Finish" }).click();
+    await expect.poll(async () => (await pop(p).locator("h2").textContent()) ?? "").toBe("That's everything");
+    await pop(p).getByRole("link", { name: "Back to Get started" }).click();
+    await p.waitForURL((u: URL) => u.pathname === "/");
+    await p.locator(".gs7").waitFor();
+    expect(await p.locator(".tour-glow, .tour-bar, .tour-tag").count(), "the walkthrough is over").toBe(0);
+
+    // The welcome opens once: not again.
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await p.waitForTimeout(500);
+    expect(await p.locator("dialog.tour-welcome[open]").count()).toBe(0);
+
+    // Help me navigate starts from that step; Escape stops it.
+    await step(p, "companies").getByRole("button", { name: "Help me navigate" }).click();
+    await expect.poll(async () => (await glowing(p).first().innerText()).trim()).toContain("Prospecting");
+    await p.keyboard.press("Escape");
+    await expect.poll(async () => p.locator(".tour-glow").count()).toBe(0);
+    await c.close();
+  });
+
+  it("a new account: add a company and the step ticks; skip, ignore and reopen the card", async () => {
     const { c, go } = await as(session.token, "e2e-fresh");
     const p = await go("/");
     const card = p.locator(".gs7");
     await card.waitFor();
     expect(await card.locator("h2").innerText()).toBe("Set up Fresh account");
-    expect(await card.locator(".gs7-kick").first().innerText()).toMatch(/0 of 4 done/i);
     expect(await card.locator(".gs7-steps li.done").count()).toBe(0);
     expect(await step(p, "brain").innerText()).toMatch(/Research waits until this is complete\. Still needed:/);
     expect(await step(p, "companies").locator(".gs7-pill").allInnerTexts()).toEqual(["Upload a list", "Describe companies", "Add one company"]);
 
-    // Help me navigate: each step's page, with its guide on top and a way back.
-    for (const [key, path, n] of [["brain", "/brain", 1], ["companies", "/import", 2], ["research", "/accounts", 3], ["email", "/review", 4]] as const) {
-      await step(p, key).getByRole("link", { name: "Help me navigate" }).click();
-      await p.waitForURL((u: URL) => u.pathname === path && u.searchParams.get("gs") !== null);
-      await p.locator(".gs7-guide").waitFor();
-      expect(await p.locator(".gs7-guide").textContent()).toContain(`Step ${n} of 4`);
-      await p.locator(".gs7-guide").getByRole("link", { name: "Back to Get started" }).click();
-      await p.waitForURL((u: URL) => u.pathname === "/");
-      await p.locator(".gs7").waitFor();
-    }
-
-    // Step 2, done for real: add one company from the Companies page.
     await step(p, "companies").getByRole("link", { name: "Add one company" }).click();
     await p.waitForURL(/\/accounts\?gs=add/);
     expect(await p.locator(".gs7-guide").innerText()).toContain("Add company at the top right");
@@ -1357,11 +1417,9 @@ describe("22. Get started", () => {
     expect(await step(p, "companies").getAttribute("class")).toBe("done");
     expect(await step(p, "companies").innerText()).toContain("Done. 1 company has been added. You can also add more companies this way:");
 
-    // Skip this: ticked for me, shown as Skipped.
     await step(p, "email").getByRole("button", { name: "Skip this" }).click();
     await expect.poll(async () => step(p, "email").getAttribute("class"), { timeout: 10_000 }).toBe("skipped");
 
-    // Ignore all of this hides the card; the account menu brings it back.
     await p.getByRole("button", { name: "Ignore all of this" }).click();
     await expect.poll(async () => p.locator(".gs7").count(), { timeout: 10_000 }).toBe(0);
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -1373,38 +1431,72 @@ describe("22. Get started", () => {
     await c.close();
   });
 
-  it("a new person in a set-up account: the same steps, already ticked, saying what is there and how to change it", async () => {
+  it("a new person in a set-up account: the welcome says what is there; the same walkthrough, worded for it", async () => {
     const { c, go } = await as(session.roles.newcomer, session.client, "user");
     const p = await go("/");
+    const w = p.locator("dialog.tour-welcome[open]");
+    await w.waitFor();
+    expect(await w.locator("h2").innerText()).toMatch(/^Welcome to /);
+    expect(await w.innerText()).toMatch(/Everything is already set up: the Account Brain is filled in, \d+ companies are added/);
+    expect(await w.locator(".tour-steps li.done").count()).toBe(4);
+    await w.getByRole("button", { name: "Show me" }).click();
+    await follow(p, "Admin", "Account Brain", "/brain", "This is the Account Brain");
+    expect(await pop(p).innerText()).toContain("It's already filled in. Change any section here and save.");
+    // Done: the way on comes first.
+    expect(await pop(p).locator(".tour-acts .btn").first().innerText()).toContain("Next: Companies");
+    // Closing the pop-up ends the walkthrough.
+    await p.keyboard.press("Escape");
+    await expect.poll(async () => pop(p).count()).toBe(0);
+    expect(await p.locator(".tour-glow, .tour-bar").count()).toBe(0);
+
+    // The card: the same steps, ticked, saying what is there and how to change it.
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    expect(await p.locator("dialog.tour-welcome[open]").count(), "the welcome opens once").toBe(0);
     const card = p.locator(".gs7");
     await card.waitFor();
     expect(await card.locator("h2").innerText()).toMatch(/^Welcome to /);
     expect(await card.locator(".gs7-steps li.done").count()).toBe(4);
     expect(await step(p, "brain").innerText()).toContain("The Account Brain is filled in and your data is up to date for now. If you want to change anything, update the Brain here.");
-    expect(await step(p, "brain").getByRole("link", { name: "Update the Brain" }).count()).toBe(1);
     expect(await step(p, "companies").innerText()).toMatch(/Done\. \d+ companies have been added\. You can also add more companies this way:/);
     expect(await step(p, "companies").locator(".gs7-pill").allInnerTexts()).toEqual(["Upload a list", "Describe companies", "Add one company"]);
     expect(await card.locator(".gs7-skip").count(), "nothing to skip when it's done").toBe(0);
     expect(await card.locator(".gs7-notice").count(), "admin settings are not their job here").toBe(0);
 
-    // Look around: the top researched company, and the Approvals guide.
     await step(p, "research").getByRole("link", { name: "Open the top company" }).click();
     await p.waitForURL(/\/accounts\/[^/?]+$/);
-    await p.goto(BASE + "/", { waitUntil: "networkidle" });
-    await step(p, "email").getByRole("link", { name: "Help me navigate" }).click();
-    await p.waitForURL(/\/review\?gs=email/);
-    expect(await p.locator(".gs7-guide").textContent()).toContain("Step 4 of 4");
-
-    // See your dashboard: done with it, for good.
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
     await p.getByRole("link", { name: "See your dashboard" }).click();
     await expect.poll(async () => (await fetch(`${BASE}/`, { headers: { cookie: `abm_session=${session.roles.newcomer}; abm_mode=user; abm_client=${session.client}` } }).then((r) => r.text())).includes("gs7-steps"), { timeout: 10_000 }).toBe(false);
     await c.close();
   });
 
-  it("someone who used the app before sees Home as before: no card once the account is set up", async () => {
+  it("the narrow menu: Approvals is under Engage, so Engage glows first", async () => {
+    const { c, go } = await as(session.roles.newcomer, session.client, "user", "narrow");
+    const p = await go("/?gs=open#get-started");
+    await step(p, "email").getByRole("button", { name: "Help me navigate" }).click();
+    await expect.poll(async () => (await tag(p).textContent()) ?? "", { timeout: 10_000 }).toContain("Approvals is in here");
+    await follow(p, "Engage", "Approvals", "/review", "This is Approvals");
+    await c.close();
+  });
+
+  it("on a phone: the menu button glows first, then Admin in the menu, then Account Brain", async () => {
+    const { c, go } = await as(session.token, "e2e-fresh", "super", "phone");
+    const p = await go("/?gs=open#get-started");
+    await step(p, "brain").getByRole("button", { name: "Help me navigate" }).click();
+    const menuBtn = p.locator("button.ab-mbtn.tour-glow");
+    await menuBtn.waitFor();
+    await expect.poll(async () => (await tag(p).textContent()) ?? "").toContain("Open the menu");
+    await menuBtn.click();
+    await expect.poll(async () => (await tag(p).textContent()) ?? "").toContain("The Account Brain is in here");
+    await follow(p, "Admin", "Account Brain", "/brain", "This is the Account Brain");
+    await c.close();
+  });
+
+  it("someone who used the app before sees Home as before: no welcome, and no card once the account is set up", async () => {
     const p = await open("/");
+    await p.waitForTimeout(500);
     expect(await p.locator(".gs7").count()).toBe(0);
+    expect(await p.locator("dialog.tour-welcome[open]").count()).toBe(0);
     await p.close();
   });
 });

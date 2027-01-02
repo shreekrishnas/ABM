@@ -7,7 +7,7 @@ import { X } from "lucide-react";
  * The v7 pop-up: one native dialog, centred, with a serif title and a round close button, over a
  * soft blurred backdrop. `wide` is the All screens map; `peek` slides in from the right for a record
  * preview. Escape, the close button and a click on the backdrop close it. Content is drawn only
- * while open.
+ * while open. Focus starts on the element marked `data-autofocus`, else the first text field.
  */
 export function V7Dialog({ open, onClose, title, variant, className = "", children }: { open: boolean; onClose: () => void; title: ReactNode; variant?: "wide" | "peek"; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -17,7 +17,7 @@ export function V7Dialog({ open, onClose, title, variant, className = "", childr
     if (open && !d.open) {
       d.showModal();
       d.scrollTop = 0;
-      d.querySelector<HTMLInputElement>("input:not([type=hidden]):not([type=checkbox])")?.focus();
+      (d.querySelector<HTMLElement>("[data-autofocus]") ?? d.querySelector<HTMLInputElement>("input:not([type=hidden]):not([type=checkbox])"))?.focus();
     }
     if (!open && d.open) d.close();
   }, [open]);

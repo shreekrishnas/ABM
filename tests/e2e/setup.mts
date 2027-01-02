@@ -49,6 +49,8 @@ for (const [key, name, role, superAdminClients] of [["rep", "E2E Rep", "rep", nu
 // see Home as before. A newcomer joins the set-up sample client; "Fresh account" is a brand-new empty one.
 const { GS_LAUNCH } = await import("@/lib/get-started");
 const before = new Date(GS_LAUNCH.getTime() - 30 * 86_400_000);
+// Every account made here stands for one that existed before launch; "Fresh account" (below) is new.
+await baseDb.client.updateMany({ where: { id: { not: "e2e-fresh" } }, data: { createdAt: before } });
 const existing = [user.email, ...["rep", "viewer", "limited"].map((k) => `e2e-${k}@trilliantdigital.com`)];
 await baseDb.signInEvent.deleteMany({ where: { email: { in: [...existing, "e2e-new@trilliantdigital.com"] } } });
 await baseDb.signInEvent.createMany({ data: existing.map((email) => ({ email, ok: true, reason: "google", createdAt: before })) });

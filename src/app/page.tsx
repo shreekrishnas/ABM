@@ -182,7 +182,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
     const st = await getStartedState({ clientId: cid, me: me ? { id: me.id, email: me.email } : null, prefs: await prefsFor(me?.email), opened: gs === "open" });
     if (!st.show) return null;
     const clientName = (await db.client.findUnique({ where: { id: cid }, select: { name: true } }).catch(() => null))?.name ?? p.name;
-    return <GetStarted clientId={cid} clientName={clientName} steps={st.steps} left={st.left} allDone={st.allDone} isNew={st.isNew} notice={st.notice} settingsHref={me?.canSuperAdmin ? `/team/client/${cid}` : null} />;
+    return <GetStarted clientId={cid} clientName={clientName} steps={st.steps} left={st.left} allDone={st.allDone} isNew={st.isNew} notice={st.notice} settingsHref={me?.canSuperAdmin ? `/team/client/${cid}` : null} counts={{ companies: st.facts.companies, researched: st.facts.researched, approved: st.facts.emailsApproved, waiting: st.facts.emailsWaiting }} welcome={st.welcome} />;
   })().catch(() => null);
 
   // Vega (Super Admins): the live core in the header.

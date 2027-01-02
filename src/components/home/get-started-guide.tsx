@@ -1,14 +1,11 @@
-// "Help me navigate": a short guide at the top of the page a Get started step opens.
-// Shown only when the page was opened from Get started (?gs=<step>).
+// A short guide at the top of a page opened from a Get started action (?gs=<key>): "Add one company"
+// opens Companies with where to find Add company. The steps themselves are explained by the
+// walkthrough's pop-ups (components/tour), not here.
 import Link from "next/link";
 import { ArrowLeft, Compass } from "lucide-react";
 
 const GUIDES: Record<string, { step: number; title: string; text: string }> = {
-  brain: { step: 1, title: "Account Brain", text: "Work through the sections: the list shows what is still needed. Fill or Suggest drafts a section from the website and any uploaded files; check it, then save. Research starts once every required part is done. If it is already complete, change any section here and save." },
-  companies: { step: 2, title: "Add companies", text: "Pick the way that fits: Upload a list for a spreadsheet of names or websites, Describe companies to find them from a plain description, or Website visitors to add companies already looking at you. Research starts on its own once they are in." },
   add: { step: 2, title: "Add one company", text: "Use Add company at the top right to add a single company by name and website. Research starts on its own." },
-  research: { step: 3, title: "Researched companies", text: "These companies are researched. Open one to see its fit score, why now, the score out of 100 and the people found. Sort by priority to see the best first." },
-  email: { step: 4, title: "Approvals", text: "Emails waiting for review are here, best first. Open one, check the facts it cites, then approve, edit or reject it. Approving is the first contact with a real person." },
 };
 
 export function GetStartedGuide({ step }: { step?: string | null }) {

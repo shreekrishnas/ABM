@@ -1,5 +1,4 @@
 import { humanize } from "@/lib/labels";
-import { GetStartedGuide } from "@/components/home/get-started-guide";
 import { tierLabel } from "@/lib/tier-label";
 import { WhyThisEmail } from "@/components/why-this-email";
 import type { DraftBrief } from "@/lib/outreach/brief";
@@ -137,7 +136,6 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 
   return (
     <Page className="rv2">
-      <GetStartedGuide step={(sp as { gs?: string }).gs} />
       <PageHead eyebrow="Engage" title="Approvals"
         sub={total ? <><b className="tnum">{total}</b> waiting for you{oldest ? <> · oldest {oldDays >= 1 ? `${oldDays} day${oldDays === 1 ? "" : "s"}` : "from today"}</> : null}{types ? <> · showing <span className="tnum">{shownTotal}</span></> : null}. Only a person can decide these.</> : "Nothing waiting for you. New decisions land here with their reason and evidence."}
         more={n(["identity_conflict"]) > 0 ? (

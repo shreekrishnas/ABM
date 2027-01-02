@@ -28,8 +28,8 @@ describe("the four steps", () => {
     expect(s[3].text).toBe("Done. 2 emails approved so far. 5 more are waiting for review.");
   });
 
-  it("every step has Help me navigate to its page", () => {
-    expect(buildSteps(empty).map((x) => x.guide)).toEqual(["/brain?gs=brain", "/import?gs=companies", "/accounts?flow=researched&gs=research", "/review?gs=email"]);
+  it("offer the real ways to add companies, done or not", () => {
+    for (const f of [empty, setUp]) expect(buildSteps(f)[1].actions.map((a) => a.href)).toEqual(["/import/upload", "/import/describe", "/accounts?gs=add"]);
   });
 
   it("show research in progress while it runs, and a skipped step as skipped for that person only", () => {
@@ -75,8 +75,8 @@ describe("new to an account", () => {
   });
 
   it("someone who signed in before launch is not new; someone who never had, or joined the account after, is", async () => {
-    await baseDb.client.create({ data: { id: CID, name: "GS Test" } });
     const before = new Date(GS_LAUNCH.getTime() - 86_400_000);
+    await baseDb.client.create({ data: { id: CID, name: "GS Test", createdAt: before } });
     const old = await baseDb.user.create({ data: { name: "Old", email: emails.old } });
     const fresh = await baseDb.user.create({ data: { name: "Fresh", email: emails.fresh } });
     const joined = await baseDb.user.create({ data: { name: "Joined", email: emails.joined } });
@@ -97,5 +97,21 @@ describe("new to an account", () => {
     expect(st.steps.map((s) => s.done)).toEqual([false, false, false, false]);
     expect(st.show).toBe(true);
     expect(st.left).toBe(4);
+    expect(st.facts.companies).toBe(0);
+  });
+
+  it("the welcome pop-up opens once, for someone new here only", async () => {
+    const [old, fresh] = await Promise.all([emails.old, emails.fresh].map((email) => baseDb.user.findUniqueOrThrow({ where: { email } })));
+    expect((await getStartedState({ clientId: CID, me: old, prefs: {} })).welcome, "someone who used the app before: as before").toBe(false);
+    expect((await getStartedState({ clientId: CID, me: fresh, prefs: {} })).welcome).toBe(true);
+    expect((await getStartedState({ clientId: CID, me: fresh, prefs: { gs: { [CID]: { welcomed: true } } } })).welcome, "seen").toBe(false);
+    expect((await getStartedState({ clientId: CID, me: fresh, prefs: { gs: { [CID]: { hidden: true } } } })).welcome, "card hidden").toBe(false);
+  });
+
+  it("in an account created after launch, everyone is new there (including someone who used the app before)", async () => {
+    const old = await baseDb.user.findUniqueOrThrow({ where: { email: emails.old } });
+    await baseDb.client.update({ where: { id: CID }, data: { createdAt: new Date(GS_LAUNCH.getTime() + 60_000) } });
+    expect(await isNewHere(old, CID)).toBe(true);
+    expect((await getStartedState({ clientId: CID, me: old, prefs: {} })).welcome).toBe(true);
   });
 });

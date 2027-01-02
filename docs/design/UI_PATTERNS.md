@@ -170,13 +170,17 @@ The rail and every pop-up follow the reference's single `<dialog>` pattern.
 - Emails to review are plain rows with hairlines and a copper "Review" link; no boxed cards, no empty leading gap.
 - Side panel: orb, serif "Vega" and status line; a second row of pills (This week, Earlier) with "Full workspace" on the right; sections headed by copper mono labels ("Recently", "Emails to review, best first"); recent work as a small timeline with dots.
 
-## 9i. Get started (Home card and "Help me navigate")
+## 9i. Get started (Home card and the walkthrough)
 
 - One card on Home, the same for everyone in the account (no role versions). Copper mono kicker ("Get started · N of 4 done"), serif title: "Set up *Account*" while steps are open, "Welcome to *Account*" once they are done. "Ignore all of this" top right.
 - Four ruled steps, always in this order: Account Brain, Companies, Research, First email. Each step: number (jade tick when done), title with a Done/Skipped tag, one plain sentence, then its real actions as sand pills (the first one dark brown while the step is open), "Help me navigate" (copper link) and "Skip this".
 - A done step says what is already there and how to change or add to it ("Done. 87 companies have been added. You can also add more companies this way:"). Someone joining a set-up account sees these ticked steps and never repeats the setup.
 - Admin settings that stop research (spending limit, live research, connections) are one notice above the steps with a copper left rule, listing only what is missing. They are never steps.
-- "Help me navigate" opens the step's page with `?gs=<step>`: a sand guide box with a copper left rule at the top ("Get started · Step 2 of 4 · Add companies"), one short paragraph naming the buttons to use, and "Back to Get started".
+- "Help me navigate" starts the walkthrough at that step. Only "Add one company" still opens a page with a sand guide box (Companies, `?gs=add`).
+- The walkthrough shows the way through the real menu, one step at a time. What to click glows: a copper ring that pulses (still under reduced motion), with a dark ink tag beside it saying what is there ("The Account Brain is in here"; its × ends the walkthrough). A page in a module glows inside the module's pop-up with a copper "Open this" pill. On phones the menu button glows first ("Open the menu"); in the narrow menu Approvals is reached through Engage.
+- On the step's page a v7 pop-up explains it: serif title ("This is the Account Brain"), copper mono kicker "Get started · Step n of 4", what the page is, then what to do or, once done, what is there. Two buttons: stay on the page (dark while the step is open) and "Next: Companies" (dark once it is done). Staying leaves a dark ink bar at the bottom centre ("Get started · Step 1 of 4 · Account Brain", copper "Next: Companies", "End tour"), and the page scrolls clear of it. After step 4, "That's everything" offers "Back to Get started".
+- Welcome pop-up, once per person per account, for someone new there (or anyone in an account opened after launch): the four steps (ticked when done), the first one, and "Where it is" drawn with the menu's own icons (Admin › Account Brain). "Show me" (focused) starts the walkthrough; "Not now" closes it. Someone joining a set-up account is told what is already there and gets the same walkthrough, worded for it ("It's already filled in").
+- Escape, ×, "Not now" or "End tour" stop it, and closing a page pop-up ends it. It follows the account in view and lives in the browser; only the welcome mark is saved (in the person's prefs).
 - Shows until the account's steps are done (as the old checklist did) or the person hides it; a person new to the account sees it even when everything is done, until they press "See your dashboard" or hide it. Reopened from the account menu ("Get started").
 
 ## 10. Never ship

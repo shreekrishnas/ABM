@@ -2,20 +2,18 @@
 // A new account works through the steps; a person joining an account that is already set up
 // sees the same steps, already ticked, with what is there and how to change or add to it.
 // Admin settings that block research (spending limit, live research, connections) are a notice,
-// never a step. Progress that belongs to a person (skipped steps, hidden card) lives in
-// User.prefs.gs, keyed by account. No schema of its own.
+// never a step. Progress that belongs to a person (skipped steps, hidden card, welcome seen)
+// lives in User.prefs.gs, keyed by account. No schema of its own.
 
 import { baseDb } from "@/lib/db-base";
+import { type GsKey } from "@/lib/gs-keys";
+export { GS_KEYS, isGsKey, type GsKey } from "@/lib/gs-keys";
 
-/** People whose first sign-in came after this, or who were added to an account after it, count as new there. */
+/** People whose first sign-in came after this, who were added to an account after it, or whose account was created after it, count as new there. */
 export const GS_LAUNCH = new Date("2027-01-02T00:00:00Z");
 
-export const GS_KEYS = ["brain", "companies", "research", "email"] as const;
-export type GsKey = (typeof GS_KEYS)[number];
-export const isGsKey = (v: unknown): v is GsKey => typeof v === "string" && (GS_KEYS as readonly string[]).includes(v);
-
 /** Per account, per person. */
-export type GsPersonal = { skipped?: string[]; hidden?: boolean };
+export type GsPersonal = { skipped?: string[]; hidden?: boolean; welcomed?: boolean };
 export type GsPrefs = Record<string, GsPersonal>;
 
 export type GsAction = { label: string; href: string };
@@ -29,8 +27,6 @@ export type GsStep = {
   skipped: boolean;
   text: string;
   actions: GsAction[];
-  /** "Help me navigate": the page where the step is done, with a short guide at the top. */
-  guide: string;
 };
 
 export type GsFacts = {
@@ -46,28 +42,20 @@ export type GsFacts = {
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
-/** Where each step's "Help me navigate" opens. */
-export const GUIDE_HREF: Record<GsKey, string> = {
-  brain: "/brain?gs=brain",
-  companies: "/import?gs=companies",
-  research: "/accounts?flow=researched&gs=research",
-  email: "/review?gs=email",
-};
-
 /** The four steps, worded for their state. Pure: unit-tested. */
 export function buildSteps(f: GsFacts, skipped: readonly string[] = []): GsStep[] {
   const sk = (k: GsKey) => skipped.includes(k);
   const missing = f.brainMissing.slice(0, 3).join("; ") + (f.brainMissing.length > 3 ? ` and ${f.brainMissing.length - 3} more` : "");
   return [
     {
-      key: "brain", n: 1, title: "Account Brain", done: f.brainReady, skipped: sk("brain"), guide: GUIDE_HREF.brain,
+      key: "brain", n: 1, title: "Account Brain", done: f.brainReady, skipped: sk("brain"),
       text: f.brainReady
         ? "Done. The Account Brain is filled in and your data is up to date for now. If you want to change anything, update the Brain here."
         : `Tell the app what this account sells and who it targets. Research waits until this is complete.${missing ? ` Still needed: ${missing}.` : ""}`,
       actions: [{ label: f.brainReady ? "Update the Brain" : "Open the Account Brain", href: "/brain" }],
     },
     {
-      key: "companies", n: 2, title: "Companies", done: f.companies > 0, skipped: sk("companies"), guide: GUIDE_HREF.companies,
+      key: "companies", n: 2, title: "Companies", done: f.companies > 0, skipped: sk("companies"),
       text: f.companies > 0
         ? `Done. ${plural(f.companies, "company has", "companies have")} been added. You can also add more companies this way:`
         : "Add the companies you want to reach. Research starts on its own once they're in.",
@@ -78,7 +66,7 @@ export function buildSteps(f: GsFacts, skipped: readonly string[] = []): GsStep[
       ],
     },
     {
-      key: "research", n: 3, title: "Research", done: f.researched > 0, skipped: sk("research"), guide: GUIDE_HREF.research,
+      key: "research", n: 3, title: "Research", done: f.researched > 0, skipped: sk("research"),
       text: f.researched > 0
         ? `Done. ${plural(f.researched, "company is", "companies are")} researched: fit score, why now, the score out of 100 and the people found.`
         : f.researching > 0
@@ -91,7 +79,7 @@ export function buildSteps(f: GsFacts, skipped: readonly string[] = []): GsStep[
         : [{ label: "See companies", href: "/accounts" }],
     },
     {
-      key: "email", n: 4, title: "First email", done: f.emailsApproved > 0, skipped: sk("email"), guide: GUIDE_HREF.email,
+      key: "email", n: 4, title: "First email", done: f.emailsApproved > 0, skipped: sk("email"),
       text: f.emailsApproved > 0
         ? `Done. ${plural(f.emailsApproved, "email", "emails")} approved so far.${f.emailsWaiting ? ` ${plural(f.emailsWaiting, "more is", "more are")} waiting for review.` : ""}`
         : f.emailsWaiting > 0
@@ -133,6 +121,9 @@ export type GsState = {
   notice: string[];
   isNew: boolean;
   show: boolean;
+  /** Open the welcome pop-up: someone new here who hasn't seen it yet. */
+  welcome: boolean;
+  facts: GsFacts;
 };
 
 /** Everything the Home card needs, for the account in view and the person looking. */
@@ -173,7 +164,7 @@ export async function getStartedState(opts: { clientId: string; me: { id: string
 
   const isNew = me ? await isNewHere(me, cid) : false;
   const show = shouldShow({ allDone, isNew, hidden: Boolean(mine.hidden), legacyDismissed: Boolean(prefs.dismissed?.includes("get-started")), opened: Boolean(opts.opened) });
-  return { clientId: cid, steps, left, allDone, notice, isNew, show };
+  return { clientId: cid, steps, left, allDone, notice, isNew, show, welcome: show && isNew && !mine.welcomed, facts };
 }
 
 /** The newest saved Account Brain (complete or not), as the client setup checklist reads it. */
@@ -188,12 +179,18 @@ async function brainReadiness(cid: string): Promise<{ ready: boolean; missing: s
   }
 }
 
-/** New to this account: added to it after launch, or never signed in before launch. */
+/**
+ * New to this account: the account itself was created after launch (everyone in it is new there,
+ * including a Super Admin setting it up), they were added to it after launch, or they never signed
+ * in before launch.
+ */
 export async function isNewHere(me: { id: string; email: string }, clientId: string): Promise<boolean> {
-  const [membership, earlier] = await Promise.all([
+  const [account, membership, earlier] = await Promise.all([
+    baseDb.client.findUnique({ where: { id: clientId }, select: { createdAt: true } }).catch(() => null),
     baseDb.userClient.findUnique({ where: { userId_clientId: { userId: me.id, clientId } }, select: { createdAt: true } }).catch(() => null),
     baseDb.signInEvent.findFirst({ where: { email: { equals: me.email, mode: "insensitive" }, ok: true, createdAt: { lt: GS_LAUNCH } }, select: { id: true } }).catch(() => ({ id: "error" })),
   ]);
+  if (account && account.createdAt >= GS_LAUNCH) return true;
   if (membership && membership.createdAt >= GS_LAUNCH) return true;
   return !earlier;
 }

@@ -1,19 +1,28 @@
 "use client";
 
 // "Get started" on Home: the same four steps for everyone in an account. Each step offers its
-// real actions, "Help me navigate" (the page where it's done, with a short guide on top) and
-// "Skip this". Steps the account has already done are ticked, with what's there and how to
-// change or add to it, so someone joining a set-up account never repeats the setup.
+// real actions, "Help me navigate" (the walkthrough: the menu route to its page glows, then a
+// pop-up on the page explains it) and "Skip this". Steps the account has already done are
+// ticked, with what's there and how to change or add to it, so someone joining a set-up account
+// never repeats the setup. Someone new here gets the welcome pop-up once.
 import Link from "next/link";
 import { useTransition } from "react";
 import { Check, Compass, X } from "lucide-react";
 import { hideGetStartedAction, skipGetStartedStepAction } from "@/app/me/actions";
 import type { GsStep } from "@/lib/get-started";
+import type { TourFacts } from "@/lib/tour";
+import { startTour } from "@/components/tour/store";
+import { TourWelcome } from "@/components/tour/welcome";
 
-export function GetStarted({ clientId, clientName, steps, left, allDone, isNew, notice, settingsHref }: {
+export function GetStarted({ clientId, clientName, steps, left, allDone, isNew, notice, settingsHref, counts, welcome }: {
   clientId: string; clientName: string; steps: GsStep[]; left: number; allDone: boolean; isNew: boolean; notice: string[]; settingsHref: string | null;
+  counts: { companies: number; researched: number; approved: number; waiting: number };
+  /** Open the welcome pop-up (someone new here who hasn't seen it). */
+  welcome: boolean;
 }) {
   const [busy, start] = useTransition();
+  const facts: TourFacts = { name: clientName, done: { brain: false, companies: false, research: false, email: false }, ...counts };
+  for (const s of steps) facts.done[s.key] = s.done;
   const hide = () => start(() => hideGetStartedAction(clientId));
   const doneCount = steps.filter((s) => s.done || s.skipped).length;
   const title = allDone || (isNew && steps.some((s) => s.done)) ? <>Welcome to <em>{clientName}</em></> : <>Set up <em>{clientName}</em></>;
@@ -54,7 +63,7 @@ export function GetStarted({ clientId, clientName, steps, left, allDone, isNew, 
                   {s.actions.map((a, i) => (
                     <Link key={a.label} href={a.href} className={`gs7-pill${i === 0 && !ticked ? " main" : ""}`}>{a.label}</Link>
                   ))}
-                  <Link href={s.guide} className="gs7-link"><Compass size={14} aria-hidden /> Help me navigate</Link>
+                  <button type="button" className="gs7-link" onClick={() => startTour(clientId, s.key, facts)}><Compass size={14} aria-hidden /> Help me navigate</button>
                   {!ticked && <button type="button" className="gs7-skip" disabled={busy} onClick={() => start(() => skipGetStartedStepAction(clientId, s.key))}>Skip this</button>}
                 </div>
               </div>
@@ -62,6 +71,8 @@ export function GetStarted({ clientId, clientName, steps, left, allDone, isNew, 
           );
         })}
       </ol>
+
+      {welcome && <TourWelcome clientId={clientId} facts={facts} />}
 
       {(allDone || left === 0) && (
         <footer className="gs7-foot">

@@ -33,7 +33,8 @@ export async function dismissHintAction(key: string): Promise<void> {
 }
 
 /** "Get started": tick a step off for me in this account ("Skip this"), or hide the whole card. */
-async function saveGetStarted(clientId: string, change: (cur: { skipped?: string[]; hidden?: boolean }) => { skipped?: string[]; hidden?: boolean }): Promise<void> {
+type GsMine = { skipped?: string[]; hidden?: boolean; welcomed?: boolean };
+async function saveGetStarted(clientId: string, change: (cur: GsMine) => GsMine): Promise<void> {
   const me = await getMe();
   if (!me || !/^[a-z0-9-]{1,40}$/.test(clientId)) return;
   const p = await prefsFor(me.email);
@@ -51,6 +52,11 @@ export async function skipGetStartedStepAction(clientId: string, step: string): 
 
 export async function hideGetStartedAction(clientId: string): Promise<void> {
   await saveGetStarted(clientId, (cur) => ({ ...cur, hidden: true }));
+}
+
+/** The Get started welcome pop-up has been seen (closed either way): it opens once per person per account. */
+export async function markGetStartedWelcomedAction(clientId: string): Promise<void> {
+  await saveGetStarted(clientId, (cur) => ({ ...cur, welcomed: true }));
 }
 
 /** Sign out every other device; this one stays signed in. */
