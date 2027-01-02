@@ -54,7 +54,15 @@ await baseDb.client.updateMany({ where: { id: { not: "e2e-fresh" } }, data: { cr
 const existing = [user.email, ...["rep", "viewer", "limited"].map((k) => `e2e-${k}@trilliantdigital.com`)];
 await baseDb.signInEvent.deleteMany({ where: { email: { in: [...existing, "e2e-new@trilliantdigital.com"] } } });
 await baseDb.signInEvent.createMany({ data: existing.map((email) => ({ email, ok: true, reason: "google", createdAt: before })) });
-await baseDb.user.updateMany({ where: { email: { in: existing } }, data: { prefs: {} } });
+// They have seen the welcome pop-up in the accounts they use ("Fresh account" aside), so other journeys start on a plain Home.
+const gsSeen = Object.fromEntries((await baseDb.client.findMany({ where: { id: { not: "e2e-fresh" } }, select: { id: true } })).map((c) => [c.id, { welcomed: true }]));
+await baseDb.user.updateMany({ where: { email: { in: existing } }, data: { prefs: { gs: gsSeen } } });
+// Someone who used the app before and hasn't seen the welcome yet: it opens for them too, once.
+const returning = await baseDb.user.upsert({ where: { email: "e2e-back@trilliantdigital.com" }, create: { name: "Ravi Returning", email: "e2e-back@trilliantdigital.com" }, update: { status: "active", prefs: {} } });
+await baseDb.userClient.upsert({ where: { userId_clientId: { userId: returning.id, clientId: DEFAULT_SELLER_ID } }, create: { userId: returning.id, clientId: DEFAULT_SELLER_ID, role: "rep", createdAt: before }, update: { role: "rep", createdAt: before } });
+await baseDb.signInEvent.deleteMany({ where: { email: returning.email } });
+await baseDb.signInEvent.create({ data: { email: returning.email, ok: true, reason: "google", createdAt: before } });
+roles.returning = await sessionToken(returning.email, process.env.AUTH_SECRET!);
 await baseDb.userClient.updateMany({ where: { user: { email: { in: existing } } }, data: { createdAt: before } });
 const newcomer = await baseDb.user.upsert({ where: { email: "e2e-new@trilliantdigital.com" }, create: { name: "Nina Newcomer", email: "e2e-new@trilliantdigital.com" }, update: { status: "active", prefs: {} } });
 await baseDb.userClient.deleteMany({ where: { userId: newcomer.id } });

@@ -7,6 +7,8 @@ import { db } from "@/lib/db";
 import { SESSION_COOKIE, authSecret, verify, type Session } from "@/lib/auth";
 import { getMe } from "@/lib/me";
 import { GetStarted } from "@/components/home/get-started";
+import { TourWelcome } from "@/components/tour/welcome";
+import type { GsKey } from "@/lib/gs-keys";
 import { ensureSellerPacks } from "@/lib/seller";
 import { activeSeller } from "@/lib/scope";
 import { ago } from "@/components/ui";
@@ -180,8 +182,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
     const { getStartedState } = await import("@/lib/get-started");
     const cid = await activeSellerId();
     const st = await getStartedState({ clientId: cid, me: me ? { id: me.id, email: me.email } : null, prefs: await prefsFor(me?.email), opened: gs === "open" });
-    if (!st.show) return null;
+    if (!st.show && !st.welcome) return null;
     const clientName = (await db.client.findUnique({ where: { id: cid }, select: { name: true } }).catch(() => null))?.name ?? p.name;
+    if (!st.show) {
+      const done = Object.fromEntries(st.steps.map((s) => [s.key, s.done])) as Record<GsKey, boolean>;
+      return <TourWelcome clientId={cid} facts={{ name: clientName, done, companies: st.facts.companies, researched: st.facts.researched, approved: st.facts.emailsApproved, waiting: st.facts.emailsWaiting }} />;
+    }
     return <GetStarted clientId={cid} clientName={clientName} steps={st.steps} left={st.left} allDone={st.allDone} isNew={st.isNew} notice={st.notice} settingsHref={me?.canSuperAdmin ? `/team/client/${cid}` : null} counts={{ companies: st.facts.companies, researched: st.facts.researched, approved: st.facts.emailsApproved, waiting: st.facts.emailsWaiting }} welcome={st.welcome} />;
   })().catch(() => null);
 

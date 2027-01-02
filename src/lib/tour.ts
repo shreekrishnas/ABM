@@ -31,6 +31,9 @@ export type TourState = TourFacts & { v: 1; client: string; at: GsKey; stage: To
 export type TourCrumb = { section?: string; href?: string; label: string };
 
 /** Each step's page and its place in the menu. */
+/** The intro video (about five minutes): what ABM is, then the Account Brain, adding companies and the rest. */
+export const INTRO_VIDEO_URL = "https://drive.google.com/file/d/10lZgusCzeFfdIKp11Y1E5DkVvDFdQe76/view?usp=sharing";
+
 export const STOPS: Record<GsKey, { n: number; title: string; href: string }> = {
   brain: { n: 1, title: "Account Brain", href: "/brain" },
   companies: { n: 2, title: "Companies", href: "/import" },

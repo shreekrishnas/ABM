@@ -1280,3 +1280,12 @@ body:has(.tour-bar) .ab .sh-body { padding-bottom: 96px !important; }
   body:has(.tour-bar) .ab .sh-body { padding-bottom: 120px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-glow, .tour-tag, .tour-bar { animation: none; } }
+/* Intro video row in the welcome pop-up. */
+.tour-video { display: flex; align-items: center; gap: 12px; margin: 2px 0 16px; padding: 12px 14px; border-radius: var(--r-md); background: var(--canvas); box-shadow: 0 0 0 1px var(--border); }
+.tour-video-i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--warm); color: var(--on-ink); }
+.tour-video-t { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: var(--fs-13-5); color: var(--text); }
+.tour-video-t b { font-weight: 600; }
+.tour-video-t small { font-size: var(--fs-12-5); color: var(--muted); }
+.tour-video-skip { flex: none; padding: 6px 8px; border-radius: var(--r-full); font-size: var(--fs-13); color: var(--muted); }
+.tour-video-skip:hover { color: var(--text); background: var(--sand); }
+@media (max-width: 640px) { .tour-video { flex-wrap: wrap; } .tour-video-t { flex-basis: calc(100% - 48px); } }

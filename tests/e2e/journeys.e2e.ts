@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright") as { chromium: any };
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 const BASE = `http://localhost:${PORT}`;
-const session = JSON.parse(readFileSync(new URL("./.session.json", import.meta.url), "utf8")) as { token: string; client: string; roles: Record<"rep" | "viewer" | "limited" | "newcomer", string> };
+const session = JSON.parse(readFileSync(new URL("./.session.json", import.meta.url), "utf8")) as { token: string; client: string; roles: Record<"rep" | "viewer" | "limited" | "newcomer" | "returning", string> };
 
 let server: ChildProcess;
 let browser: Browser;
@@ -1492,11 +1492,30 @@ describe("22. Get started", () => {
     await c.close();
   });
 
-  it("someone who used the app before sees Home as before: no welcome, and no card once the account is set up", async () => {
-    const p = await open("/");
+  it("someone who used the app before gets the welcome once too, with the intro video; no card once the account is set up", async () => {
+    const { c, go } = await as(session.roles.returning, session.client, "user");
+    const p = await go("/");
+    const w = p.locator("dialog.tour-welcome[open]");
+    await w.waitFor();
+    expect(await p.locator(".gs7").count(), "the card stays away in a set-up account").toBe(0);
+    const video = w.locator(".tour-video");
+    expect(await video.innerText()).toContain("New here? Watch the intro");
+    const link = video.getByRole("link", { name: /Watch/ });
+    expect(await link.getAttribute("href")).toMatch(/^https:\/\/drive\.google\.com\/file\/d\//);
+    expect(await link.getAttribute("target")).toBe("_blank");
+    await video.getByRole("button", { name: "Skip" }).click();
+    expect(await w.locator(".tour-video").count()).toBe(0);
+    await w.getByRole("button", { name: "Not now" }).click();
+    await expect.poll(async () => w.count()).toBe(0);
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
     await p.waitForTimeout(500);
-    expect(await p.locator(".gs7").count()).toBe(0);
-    expect(await p.locator("dialog.tour-welcome[open]").count()).toBe(0);
-    await p.close();
+    expect(await p.locator("dialog.tour-welcome[open]").count(), "once").toBe(0);
+    await c.close();
+    // Someone who has seen it: Home as before.
+    const q = await open("/");
+    await q.waitForTimeout(500);
+    expect(await q.locator(".gs7").count()).toBe(0);
+    expect(await q.locator("dialog.tour-welcome[open]").count()).toBe(0);
+    await q.close();
   });
 });

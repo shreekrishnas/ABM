@@ -121,7 +121,7 @@ export type GsState = {
   notice: string[];
   isNew: boolean;
   show: boolean;
-  /** Open the welcome pop-up: someone new here who hasn't seen it yet. */
+  /** Open the welcome pop-up: anyone in the account who hasn't seen it yet (once per person per account). */
   welcome: boolean;
   facts: GsFacts;
 };
@@ -164,7 +164,7 @@ export async function getStartedState(opts: { clientId: string; me: { id: string
 
   const isNew = me ? await isNewHere(me, cid) : false;
   const show = shouldShow({ allDone, isNew, hidden: Boolean(mine.hidden), legacyDismissed: Boolean(prefs.dismissed?.includes("get-started")), opened: Boolean(opts.opened) });
-  return { clientId: cid, steps, left, allDone, notice, isNew, show, welcome: show && isNew && !mine.welcomed, facts };
+  return { clientId: cid, steps, left, allDone, notice, isNew, show, welcome: !mine.welcomed, facts };
 }
 
 /** The newest saved Account Brain (complete or not), as the client setup checklist reads it. */
