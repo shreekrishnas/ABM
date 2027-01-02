@@ -1,6 +1,6 @@
 "use client";
 
-// The welcome pop-up on Home: opened once per person per account, for everyone (new or not), it
+// The welcome pop-up on Home: opened once per person (any account), for everyone (new or not), it
 // offers the intro video, lists the four steps, says where the first one lives in the menu, and
 // "Show me" starts the walkthrough.
 import { startTransition, useEffect, useRef, useState } from "react";

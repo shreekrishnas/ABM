@@ -54,7 +54,7 @@ export async function hideGetStartedAction(clientId: string): Promise<void> {
   await saveGetStarted(clientId, (cur) => ({ ...cur, hidden: true }));
 }
 
-/** The Get started welcome pop-up has been seen (closed either way): it opens once per person per account. */
+/** The Get started welcome pop-up has been seen (closed either way): it opens once per person, in whichever account they see it first. */
 export async function markGetStartedWelcomedAction(clientId: string): Promise<void> {
   await saveGetStarted(clientId, (cur) => ({ ...cur, welcomed: true }));
 }

@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright") as { chromium: any };
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 const BASE = `http://localhost:${PORT}`;
-const session = JSON.parse(readFileSync(new URL("./.session.json", import.meta.url), "utf8")) as { token: string; client: string; roles: Record<"rep" | "viewer" | "limited" | "newcomer" | "returning", string> };
+const session = JSON.parse(readFileSync(new URL("./.session.json", import.meta.url), "utf8")) as { token: string; client: string; roles: Record<"rep" | "viewer" | "limited" | "newcomer" | "returning" | "founder", string> };
 
 let server: ChildProcess;
 let browser: Browser;
@@ -1343,7 +1343,7 @@ describe("22. Get started", () => {
   }
 
   it("a new account: the welcome, then each step's route in the menu glows and its page explains it, to the end", async () => {
-    const { c, go } = await as(session.token, "e2e-fresh");
+    const { c, go } = await as(session.roles.founder, "e2e-fresh", "user");
     const p = await go("/");
     // 1. The welcome: the four steps, the first one and where it is in the menu.
     const w = p.locator("dialog.tour-welcome[open]");

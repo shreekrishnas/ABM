@@ -82,7 +82,7 @@ const FIRST_LINE: Record<GsKey, (name: string) => string> = {
   email: () => "Last, approve the first email.",
 };
 
-/** The welcome pop-up, opened once per person per account on Home. */
+/** The welcome pop-up, opened once per person (any account) on Home. */
 export function welcomeCopy(f: TourFacts): { title: string; lead: string; first: string; start: GsKey } {
   const start = firstStop(f.done);
   if (allDone(f)) {

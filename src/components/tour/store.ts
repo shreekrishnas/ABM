@@ -55,10 +55,10 @@ export function startTour(client: string, at: GsKey, facts: TourFacts): void {
   setTour({ v: 1, client, at, stage: "menu", ...facts });
 }
 
-/** This browser has seen the welcome for this account (the server keeps the lasting mark). */
+/** This browser has seen the welcome (once per person, any account; the server keeps the lasting mark). */
 export const welcomedHere = (client: string): boolean => {
-  try { return localStorage.getItem(`abm-welcomed:${client}`) === "1"; } catch { return false; }
+  try { return localStorage.getItem("abm-welcomed") === "1" || localStorage.getItem(`abm-welcomed:${client}`) === "1"; } catch { return false; }
 };
 export const markWelcomedHere = (client: string): void => {
-  try { localStorage.setItem(`abm-welcomed:${client}`, "1"); } catch {}
+  try { localStorage.setItem("abm-welcomed", "1"); localStorage.setItem(`abm-welcomed:${client}`, "1"); } catch {}
 };

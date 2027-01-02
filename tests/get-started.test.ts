@@ -100,12 +100,12 @@ describe("new to an account", () => {
     expect(st.facts.companies).toBe(0);
   });
 
-  it("the welcome pop-up opens once per account for everyone, new or not", async () => {
+  it("the welcome pop-up opens once per person for everyone, new or not", async () => {
     const [old, fresh] = await Promise.all([emails.old, emails.fresh].map((email) => baseDb.user.findUniqueOrThrow({ where: { email } })));
     expect((await getStartedState({ clientId: CID, me: old, prefs: {} })).welcome, "someone who used the app before sees it too").toBe(true);
     expect((await getStartedState({ clientId: CID, me: fresh, prefs: {} })).welcome).toBe(true);
     expect((await getStartedState({ clientId: CID, me: fresh, prefs: { gs: { [CID]: { welcomed: true } } } })).welcome, "seen").toBe(false);
-    expect((await getStartedState({ clientId: CID, me: old, prefs: { gs: { other: { welcomed: true } } } })).welcome, "seen in another account only").toBe(true);
+    expect((await getStartedState({ clientId: CID, me: old, prefs: { gs: { other: { welcomed: true } } } })).welcome, "seen in another account: not again").toBe(false);
   });
 
   it("in an account created after launch, everyone is new there (including someone who used the app before)", async () => {

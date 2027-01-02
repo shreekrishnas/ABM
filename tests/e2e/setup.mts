@@ -71,6 +71,10 @@ roles.newcomer = await sessionToken(newcomer.email, process.env.AUTH_SECRET!);
 await baseDb.account.deleteMany({ where: { sellerId: "e2e-fresh" } });
 await baseDb.client.deleteMany({ where: { id: "e2e-fresh" } });
 await baseDb.client.create({ data: { id: "e2e-fresh", name: "Fresh account", users: { create: [{ userId: user.id, role: "owner" }] } } });
+// Someone who has never seen the welcome (it shows once per person), running the brand-new account with you.
+const founder = await baseDb.user.upsert({ where: { email: "e2e-founder@trilliantdigital.com" }, create: { name: "Farah Founder", email: "e2e-founder@trilliantdigital.com" }, update: { status: "active", prefs: {} } });
+await baseDb.userClient.create({ data: { userId: founder.id, clientId: "e2e-fresh", role: "owner" } });
+roles.founder = await sessionToken(founder.email, process.env.AUTH_SECRET!);
 {
   // As a Super Admin creates it: a blank Account Brain, waiting to be filled in.
   const { starterPack } = await import("@/lib/seller/brain");
