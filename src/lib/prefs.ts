@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { HOMES, type NoticeKind } from "@/lib/prefs-shared";
 export { HOMES, NOTICE_KINDS, type NoticeKind } from "@/lib/prefs-shared";
 
-export interface Prefs { home?: string; mute?: NoticeKind[]; dismissed?: string[] }
+/** gs: "Get started" progress per account (skipped steps, card hidden), see lib/get-started. */
+export interface Prefs { home?: string; mute?: NoticeKind[]; dismissed?: string[]; gs?: Record<string, { skipped?: string[]; hidden?: boolean }> }
 
 export async function prefsFor(email: string | null | undefined): Promise<Prefs> {
   if (!email) return {};

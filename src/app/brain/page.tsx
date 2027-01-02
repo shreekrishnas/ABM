@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GetStartedGuide } from "@/components/home/get-started-guide";
 import { AlertTriangle, CheckCircle2, FileText, History, Trash2, Upload } from "lucide-react";
 import { db } from "@/lib/db";
 import { authRequired } from "@/lib/auth";
@@ -18,13 +19,13 @@ export const metadata = { title: "Account Brain" };
 export const maxDuration = 120;
 
 /** The Account Brain: everything the app knows about an account, editable by the people assigned to it. */
-export default async function BrainPage({ searchParams }: { searchParams: Promise<{ client?: string; s?: string }> }) {
+export default async function BrainPage({ searchParams }: { searchParams: Promise<{ client?: string; s?: string; gs?: string }> }) {
   await ensureSellerPacks();
   const me = await getMe();
   const all = await db.client.findMany({ orderBy: { name: "asc" } });
   const mine = me ? (all.filter((c) => coversClient(me, c.id) || me.clients.some((m) => m.id === c.id))) : all;
   const choices = mine.length ? mine : authRequired() ? [] : [{ id: DEFAULT_SELLER_ID, name: DEFAULT_SELLER_ID }];
-  const { client: wanted, s: picked } = await searchParams;
+  const { client: wanted, s: picked, gs } = await searchParams;
   const active = (await resolveScope())?.active;
   const current = choices.find((c) => c.id === wanted) ?? choices.find((c) => c.id === active) ?? choices[0];
   if (!current) return <Page><PageHead index eyebrow="Admin" title="Account Brain" sub="No client is assigned to you yet." /></Page>;
@@ -51,6 +52,7 @@ export default async function BrainPage({ searchParams }: { searchParams: Promis
 
   return (
     <Page className="br">
+      <GetStartedGuide step={gs} />
       <PageHead index
         eyebrow={pack.name || current.name}
         title="Account Brain"

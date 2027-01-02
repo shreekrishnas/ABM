@@ -32,6 +32,27 @@ export async function dismissHintAction(key: string): Promise<void> {
   revalidatePath("/");
 }
 
+/** "Get started": tick a step off for me in this account ("Skip this"), or hide the whole card. */
+async function saveGetStarted(clientId: string, change: (cur: { skipped?: string[]; hidden?: boolean }) => { skipped?: string[]; hidden?: boolean }): Promise<void> {
+  const me = await getMe();
+  if (!me || !/^[a-z0-9-]{1,40}$/.test(clientId)) return;
+  const p = await prefsFor(me.email);
+  const gs = { ...(p.gs ?? {}) };
+  gs[clientId] = change(gs[clientId] ?? {});
+  await db.user.update({ where: { id: me.id }, data: { prefs: { ...p, gs } as unknown as Prisma.InputJsonValue } });
+  revalidatePath("/");
+}
+
+export async function skipGetStartedStepAction(clientId: string, step: string): Promise<void> {
+  const { isGsKey } = await import("@/lib/get-started");
+  if (!isGsKey(step)) return;
+  await saveGetStarted(clientId, (cur) => ({ ...cur, skipped: [...new Set([...(cur.skipped ?? []), step])] }));
+}
+
+export async function hideGetStartedAction(clientId: string): Promise<void> {
+  await saveGetStarted(clientId, (cur) => ({ ...cur, hidden: true }));
+}
+
 /** Sign out every other device; this one stays signed in. */
 export async function signOutOtherDevicesAction(): Promise<R> {
   const me = await getMe();

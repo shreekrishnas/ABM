@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright") as { chromium: any };
 const PORT = Number(process.env.E2E_PORT ?? 3200);
 const BASE = `http://localhost:${PORT}`;
-const session = JSON.parse(readFileSync(new URL("./.session.json", import.meta.url), "utf8")) as { token: string; client: string; roles: Record<"rep" | "viewer" | "limited", string> };
+const session = JSON.parse(readFileSync(new URL("./.session.json", import.meta.url), "utf8")) as { token: string; client: string; roles: Record<"rep" | "viewer" | "limited" | "newcomer", string> };
 
 let server: ChildProcess;
 let browser: Browser;
@@ -1301,6 +1301,110 @@ describe("22. A new release: count down, keep what was typed, reload, put it bac
     expect(await p.locator(".up-toast").innerText()).toMatch(/put back what you'd typed/i);
     // Used once: another reload doesn't fill it in again.
     expect(await p.evaluate(() => sessionStorage.getItem("abm:drafts"))).toBeNull();
+    await p.close();
+  });
+});
+
+describe("22. Get started", () => {
+  // A context signed in as someone, looking at one account.
+  async function as(token: string, client: string, mode: "super" | "user" = "super"): Promise<{ c: BrowserContext; go: (path: string) => Promise<Page> }> {
+    const c = await wide(await browser.newContext({ viewport: { width: 1440, height: 900 } }));
+    await c.addCookies([{ name: "abm_session", value: token, url: BASE }, { name: "abm_mode", value: mode, url: BASE }, { name: "abm_client", value: client, url: BASE }]);
+    const go = async (path: string) => {
+      const p = await c.newPage();
+      p.on("pageerror", (e: Error) => errors.push(`${path}: ${e.message}`));
+      const res = await p.goto(BASE + path, { waitUntil: "networkidle" });
+      expect(res?.status(), `${path} loads`).toBeLessThan(400);
+      return p;
+    };
+    return { c, go };
+  }
+  const step = (p: Page, key: string) => p.locator(`.gs7-steps li[data-step='${key}']`);
+
+  it("a new account: four open steps, Help me navigate on each, add a company, skip, ignore and reopen", async () => {
+    const { c, go } = await as(session.token, "e2e-fresh");
+    const p = await go("/");
+    const card = p.locator(".gs7");
+    await card.waitFor();
+    expect(await card.locator("h2").innerText()).toBe("Set up Fresh account");
+    expect(await card.locator(".gs7-kick").first().innerText()).toMatch(/0 of 4 done/i);
+    expect(await card.locator(".gs7-steps li.done").count()).toBe(0);
+    expect(await step(p, "brain").innerText()).toMatch(/Research waits until this is complete\. Still needed:/);
+    expect(await step(p, "companies").locator(".gs7-pill").allInnerTexts()).toEqual(["Upload a list", "Describe companies", "Add one company"]);
+
+    // Help me navigate: each step's page, with its guide on top and a way back.
+    for (const [key, path, n] of [["brain", "/brain", 1], ["companies", "/import", 2], ["research", "/accounts", 3], ["email", "/review", 4]] as const) {
+      await step(p, key).getByRole("link", { name: "Help me navigate" }).click();
+      await p.waitForURL((u: URL) => u.pathname === path && u.searchParams.get("gs") !== null);
+      await p.locator(".gs7-guide").waitFor();
+      expect(await p.locator(".gs7-guide").textContent()).toContain(`Step ${n} of 4`);
+      await p.locator(".gs7-guide").getByRole("link", { name: "Back to Get started" }).click();
+      await p.waitForURL((u: URL) => u.pathname === "/");
+      await p.locator(".gs7").waitFor();
+    }
+
+    // Step 2, done for real: add one company from the Companies page.
+    await step(p, "companies").getByRole("link", { name: "Add one company" }).click();
+    await p.waitForURL(/\/accounts\?gs=add/);
+    expect(await p.locator(".gs7-guide").innerText()).toContain("Add company at the top right");
+    await p.getByRole("button", { name: "Add company" }).first().click();
+    const dlg = p.locator("dialog[open]");
+    await dlg.locator("input[name='name']").fill("Fresh Start Analytics");
+    await dlg.locator("input[name='domain']").fill("fresh-start-analytics.example");
+    await dlg.getByRole("button", { name: "Add company" }).click();
+    await expect.poll(async () => (await fetch(`${BASE}/`, { headers: { cookie: `abm_session=${session.token}; abm_mode=super; abm_client=e2e-fresh` } }).then((r) => r.text())).includes("1 company has been added"), { timeout: 20_000 }).toBe(true);
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    expect(await step(p, "companies").getAttribute("class")).toBe("done");
+    expect(await step(p, "companies").innerText()).toContain("Done. 1 company has been added. You can also add more companies this way:");
+
+    // Skip this: ticked for me, shown as Skipped.
+    await step(p, "email").getByRole("button", { name: "Skip this" }).click();
+    await expect.poll(async () => step(p, "email").getAttribute("class"), { timeout: 10_000 }).toBe("skipped");
+
+    // Ignore all of this hides the card; the account menu brings it back.
+    await p.getByRole("button", { name: "Ignore all of this" }).click();
+    await expect.poll(async () => p.locator(".gs7").count(), { timeout: 10_000 }).toBe(0);
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    expect(await p.locator(".gs7").count()).toBe(0);
+    await p.locator("button.rl-me").first().click();
+    await p.getByRole("link", { name: "Get started" }).click();
+    await p.waitForURL(/gs=open/);
+    await p.locator(".gs7").waitFor();
+    await c.close();
+  });
+
+  it("a new person in a set-up account: the same steps, already ticked, saying what is there and how to change it", async () => {
+    const { c, go } = await as(session.roles.newcomer, session.client, "user");
+    const p = await go("/");
+    const card = p.locator(".gs7");
+    await card.waitFor();
+    expect(await card.locator("h2").innerText()).toMatch(/^Welcome to /);
+    expect(await card.locator(".gs7-steps li.done").count()).toBe(4);
+    expect(await step(p, "brain").innerText()).toContain("The Account Brain is filled in and your data is up to date for now. If you want to change anything, update the Brain here.");
+    expect(await step(p, "brain").getByRole("link", { name: "Update the Brain" }).count()).toBe(1);
+    expect(await step(p, "companies").innerText()).toMatch(/Done\. \d+ companies have been added\. You can also add more companies this way:/);
+    expect(await step(p, "companies").locator(".gs7-pill").allInnerTexts()).toEqual(["Upload a list", "Describe companies", "Add one company"]);
+    expect(await card.locator(".gs7-skip").count(), "nothing to skip when it's done").toBe(0);
+    expect(await card.locator(".gs7-notice").count(), "admin settings are not their job here").toBe(0);
+
+    // Look around: the top researched company, and the Approvals guide.
+    await step(p, "research").getByRole("link", { name: "Open the top company" }).click();
+    await p.waitForURL(/\/accounts\/[^/?]+$/);
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await step(p, "email").getByRole("link", { name: "Help me navigate" }).click();
+    await p.waitForURL(/\/review\?gs=email/);
+    expect(await p.locator(".gs7-guide").textContent()).toContain("Step 4 of 4");
+
+    // See your dashboard: done with it, for good.
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await p.getByRole("link", { name: "See your dashboard" }).click();
+    await expect.poll(async () => (await fetch(`${BASE}/`, { headers: { cookie: `abm_session=${session.roles.newcomer}; abm_mode=user; abm_client=${session.client}` } }).then((r) => r.text())).includes("gs7-steps"), { timeout: 10_000 }).toBe(false);
+    await c.close();
+  });
+
+  it("someone who used the app before sees Home as before: no card once the account is set up", async () => {
+    const p = await open("/");
+    expect(await p.locator(".gs7").count()).toBe(0);
     await p.close();
   });
 });

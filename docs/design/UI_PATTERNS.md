@@ -170,6 +170,15 @@ The rail and every pop-up follow the reference's single `<dialog>` pattern.
 - Emails to review are plain rows with hairlines and a copper "Review" link; no boxed cards, no empty leading gap.
 - Side panel: orb, serif "Vega" and status line; a second row of pills (This week, Earlier) with "Full workspace" on the right; sections headed by copper mono labels ("Recently", "Emails to review, best first"); recent work as a small timeline with dots.
 
+## 9i. Get started (Home card and "Help me navigate")
+
+- One card on Home, the same for everyone in the account (no role versions). Copper mono kicker ("Get started · N of 4 done"), serif title: "Set up *Account*" while steps are open, "Welcome to *Account*" once they are done. "Ignore all of this" top right.
+- Four ruled steps, always in this order: Account Brain, Companies, Research, First email. Each step: number (jade tick when done), title with a Done/Skipped tag, one plain sentence, then its real actions as sand pills (the first one dark brown while the step is open), "Help me navigate" (copper link) and "Skip this".
+- A done step says what is already there and how to change or add to it ("Done. 87 companies have been added. You can also add more companies this way:"). Someone joining a set-up account sees these ticked steps and never repeats the setup.
+- Admin settings that stop research (spending limit, live research, connections) are one notice above the steps with a copper left rule, listing only what is missing. They are never steps.
+- "Help me navigate" opens the step's page with `?gs=<step>`: a sand guide box with a copper left rule at the top ("Get started · Step 2 of 4 · Add companies"), one short paragraph naming the buttons to use, and "Back to Get started".
+- Shows until the account's steps are done (as the old checklist did) or the person hides it; a person new to the account sees it even when everything is done, until they press "See your dashboard" or hide it. Reopened from the account menu ("Get started").
+
 ## 10. Never ship
 
 Prototype controls ("Compare original", snapshot navigation, "Demo data", "Preview only",

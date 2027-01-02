@@ -1178,3 +1178,50 @@ body:has(.palette-backdrop) .sh-body > * { transform: none !important; opacity: 
 .lr-brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
 .lr-brand b { font-weight: 400; }
 .lr-brand svg { flex-shrink: 0; }
+
+/* ── Get started (Home card and the "Help me navigate" guide), v7 ── */
+.gs7 { padding: 30px 0 28px; border-bottom: 1px solid var(--border); }
+.gs7-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.gs7-kick { margin: 0 0 10px; font: 600 var(--fs-11)/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--warm); }
+.gs7 h2 { margin: 0; font: 400 var(--fs-34)/1.05 var(--serif); letter-spacing: -.01em; color: var(--text); }
+.gs7 h2 em { font-style: italic; color: var(--warm); }
+.gs7-sub { margin: 8px 0 0; font-size: var(--fs-13-5); color: var(--muted); }
+.gs7-ignore { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 32px; padding: 0 13px; border: 0; border-radius: 30px; background: none; color: var(--muted); font-size: var(--fs-12-5); font-weight: 550; cursor: pointer; }
+.gs7-ignore:hover { background: var(--sand); color: var(--text); }
+.gs7-notice { margin: 20px 0 0; padding: 14px 18px; border-left: 3px solid var(--warm); border-radius: 0 14px 14px 0; background: var(--warm-soft, var(--sand)); font-size: var(--fs-13-5); color: var(--text); }
+.gs7-notice ul { margin: 6px 0 8px; padding-left: 18px; }
+.gs7-notice li { margin: 2px 0; }
+.gs7-steps { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: none; }
+.gs7-steps > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-top: 1px solid var(--border); }
+.gs7-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sand); font: 600 var(--fs-13)/1 var(--font-mono); color: var(--text); }
+.gs7-steps > li.done .gs7-n { background: var(--jade); color: var(--on-ink); }
+.gs7-steps > li.skipped .gs7-n { background: var(--sand); color: var(--muted); }
+.gs7-body h3 { display: flex; align-items: center; gap: 10px; margin: 4px 0 4px; font-size: var(--fs-15); font-weight: 600; color: var(--text); }
+.gs7-body > p { margin: 0; max-width: 72ch; font-size: var(--fs-13-5); line-height: 1.5; color: var(--muted); }
+.gs7-tag { padding: 3px 9px; border-radius: 30px; background: var(--sand); font-size: var(--fs-11); font-weight: 600; color: var(--muted); }
+.gs7-tag.ok { background: var(--jade-soft); color: var(--jade-2); }
+.gs7-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.gs7-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 30px; background: var(--sand); color: var(--text); font-size: var(--fs-13); font-weight: 550; text-decoration: none; }
+.gs7-pill:hover { background: var(--hover); }
+.gs7 .gs7-pill.main, .gs7 .gs7-pill.main:visited { background: var(--ink-btn); color: var(--on-ink); }
+.gs7 .gs7-pill.main:hover { background: var(--ink-btn-h); color: var(--on-ink); }
+.gs7-link, .gs7 a.gs7-link, .gs7-guide a.gs7-link { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: var(--fs-13); font-weight: 550; color: var(--warm); text-decoration: none; }
+.gs7 a.gs7-link:hover, .gs7-guide a.gs7-link:hover { color: var(--text); }
+.gs7-skip { padding: 0 4px; border: 0; background: none; font-size: var(--fs-13); color: var(--muted); cursor: pointer; }
+.gs7-skip:hover { color: var(--text); text-decoration: underline; }
+.gs7-foot { display: flex; justify-content: flex-end; padding-top: 18px; border-top: 1px solid var(--border); }
+.gs7-go { background: var(--ink-btn) !important; color: var(--on-ink) !important; border-color: transparent !important; border-radius: 30px !important; }
+.gs7-go:hover { background: var(--ink-btn-h) !important; }
+.gs7-guide { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 14px; margin: 0 0 22px; padding: 16px 20px; border-left: 3px solid var(--warm); border-radius: 0 16px 16px 0; background: var(--sand); }
+.gs7-guide p.gs7-kick { margin: 0 0 7px; font: 600 var(--fs-11)/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--warm); }
+.gs7-guide p { margin: 0; font-size: var(--fs-13-5); line-height: 1.5; color: var(--text); }
+.gs7-guide-i { margin-top: 2px; color: var(--warm); }
+.gs7-guide .gs7-link { white-space: nowrap; margin-top: 1px; }
+@media (max-width: 640px) {
+  .gs7-head { flex-direction: column; gap: 10px; }
+  .gs7-ignore { padding-left: 0; }
+  .gs7 h2 { font-size: var(--fs-28); }
+  .gs7-steps > li { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+  .gs7-guide { grid-template-columns: minmax(0, 1fr); }
+  .gs7-guide-i { display: none; }
+}

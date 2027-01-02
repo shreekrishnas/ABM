@@ -56,3 +56,4 @@ each page its own v7 layout and check every feature, metric and action is still 
 - 2027-01-01 Vega redesign: page header with status, pill conversation controls, starters kept when AI is off with a one-line notice, v7 composer, plain email rows; side panel header, pills row, copper section labels and timeline (UI_PATTERNS 9h).
 - 2027-01-01 Browser tab icon and iPhone home-screen icon redrawn with the v7 mark (copper "A" on cream), replacing the old jade "ABM" tile.
 - 2027-01-01 Sign-in header uses the sidebar lockup (copper "A" + "ABM Intelligence"), replacing the old "ABM" letters with the green bar.
+- 2027-01-02 Get started: one four-step card on Home for every account (new accounts set up; people joining a set-up account see the steps ticked with what is there), Help me navigate guides on Account Brain, Add companies, Companies and Approvals, admin notice for research settings (UI_PATTERNS 9i).

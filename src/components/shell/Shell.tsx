@@ -336,6 +336,7 @@ function Workspace({ access, sup, wide, onWide, onDone }: { access: NonNullable<
       </div>
       <div className="v7-spaced">
         <Link href="/me" className="v7-pill" onClick={onDone}>My settings <ArrowRight size={16} aria-hidden /></Link>
+        <Link href="/?gs=open#get-started" className="v7-pill" onClick={onDone}>Get started</Link>
         <Link href="/admin/integrations" className="v7-pill" onClick={onDone}>Integrations</Link>
         {sup && <Link href="/team" className="v7-pill" onClick={onDone}>Team &amp; Access</Link>}
         <form action={signOutAction}><button type="submit" className="v7-pill danger"><LogOut size={15} aria-hidden />Sign out</button></form>

@@ -52,5 +52,6 @@ Reuse these before writing new markup. When a new reusable part is added, list i
 | `v7-dialog.tsx` (`V7Dialog`) | The v7 pop-up: native `<dialog>`, serif title, ✕, Escape/backdrop close; `variant` wide or peek |
 | `login/rewrite-story.tsx` (`RewriteStory`) | Sign-in page story: three-step rewrite with step bars, Pause and Replay |
 | `saved-views.tsx` (`SavedViews`) | "Views": built-in and saved filter sets and "Save this view", in a `V7Dialog` |
+| `home/get-started.tsx` (`GetStarted`), `home/get-started-guide.tsx` (`GetStartedGuide`) | Home "Get started" card (state from `lib/get-started.ts`) and the guide box a step's "Help me navigate" opens (`?gs=<step>`); see UI_PATTERNS 9i |
 | `v7-dialog.tsx` (`Sheet`) | A button that opens an action list in a `V7Dialog`; used by `MoreMenu`, `PickMenu`, `TabMore` and row actions |
 | `v7-dialog.tsx` (`askConfirm`, `ConfirmHost`) | v7 confirm pop-up; `await askConfirm(message, okLabel)` returns true on confirm. Host is mounted in the root layout |

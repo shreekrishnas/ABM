@@ -38,10 +38,10 @@ function greeting(d: Date) {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ range?: string; ev?: string; peek?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ range?: string; ev?: string; peek?: string; gs?: string }> }) {
   await ensureSellerPacks();
   const p = await activeSeller();
-  const { range = "week", ev, peek } = await searchParams;
+  const { range = "week", ev, peek, gs } = await searchParams;
   const keep = { range: range === "week" ? undefined : range, ev };
   const peekTo = (kind: "a" | "d", id: string) => peekHref("/", keep, kind, id);
   const now = new Date();
@@ -173,27 +173,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
   })();
   const importedWeek = acc60.filter((a) => a.createdAt.getTime() >= now.getTime() - 7 * DAY).length;
 
-  // First-time checklist: shown until every step is done, or dismissed.
+  // Get started: the same four steps for everyone in the account (lib/get-started).
   const getStarted = await (async () => {
     const { prefsFor } = await import("@/lib/prefs");
-    const prefs = await prefsFor(me?.email);
-    if (prefs.dismissed?.includes("get-started")) return null;
     const { activeSellerId } = await import("@/lib/scope");
-    const { setupSteps } = await import("@/lib/admin/client-setup");
+    const { getStartedState } = await import("@/lib/get-started");
     const cid = await activeSellerId();
-    const [setup, researched, approved] = await Promise.all([
-      setupSteps(cid).catch(() => []),
-      db.account.count({ where: { mergedIntoId: null, pipelineStatus: "done" } }),
-      db.draft.count({ where: { status: { in: ["approved", "sent"] } } }),
-    ]);
-    const steps = [
-      ...setup.filter((x) => x.key === "brain" || x.key === "companies").map((x) => ({ label: x.label, done: x.done, href: x.href })),
-      { label: "First research finished", done: researched > 0, href: "/import" },
-      { label: "First email approved", done: approved > 0, href: "/review" },
-    ];
-    if (steps.every((x) => x.done)) return null;
-    return <GetStarted steps={steps} left={steps.filter((x) => !x.done).length} />;
-  })();
+    const st = await getStartedState({ clientId: cid, me: me ? { id: me.id, email: me.email } : null, prefs: await prefsFor(me?.email), opened: gs === "open" });
+    if (!st.show) return null;
+    const clientName = (await db.client.findUnique({ where: { id: cid }, select: { name: true } }).catch(() => null))?.name ?? p.name;
+    return <GetStarted clientId={cid} clientName={clientName} steps={st.steps} left={st.left} allDone={st.allDone} isNew={st.isNew} notice={st.notice} settingsHref={me?.canSuperAdmin ? `/team/client/${cid}` : null} />;
+  })().catch(() => null);
 
   // Vega (Super Admins): the live core in the header.
   const vega = me?.superAdmin
@@ -283,7 +273,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
       <div className="h7-wrap h7-page">
         {getStarted}
 
-        <section className="h7-metrics" aria-label="Key numbers">
+        <section className="h7-metrics" aria-label="Key numbers" id="dashboard">
           {metric("/review", ClipboardCheck, "Waiting for you", waiting, `${tiles.decisions.total} opened in 14 days`, tiles.decisions.pct)}
           {metric("/accounts?flow=qualified", Building2, "Qualified accounts", nQualified, `${tiles.qualified.total} passed fit in 14 days`, tiles.qualified.pct)}
           {metric("/accounts?flow=researched", ScanSearch, "Research complete", nResearched, `${tiles.research.total} brief${tiles.research.total === 1 ? "" : "s"} in 14 days`, tiles.research.pct)}

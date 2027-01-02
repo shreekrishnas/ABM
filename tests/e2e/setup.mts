@@ -45,6 +45,30 @@ for (const [key, name, role, superAdminClients] of [["rep", "E2E Rep", "rep", nu
   await baseDb.userClient.upsert({ where: { userId_clientId: { userId: u2.id, clientId: DEFAULT_SELLER_ID } }, create: { userId: u2.id, clientId: DEFAULT_SELLER_ID, role }, update: { role } });
   roles[key] = await sessionToken(email, process.env.AUTH_SECRET!);
 }
+// Get started. Everyone above has used the app before it existed (signed in before it went live), so they
+// see Home as before. A newcomer joins the set-up sample client; "Fresh account" is a brand-new empty one.
+const { GS_LAUNCH } = await import("@/lib/get-started");
+const before = new Date(GS_LAUNCH.getTime() - 30 * 86_400_000);
+const existing = [user.email, ...["rep", "viewer", "limited"].map((k) => `e2e-${k}@trilliantdigital.com`)];
+await baseDb.signInEvent.deleteMany({ where: { email: { in: [...existing, "e2e-new@trilliantdigital.com"] } } });
+await baseDb.signInEvent.createMany({ data: existing.map((email) => ({ email, ok: true, reason: "google", createdAt: before })) });
+await baseDb.user.updateMany({ where: { email: { in: existing } }, data: { prefs: {} } });
+await baseDb.userClient.updateMany({ where: { user: { email: { in: existing } } }, data: { createdAt: before } });
+const newcomer = await baseDb.user.upsert({ where: { email: "e2e-new@trilliantdigital.com" }, create: { name: "Nina Newcomer", email: "e2e-new@trilliantdigital.com" }, update: { status: "active", prefs: {} } });
+await baseDb.userClient.deleteMany({ where: { userId: newcomer.id } });
+await baseDb.userClient.create({ data: { userId: newcomer.id, clientId: DEFAULT_SELLER_ID, role: "rep" } });
+roles.newcomer = await sessionToken(newcomer.email, process.env.AUTH_SECRET!);
+await baseDb.account.deleteMany({ where: { sellerId: "e2e-fresh" } });
+await baseDb.client.deleteMany({ where: { id: "e2e-fresh" } });
+await baseDb.client.create({ data: { id: "e2e-fresh", name: "Fresh account", users: { create: [{ userId: user.id, role: "owner" }] } } });
+{
+  // As a Super Admin creates it: a blank Account Brain, waiting to be filled in.
+  const { starterPack } = await import("@/lib/seller/brain");
+  const { hashPack } = await import("@/lib/seller");
+  const pack = starterPack("e2e-fresh", "Fresh account");
+  await baseDb.sellerPackRevision.deleteMany({ where: { sellerId: "e2e-fresh" } });
+  await baseDb.sellerPackRevision.create({ data: { sellerId: "e2e-fresh", pack: pack as never, version: hashPack(pack), changed: ["created"], note: "e2e" } });
+}
 // Website visitors for the visitors journey: a company already in the pipeline and one that isn't (no figures recorded).
 const inPipeline = await baseDb.account.findFirst({ where: { sellerId: DEFAULT_SELLER_ID, domain: { not: null }, employees: { gt: 0 } }, orderBy: { createdAt: "asc" }, select: { name: true, domain: true } });
 const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);

@@ -1,4 +1,5 @@
 import { TIER_SHORT, tierLabel } from "@/lib/tier-label";
+import { GetStartedGuide } from "@/components/home/get-started-guide";
 import { Sheet } from "@/components/v7-dialog";
 import { peopleInView } from "@/lib/people";
 import Link from "next/link";
@@ -164,6 +165,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
 
   return (
     <Page className="co-list co7">
+      <GetStartedGuide step={(sp as { gs?: string }).gs} />
       <header className="pf-head co7-head">
         <h1 className="page-title">Companies</h1>
         <div className="co7-search"><SearchField placeholder="Search companies" /></div>

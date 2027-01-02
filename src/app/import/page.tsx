@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GetStartedGuide } from "@/components/home/get-started-guide";
 import { ArrowRight, FileSpreadsheet, MousePointerClick, ScanSearch, Shapes } from "lucide-react";
 import { ago } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -24,8 +25,9 @@ const ICON: Record<string, typeof Shapes> = { "/import/upload": FileSpreadsheet,
 type Stats = Partial<Record<"accountsCreated" | "accountsUpdated" | "accountsUnchanged" | "contactsCreated" | "contactsUpdated" | "contactsUnchanged", number>>;
 
 /** Prospecting hub: choose a way in by situation, see what is waiting, and what each import led to. */
-export default async function ImportHub({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const q = (await searchParams).q?.trim() ?? "";
+export default async function ImportHub({ searchParams }: { searchParams: Promise<{ q?: string; gs?: string }> }) {
+  const sp = await searchParams;
+  const q = sp.q?.trim() ?? "";
   await ensureSellerPacks();
   const sid = await activeSellerId();
   const apollo = (await (await import("@/lib/admin/needs")).needs(["apollo"])).ok;
@@ -46,6 +48,7 @@ export default async function ImportHub({ searchParams }: { searchParams: Promis
 
   return (
     <Page className="ih2">
+      <GetStartedGuide step={sp.gs} />
       <PageHead
         eyebrow="Prospecting"
         title="Bring companies in"
